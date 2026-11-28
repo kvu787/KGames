@@ -113,9 +113,8 @@ impl Rect {
     }
 }
 
-// A color in sRGB, from 0 to 1, with straight alpha. The theme's colors are
-// sRGB, and the interface stores them as they are; only the pointer's edges
-// blend in linear light.
+// A color in sRGB, from 0 to 1, with straight alpha. The interface stores its
+// colors as they are; only the pointer's edges blend in linear light.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Color {
     pub r: f32,

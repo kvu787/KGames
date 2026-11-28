@@ -6,7 +6,7 @@ use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 
 use gui_2::graphics::{AdapterChoice, Gpu, write_png};
 use gui_2::tokens::{CORNER_MARGIN, WINDOW_HEIGHT, WINDOW_WIDTH};
-use gui_2::{Headless, InfoCard, Rect, Theme};
+use gui_2::{Color, Headless, InfoCard, Rect};
 use spinning_car_test_2::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
 use spinning_car_test_2::settings::SceneSettings;
 use spinning_car_test_2::spinning_car::SpinningCar;
@@ -120,11 +120,9 @@ fn a_frame_draws_the_scene_under_the_card() {
     let middle = car_on_screen(app.program.placement, WINDOW_WIDTH, height).center();
     let [red, green, blue, _] = image.pixel(middle.x as u32, middle.y as u32);
     assert!(blue > green && blue > red, "{:?}", [red, green, blue]);
-    // The card, opaque: its border in the theme's text color, and inside
-    // that its background.
+    // The card, opaque: its border black, and inside that white.
     let card = app.area(InfoCard::NAME);
-    let theme = Theme::light();
-    assert_eq!(image.pixel(card.x as u32, card.y as u32), theme.text.to_bytes());
-    assert_eq!(image.pixel(card.right() as u32 - 1, card.bottom() as u32 - 1), theme.text.to_bytes());
-    assert_eq!(image.pixel(card.right() as u32 - 2, card.y as u32 + 1), theme.background.to_bytes());
+    assert_eq!(image.pixel(card.x as u32, card.y as u32), Color::BLACK.to_bytes());
+    assert_eq!(image.pixel(card.right() as u32 - 1, card.bottom() as u32 - 1), Color::BLACK.to_bytes());
+    assert_eq!(image.pixel(card.right() as u32 - 2, card.y as u32 + 1), Color::WHITE.to_bytes());
 }

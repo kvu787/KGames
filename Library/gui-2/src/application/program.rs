@@ -27,7 +27,6 @@ use graphics::{Frame, Gpu};
 use crate::application::settings::{CommonSettings, Settings};
 use crate::core::interface::{Context, Ui};
 use crate::core::tree::Tree;
-use crate::design::theme::ThemeKind;
 use crate::platform::input_devices::Devices;
 
 pub trait Program {
@@ -45,7 +44,7 @@ pub trait Program {
     }
 
     // Applies a message: changes the program's state, and may send more
-    // messages, or ask the window to close, or switch the theme.
+    // messages, or ask the window to close.
     fn update(&mut self, message: Self::Message, ui: &mut Context<Self::Message>);
 
     // Describes what the frame shows from the program's state, which it
@@ -58,8 +57,8 @@ pub trait Program {
         Ok(())
     }
 
-    // Draws the program's 3D into the frame, after it's cleared to the
-    // theme's background and before the interface draws over it.
+    // Draws the program's 3D into the frame, after it's cleared to white and
+    // before the interface draws over it.
     fn render(&mut self, _gpu: &mut Gpu, _frame: &Frame) -> windows_core::Result<()> {
         Ok(())
     }
@@ -75,9 +74,9 @@ pub trait Program {
     }
 }
 
-// How the library runs a program. Every program starts in the theme and
-// vertical sync that its Settings.json says, unless the command line says
-// otherwise, and F9 and F10 switch them.
+// How the library runs a program. Every program starts with the vertical sync
+// that its Settings.json says, unless the command line says otherwise, and F10
+// switches it.
 #[derive(Clone, Debug)]
 pub struct Options {
     // The program's name, like "SimplePaintDemo".
@@ -127,7 +126,7 @@ pub struct Startup {
     pub settings: Settings,
     // The settings that every program has, which were read from `settings`
     // first, as the command line overrides them: the display, vertical sync
-    // and theme that the program starts in. `display` is the setting's,
+    // and cursor mode that the program starts in. `display` is the setting's,
     // which --display overrides with a display that must be connected.
     pub common: CommonSettings,
     // Where the program reads and writes its files: its folder, or a
@@ -200,10 +199,6 @@ pub struct Arguments {
     // Whether frames wait for vertical sync, with --vsync or --no-vsync,
     // whatever the VerticalSync setting says, like for test runs.
     pub vsync: Option<bool>,
-    // The theme to start in, with --theme, whatever the Theme setting says,
-    // so that test runs start the same way whatever someone set for
-    // themselves.
-    pub theme: Option<ThemeKind>,
     // Doesn't start GameInput, for test runs, which never have focus, so
     // that nothing of theirs reads the devices of someone using the computer.
     pub no_input: bool,
@@ -226,14 +221,13 @@ impl Arguments {
                 "--no-activate" => parsed.no_activate = true,
                 "--vsync" => parsed.vsync = Some(true),
                 "--no-vsync" => parsed.vsync = Some(false),
-                "--theme" => parsed.theme = Some(choose("--theme", value("--theme")?, &[ThemeKind::Light, ThemeKind::Dark], ThemeKind::name)?),
                 "--no-input" => parsed.no_input = true,
                 "--script" => parsed.script = Some(PathBuf::from(value("--script")?)),
                 "--output" => parsed.output = Some(PathBuf::from(value("--output")?)),
                 other if own.contains(&other) => parsed.own.push(other.to_string()),
                 other => {
                     return Err(format!(
-                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --vsync or --no-vsync, --theme <Light or Dark>, and --script <path> with --output <folder>."
+                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --vsync or --no-vsync, and --script <path> with --output <folder>."
                     ));
                 }
             }
@@ -245,21 +239,10 @@ impl Arguments {
     }
 
     // Overrides the settings that every program has with what the command
-    // line says, of vertical sync and the theme.
+    // line says, of vertical sync.
     pub fn override_settings(&self, common: &mut CommonSettings) {
         if let Some(vsync) = self.vsync {
             common.vertical_sync = vsync;
         }
-        if let Some(theme) = self.theme {
-            common.theme = theme;
-        }
     }
-}
-
-// One of the choices, by its name, whatever the name's case.
-fn choose<T: Copy>(argument: &str, value: String, choices: &[T], name: impl Fn(T) -> &'static str) -> Result<T, String> {
-    choices.iter().copied().find(|choice| name(*choice).eq_ignore_ascii_case(&value)).ok_or_else(|| {
-        let names: Vec<&str> = choices.iter().map(|choice| name(*choice)).collect();
-        format!("{argument} takes {}, not {value}.", names.join(" or "))
-    })
 }

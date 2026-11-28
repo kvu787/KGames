@@ -11,7 +11,7 @@
 use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
 use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, icons_left, perf_bar_text};
-use gui_2::{Context, Fonts, Headless, Key, PixelRect, Program, Quad, Theme, ThemeKind, Tree, Ui};
+use gui_2::{Color, Context, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
 use present_timing::PresentMode;
 
 fn starting() -> Summary {
@@ -130,38 +130,36 @@ fn bar_quads(app: &Headless<Empty>) -> Vec<Quad> {
     app.ui.draw_list().quads().filter(|quad| quad.area.top < bottom).copied().collect()
 }
 
-fn rgb(color: gui_2::Color) -> [u8; 3] {
+fn rgb(color: Color) -> [u8; 3] {
     let [r, g, b, _] = color.to_bytes();
     [r, g, b]
 }
 
 #[test]
 fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
-    for theme in [ThemeKind::Light, ThemeKind::Dark] {
-        let app = Headless::with_theme(Empty, theme);
-        let fonts = app.ui.fonts();
-        let colors = Theme::new(theme);
-        let (height, width) = (bar_height(fonts) as i32, WINDOW_WIDTH as i32);
-        assert_eq!(height, 2 + fonts.font().glyph_height as i32 + 2);
-        assert_eq!(content_top(fonts), height as f32 + LINE);
-        assert_eq!(app.ui.content_top(), content_top(fonts));
-        let quads = bar_quads(&app);
-        assert_eq!((quads[0].area, quads[0].rgb()), (PixelRect::new(0, 0, width, height), rgb(colors.background)));
-        assert_eq!((quads[1].area, quads[1].rgb()), (PixelRect::new(0, height, width, height + 1), rgb(colors.text)));
-        // The text's glyphs, a pixel apart, from 2 pixels inside the bar's
-        // top left corner: blank ones, like space's, draw nothing.
-        let text = app.ui.perf_bar_text().unwrap();
-        let advance = fonts.advance() as i32;
-        let expected: Vec<(u32, [i32; 2])> = text
-            .bytes()
-            .enumerate()
-            .filter(|(_, character)| *character != b' ')
-            .map(|(column, character)| (u32::from(character), [PADDING as i32 + column as i32 * advance, PADDING as i32]))
-            .collect();
-        let glyphs: Vec<(u32, [i32; 2])> = quads[2..].iter().map(|quad| (quad.glyph, quad.origin)).collect();
-        assert_eq!(glyphs, expected, "{text}");
-        assert!(quads[2..].iter().all(|quad| quad.scale == 1 && quad.rgb() == rgb(colors.text)));
-    }
+    let app = Headless::new(Empty);
+    let fonts = app.ui.fonts();
+    let (height, width) = (bar_height(fonts) as i32, WINDOW_WIDTH as i32);
+    assert_eq!(height, 2 + fonts.font().glyph_height as i32 + 2);
+    assert_eq!(content_top(fonts), height as f32 + LINE);
+    assert_eq!(app.ui.content_top(), content_top(fonts));
+    // Black on white, as gui.aseprite draws it.
+    let quads = bar_quads(&app);
+    assert_eq!((quads[0].area, quads[0].rgb()), (PixelRect::new(0, 0, width, height), rgb(Color::WHITE)));
+    assert_eq!((quads[1].area, quads[1].rgb()), (PixelRect::new(0, height, width, height + 1), rgb(Color::BLACK)));
+    // The text's glyphs, a pixel apart, from 2 pixels inside the bar's top
+    // left corner: blank ones, like space's, draw nothing.
+    let text = app.ui.perf_bar_text().unwrap();
+    let advance = fonts.advance() as i32;
+    let expected: Vec<(u32, [i32; 2])> = text
+        .bytes()
+        .enumerate()
+        .filter(|(_, character)| *character != b' ')
+        .map(|(column, character)| (u32::from(character), [PADDING as i32 + column as i32 * advance, PADDING as i32]))
+        .collect();
+    let glyphs: Vec<(u32, [i32; 2])> = quads[2..].iter().map(|quad| (quad.glyph, quad.origin)).collect();
+    assert_eq!(glyphs, expected, "{text}");
+    assert!(quads[2..].iter().all(|quad| quad.scale == 1 && quad.rgb() == rgb(Color::BLACK)));
 }
 
 // The window's icons go at the bar's right end: three squares as tall as the

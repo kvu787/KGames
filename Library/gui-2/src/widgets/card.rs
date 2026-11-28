@@ -1,6 +1,5 @@
-// A card, as the library's gui.aseprite draws one: a box on
-// the theme's background, with a border a pixel thick in the text's color,
-// and what's in it 2 pixels inside the border.
+// A card, as the library's gui.aseprite draws one: a white box with a black
+// border a pixel thick, and what's in it 2 pixels inside the border.
 //
 //     tree.card(Some("Settings"), rect, |tree, content| {
 //         tree.draw(Rect::new(content.x, content.y, content.width, 13.0), Text::new("Settings"));
@@ -8,7 +7,7 @@
 
 use crate::core::tree::{Draw, Element, Tree, Widget};
 use crate::design::tokens::{LINE, PADDING};
-use crate::drawing::geometry::{Rect, Size};
+use crate::drawing::geometry::{Color, Rect, Size};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Card;
@@ -37,9 +36,8 @@ impl Widget for Card {
     fn draw(&self, ctx: &mut Draw) {
         let rect = ctx.rect();
         let mut painter = ctx.painter();
-        let theme = painter.theme();
-        painter.fill(rect, theme.background);
-        painter.outline(rect, LINE, theme.text);
+        painter.fill(rect, Color::WHITE);
+        painter.outline(rect, LINE, Color::BLACK);
     }
 }
 

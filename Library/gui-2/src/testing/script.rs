@@ -7,7 +7,7 @@
 //       "Steps": [
 //         { "Frame": 1, "Move": "InfoCard" },
 //         { "Frame": 20, "Key": "Ctrl+S" },
-//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "Theme": "Light" } } },
+//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "VerticalSync": true } } },
 //         { "Frame": 22, "Capture": "Saved" }
 //       ]
 //     }

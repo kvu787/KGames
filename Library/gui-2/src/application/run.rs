@@ -10,9 +10,9 @@
 // reaches the screen. While the window is minimized, the loop waits for
 // messages instead, which stops it drawing.
 //
-// Programs start in the theme and vertical sync that their Settings.json
-// says, unless the command line says otherwise, and the cursor's mode that
-// it says, in borderless fullscreen, the one supported setup.
+// Programs start with the vertical sync that their Settings.json says,
+// unless the command line says otherwise, and the cursor's mode that it says,
+// in borderless fullscreen, the one supported setup.
 //
 // With vertical sync on, frames present at the screen's refreshes, and
 // DXGI's queue has room again only once the last frame has gone to the
@@ -100,14 +100,13 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let displays = displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
     let display = choose_display(&displays, &arguments, &mut startup)?;
 
-    // The interface, in the theme that the settings say, with the PerfBar
-    // along the top of the window, and the input latency to the screen,
-    // which a scripted run has no input for, nor a run without input, which
-    // then also doesn't start the ETW session that every process's presents
-    // would go through.
+    // The interface, with the PerfBar along the top of the window, and the
+    // input latency to the screen, which a scripted run has no input for, nor
+    // a run without input, which then also doesn't start the ETW session that
+    // every process's presents would go through.
     let fonts = Fonts::new().map_err(|error| format!("Couldn't read the pixel font: {error}"))?;
     let pointer_sprite = PointerSprite::load(&cursor_path()).map_err(|error| format!("Couldn't read the pointer: {error}"))?;
-    let mut ui = Interface::new(fonts, pointer_sprite, common.theme);
+    let mut ui = Interface::new(fonts, pointer_sprite);
     ui.performance = Some(match &source {
         Source::Script { .. } => Performance::without_latency("none in a scripted run"),
         Source::User { devices: None, .. } => Performance::without_latency("none without input"),
@@ -126,7 +125,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // so whether the window keeps Windows' cursor while it has focus: not
     // with a script's input, or without input.
     let mice = matches!(source, Source::User { devices: Some(_), .. });
-    let mut window = Window::create(&program.title(), display.monitor, ui.theme().background, mice).map_err(|error| format!("Couldn't open the window: {error}"))?;
+    let mut window = Window::create(&program.title(), display.monitor, mice).map_err(|error| format!("Couldn't open the window: {error}"))?;
     // In the cursor's mode that the Cursor setting says, before the window
     // has focus, so that it keeps the cursor that way from the start.
     window.set_cursor_mode(common.cursor);
@@ -276,13 +275,12 @@ fn choose_display<'a>(displays: &'a [Display], arguments: &Arguments, startup: &
     }
 }
 
-// Draws a frame: the theme's background, the program's 3D, unless it's
-// hidden, and the interface over them, and presents it. Returns what the
-// frame shows, if it's captured.
+// Draws a frame: white, the program's 3D, unless it's hidden, and the
+// interface over them, and presents it. Returns what the frame shows, if it's
+// captured.
 fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Renderer, ui: &mut Interface, program: &mut P, with_program: bool, capture: bool) -> Result<Option<Image>, String> {
     let target = presenter.begin().map_err(|error| format!("Couldn't begin a frame: {error}"))?;
-    let background = ui.theme().background;
-    unsafe { target.clear([background.r, background.g, background.b, 1.0]) };
+    unsafe { target.clear([1.0; 4]) };
     if with_program {
         program.render(gpu, &target).map_err(|error| format!("Couldn't draw the frame: {error}"))?;
     }

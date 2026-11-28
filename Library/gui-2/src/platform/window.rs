@@ -34,12 +34,11 @@
 //   do.
 // - It says when its setup may have changed: when it moves or changes size,
 //   or the displays, their scale or Windows' settings change.
-// - Until its first frame is presented, it shows the theme's background,
-//   which it fills with GDI whenever Windows asks it to paint, and as soon as
-//   it shows. A window that paints nothing shows white, which would flash
-//   before a dark theme's first frame. GDI shows only until the first
-//   present of the window's flip-model swap chain, as DXGI_SWAP_EFFECT's
-//   documentation says, so after that the fills change nothing.
+// - Until its first frame is presented, it shows white, the interface's
+//   background, which it fills with GDI whenever Windows asks it to paint,
+//   and as soon as it shows. GDI shows only until the first present of the
+//   window's flip-model swap chain, as DXGI_SWAP_EFFECT's documentation says,
+//   so after that the fills change nothing.
 
 use std::cell::Cell;
 use std::ptr::NonNull;
@@ -47,12 +46,16 @@ use std::ptr::NonNull;
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result, w};
 
-use crate::drawing::geometry::{Color, Point};
+use crate::drawing::geometry::Point;
 use crate::platform::clock;
 use crate::platform::cursor::{CursorAction, CursorFacts, CursorKeeper, CursorMode};
 
 // RunInBackground finds programs' windows by this class.
 const CLASS: PCWSTR = w!("MainWindow");
+
+// What the window shows until its first frame is presented: white, as GDI's
+// 0x00BBGGRR.
+const BACKGROUND: COLORREF = COLORREF(0x00FF_FFFF);
 
 // The one supported display.
 pub const DISPLAY_WIDTH: i32 = 2560;
@@ -97,8 +100,6 @@ struct Shared {
     // Windows' arrow, which its cursor shows as over the client area while it
     // isn't hidden.
     arrow: HCURSOR,
-    // What the window shows until its first frame is presented.
-    background: COLORREF,
 }
 
 impl Shared {
@@ -131,10 +132,10 @@ pub struct Window {
 
 impl Window {
     // A program's window, borderless over the whole monitor, hidden until
-    // shown, which shows `background`, the theme's, until its first frame is
-    // presented, and keeps Windows' cursor while it has focus if its frames
-    // read GameInput's mice: `mice`.
-    pub fn create(title: &str, monitor: HMONITOR, background: Color, mice: bool) -> Result<Window> {
+    // shown, which shows white until its first frame is presented, and keeps
+    // Windows' cursor while it has focus if its frames read GameInput's mice:
+    // `mice`.
+    pub fn create(title: &str, monitor: HMONITOR, mice: bool) -> Result<Window> {
         unsafe {
             prepare_process();
             register_class()?;
@@ -157,11 +158,11 @@ impl Window {
             if hwnd.0.is_null() {
                 return Err(Error::from_thread());
             }
-            Ok(Window::wrap(hwnd, background, mice))
+            Ok(Window::wrap(hwnd, mice))
         }
     }
 
-    unsafe fn wrap(hwnd: HWND, background: Color, mice: bool) -> Window {
+    unsafe fn wrap(hwnd: HWND, mice: bool) -> Window {
         unsafe {
             let arrow = LoadCursorW(None, IDC_ARROW);
             let shared = Box::new(Shared {
@@ -172,7 +173,6 @@ impl Window {
                 clicked: Cell::new(false),
                 cursor_hidden: Cell::new(false),
                 arrow,
-                background: colorref(background),
             });
             let shared = Box::into_non_null(shared);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, shared.as_ptr() as isize);
@@ -547,17 +547,11 @@ unsafe fn register_class() -> Result<()> {
     }
 }
 
-// GDI's color: red in the low byte.
-fn colorref(color: Color) -> COLORREF {
-    let [r, g, b, _] = color.to_bytes();
-    COLORREF(r as u32 | (g as u32) << 8 | (b as u32) << 16)
-}
-
-// Fills the rectangle with the color, with the DC's own brush, which needs no
+// Fills the rectangle with BACKGROUND, with the DC's own brush, which needs no
 // brush of its own to make and delete.
-unsafe fn fill(hdc: HDC, rect: &RECT, color: COLORREF) {
+unsafe fn fill_background(hdc: HDC, rect: &RECT) {
     unsafe {
-        SetDCBrushColor(hdc, color);
+        SetDCBrushColor(hdc, BACKGROUND);
         FillRect(hdc, rect, HBRUSH(GetStockObject(DC_BRUSH).0));
     }
 }
@@ -668,13 +662,13 @@ unsafe extern "system" fn window_procedure(hwnd: HWND, message: u32, wparam: WPA
             WM_ERASEBKGND => {
                 let mut client = RECT::default();
                 let _ = GetClientRect(hwnd, &mut client);
-                fill(HDC(wparam.0 as *mut core::ffi::c_void), &client, shared.background);
+                fill_background(HDC(wparam.0 as *mut core::ffi::c_void), &client);
                 LRESULT(1)
             }
             WM_PAINT => {
                 let mut paint = PAINTSTRUCT::default();
                 let hdc = BeginPaint(hwnd, &mut paint);
-                fill(hdc, &paint.rcPaint, shared.background);
+                fill_background(hdc, &paint.rcPaint);
                 let _ = EndPaint(hwnd, &paint);
                 LRESULT(0)
             }

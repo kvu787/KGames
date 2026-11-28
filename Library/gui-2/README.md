@@ -113,12 +113,10 @@ its own size, in one style. So every size comes from the font's glyphs and these
 font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 14. A
 widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
-## Themes
+## Colors
 
-`design/theme.rs` has two themes, each pure black and white, as gui.aseprite draws them: black on
-white in the light theme, and white on black in the dark one. Everything is in one of the two:
-`background` for surfaces, like the window's, the PerfBar's and a card's, and `text` for ink, like
-text and lines. `F9` switches between them.
+Everything is in gui.aseprite's two colors: white for surfaces, like the window's, the PerfBar's
+and a card's, and black for text and lines.
 
 ## Widgets
 
@@ -128,9 +126,8 @@ tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-
 
 | Widget                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |
-| `Card` (`widgets/card.rs`)      | A box on the theme's background, with a border a pixel thick in    |
-|                                 | the text's color, and what's in it 2 pixels inside the border,     |
-|                                 | `tree.card`                                                        |
+| `Card` (`widgets/card.rs`)      | A white box with a black border a pixel thick, and what's in it    |
+|                                 | 2 pixels inside the border, `tree.card`                            |
 | `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
 | (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |
@@ -188,11 +185,11 @@ apart across and down, whatever they are.
 
 The pointer that the interface draws, in GameInput's cursor mode (see [Input](#input)), is what
 [cursor.aseprite](cursor.aseprite) draws: an arrow, white with a black outline, so that it shows on
-either theme and over a 3D view. Programs read it as they start, with
+the interface's white and over a 3D view. Programs read it as they start, with
 [Library/aseprite](../aseprite/README.md) (`src/widgets/pointer.rs`): its first frame, with its
 visible layers flattened, whatever its size.
 
-- Each of its pixels is as big as a pixel of the screen, in its own color in both themes.
+- Each of its pixels is as big as a pixel of the screen, in its own color.
 - Its hot spot, the point that clicks, is the canvas's top left corner.
 - Each pixel is opaque or transparent, as it's pixel art, and at least one is opaque.
 
@@ -333,11 +330,6 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- `F9` switches between the light and dark themes, whichever the `Theme` setting started it in.
-  The frame that `F9` is pressed in is all in the new theme. A program's own command for it calls
-  `ui.toggle_theme()` in `update`, and `ui.theme()` reports the new theme from then on, in `view`
-  too; `ui.theme().kind` says which it is. Every widget follows by itself, as long as it colors with
-  `ui.theme()`.
 - `F10` switches vertical sync on or off, whatever `VerticalSync`, `--vsync` or `--no-vsync`
   started it as, and the [PerfBar](#perfbar) says which. A program's own command for it calls
   `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says whether it's on.
@@ -360,8 +352,7 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `F9` and `F10` are the library's in every program, so a program mustn't also use them for
-  something else.
+- `F10` is the library's in every program, so a program mustn't also use it for something else.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -399,19 +390,17 @@ reads first, into `startup.common`, then the program's own, which it reads from 
 with their defaults. A missing file is written with every default; a wrong setting keeps its
 default, and a notice says what's wrong, which a test program's card shows. A file that's there but can't be read,
 like one that isn't UTF-8, is never written over: every setting has its default, and a notice
-says why. `Headless::start` starts a program in
-the theme that its `Startup`'s settings say, as a run does. Every program's `Settings.json` lists
-every one of the settings that every program has, which `Test/gui-2` checks.
+says why. Every program's `Settings.json` lists every one of the settings that every program has,
+which `Test/gui-2` checks.
 
-| Setting        | Value                                                                    |
-| -------------- | ------------------------------------------------------------------------ |
-| `Display`      | `"Primary"`, or the identifier of the display to open on                 |
-| `VerticalSync` | `true`, by default: frames wait for the screen's refresh, and never      |
-|                | tear. `false`: frames present at once, and may tear                      |
-| `Theme`        | `"Light"`, by default, or `"Dark"`: the theme that the program starts in |
-| `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which   |
-|                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the       |
-|                | pointer follows. The cursor mode that the program starts in              |
+| Setting        | Value                                                                  |
+| -------------- | ---------------------------------------------------------------------- |
+| `Display`      | `"Primary"`, or the identifier of the display to open on               |
+| `VerticalSync` | `true`, by default: frames wait for the screen's refresh, and never    |
+|                | tear. `false`: frames present at once, and may tear                    |
+| `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which |
+|                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the     |
+|                | pointer follows. The cursor mode that the program starts in            |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
@@ -420,11 +409,10 @@ every one of the settings that every program has, which `Test/gui-2` checks.
 | `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
 | `--vsync`         | Waits for vertical sync, whatever `VerticalSync` says                     |
 | `--no-vsync`      | Doesn't wait for vertical sync, whatever `VerticalSync` says              |
-| `--theme <theme>` | Starts `Light` or `Dark`, whatever `Theme` says                           |
 | `--script <path>` | Runs a script instead of the user's input, with `--output <folder>`       |
 
-What the command line says goes into `startup.common` too, so a program sees the theme and vertical
-sync that it starts in. Of an argument given twice, the last one says.
+What the command line says goes into `startup.common` too, so a program sees the vertical sync that
+it starts with. Of an argument given twice, the last one says.
 
 ## Input latency
 
@@ -445,28 +433,26 @@ soon as one can. `F10` switches it on and off while the program runs. With it of
 as soon as they're drawn, and may tear, and the loop spins, so that the input that reaches the
 screen is as fresh as it can be.
 
-RunInBackground's test runs also start light, with `--theme Light`, whatever the program's
-settings say, so that scripts start the same way whatever someone set for themselves. They use
-`--no-activate`, `--vsync` and `--no-input`, so that they share the computer lightly with someone
-using it, like playing a game: the window opens
-beneath the others and the process asks Windows for efficiency mode, where a window that someone
-uses asks for full execution speed; frames wait for vertical sync, whatever the program's settings
-say, at most one a refresh, and the loop waits on DXGI between them, instead of spinning; GameInput,
-with its helper process that reads keyboards and mice, doesn't start; and without input there's no
-input latency to measure, so the ETW session that every process's presents would go through isn't
-started either. RunLightly, which RunInBackground runs through, also has the process put its GPU
-work after other processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
+RunInBackground's test runs use `--no-activate`, `--vsync` and `--no-input`, so that they share the
+computer lightly with someone using it, like playing a game: the window opens beneath the others
+and the process asks Windows for efficiency mode, where a window that someone uses asks for full
+execution speed; frames wait for vertical sync, whatever the program's settings say, at most one a
+refresh, and the loop waits on DXGI between them, instead of spinning; GameInput, with its helper
+process that reads keyboards and mice, doesn't start; and without input there's no input latency to
+measure, so the ETW session that every process's presents would go through isn't started either.
+RunLightly, which RunInBackground runs through, also has the process put its GPU work after other
+processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
 
 ## PerfBar
 
 Every program's window shows its performance along its top, in the PerfBar
 (`application/performance.rs`, drawn by `widgets/shell.rs`), exactly as gui.aseprite draws it: one
-line of text, 2 pixels inside a bar, with a line a pixel tall under it, across the window, on the
-theme's background, in its text's color. It shows the frames over the last second, and the input
-latency over the second before the newest frame known on the screen, since Windows' events about
-presents come late: about 15 ms, as PresentTiming flushes ETW's buffers every 8 ms. Its sections go
-one after another from its left, a `|` between each two, each `<label> = <value>`, with the value
-padded on its left to the width of its longest:
+line of text, black, 2 pixels inside a white bar, with a black line a pixel tall under it, across
+the window. It shows the frames over the last second, and the input latency over the second before
+the newest frame known on the screen, since Windows' events about presents come late: about 15 ms,
+as PresentTiming flushes ETW's buffers every 8 ms. Its sections go one after another from its left,
+a `|` between each two, each `<label> = <value>`, with the value padded on its left to the width of
+its longest:
 
 ```text
 FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
@@ -578,9 +564,9 @@ nothing is left held that the script doesn't hold.
   "Steps": [
     { "Frame": 1, "Key": "Space" },
     { "Frame": 1, "Expect": { "Interface": { "Widgets": { "InfoCard/4": { "Label": "Presses = 1" } } } } },
-    { "Frame": 3, "Key": "F9" },
-    { "Frame": 3, "Expect": { "Interface": { "Theme": "Dark" } } },
-    { "Frame": 4, "Capture": "Dark" }
+    { "Frame": 3, "Key": "F10" },
+    { "Frame": 3, "Expect": { "Interface": { "VerticalSync": false } } },
+    { "Frame": 4, "Capture": "VSyncOff" }
   ]
 }
 ```
@@ -610,9 +596,8 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Theme`, `Size`,
-`VerticalSync`, the `Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by
-name.
+The state is the program's, and the interface's as `Interface`: the `Size`, `VerticalSync`, the
+`Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by name.
 A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
 says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. A
 scripted run reads and writes its files in its output folder, through `startup.data_folder`.
@@ -633,7 +618,7 @@ against the same frame drawn on the CPU.
 | `src/core/interface.rs`          | The interface: a frame's steps, their messages, and drawing what the       |
 |                                  | program shows after them                                                   |
 | `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
-|                                  | check, and the theme's background that it shows until its first frame      |
+|                                  | check, and the white that it shows until its first frame                   |
 | `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |
 |                                  | Windows', decided from what Windows says                                   |
 | `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame            |
@@ -641,7 +626,6 @@ against the same frame drawn on the CPU.
 | `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                             |
 | `src/input/events.rs`            | A frame's events in steps, and each step's input, from its events          |
 | `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
-| `src/design/theme.rs`            | The light and dark themes, black and white                                 |
 | `src/design/tokens.rs`           | The spacing that every size comes from                                     |
 | `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
 | `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |

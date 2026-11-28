@@ -2,38 +2,32 @@
 // Windows' cursor, and the cursor's mode. The window is made hidden and
 // never shown, so nothing opens on a display, and nothing takes focus.
 
-use gui_2::{CursorMode, Theme, ThemeKind, Window};
+use gui_2::{CursorMode, Window};
 use windows_api_raw::*;
 
-// Until its first frame is presented, a window shows what it paints with GDI.
-// One that paints nothing shows white, which flashed before the dark theme's
-// first frame. So it paints the theme's background wherever Windows asks it
-// to: printed into a bitmap, as WM_PRINT and PrintWindow ask, its client area
-// is the background, in both themes.
+// Until its first frame is presented, a window shows what it paints with GDI,
+// which is white wherever Windows asks it to: printed into a bitmap, as
+// WM_PRINT and PrintWindow ask, its client area is white.
 #[test]
-fn a_window_shows_its_themes_background_before_its_first_frame() {
-    for kind in [ThemeKind::Light, ThemeKind::Dark] {
-        let background = Theme::new(kind).background;
-        let [r, g, b, _] = background.to_bytes();
-        let expected = r as u32 | (g as u32) << 8 | (b as u32) << 16;
-        unsafe {
-            let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
-            let window = Window::create("Background", monitor, background, true).unwrap();
-            let (width, height) = window.client_size();
-            let screen = GetDC(None);
-            let memory = CreateCompatibleDC(Some(screen));
-            let bitmap = CreateCompatibleBitmap(screen, width as i32, height as i32);
-            let previous = SelectObject(memory, HGDIOBJ(bitmap.0));
-            let flags = (PRF_CLIENT | PRF_ERASEBKGND) as isize;
-            SendMessageW(window.hwnd(), WM_PRINT as u32, WPARAM(memory.0 as usize), LPARAM(flags));
-            let points = [(0, 0), (width / 2, height / 2), (width - 1, height - 1)];
-            let pixels: Vec<u32> = points.iter().map(|&(x, y)| GetPixel(memory, x as i32, y as i32).0).collect();
-            SelectObject(memory, previous);
-            let _ = DeleteObject(HGDIOBJ(bitmap.0));
-            let _ = DeleteDC(memory);
-            ReleaseDC(None, screen);
-            assert_eq!(pixels, vec![expected; points.len()], "{kind:?}: the client area at {points:?}, as 0x00BBGGRR");
-        }
+fn a_window_shows_white_before_its_first_frame() {
+    unsafe {
+        let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
+        let window = Window::create("Background", monitor, true).unwrap();
+        let (width, height) = window.client_size();
+        let screen = GetDC(None);
+        let memory = CreateCompatibleDC(Some(screen));
+        // A new bitmap is black, so only what the window paints is white.
+        let bitmap = CreateCompatibleBitmap(screen, width as i32, height as i32);
+        let previous = SelectObject(memory, HGDIOBJ(bitmap.0));
+        let flags = (PRF_CLIENT | PRF_ERASEBKGND) as isize;
+        SendMessageW(window.hwnd(), WM_PRINT as u32, WPARAM(memory.0 as usize), LPARAM(flags));
+        let points = [(0, 0), (width / 2, height / 2), (width - 1, height - 1)];
+        let pixels: Vec<u32> = points.iter().map(|&(x, y)| GetPixel(memory, x as i32, y as i32).0).collect();
+        SelectObject(memory, previous);
+        let _ = DeleteObject(HGDIOBJ(bitmap.0));
+        let _ = DeleteDC(memory);
+        ReleaseDC(None, screen);
+        assert_eq!(pixels, vec![0x00FF_FFFF; points.len()], "the client area at {points:?}, as 0x00BBGGRR");
     }
 }
 
@@ -46,7 +40,7 @@ fn a_window_shows_its_themes_background_before_its_first_frame() {
 fn a_minimized_window_keeps_no_cursor() {
     unsafe {
         let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
-        let window = Window::create("Cursor", monitor, Theme::light().background, true).unwrap();
+        let window = Window::create("Cursor", monitor, true).unwrap();
         let (width, height) = window.client_size();
         let area = window.cursor_area().expect("the client area");
         assert_eq!((area.right - area.left, area.bottom - area.top), (width as i32, height as i32));
@@ -65,7 +59,7 @@ fn a_minimized_window_keeps_no_cursor() {
 fn a_window_moved_off_its_display_says_so() {
     unsafe {
         let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
-        let window = Window::create("Moved", monitor, Theme::light().background, true).unwrap();
+        let window = Window::create("Moved", monitor, true).unwrap();
         let about_the_client_area = |problems: &[String]| problems.iter().any(|problem| problem.starts_with("The window's client area"));
         assert!(!about_the_client_area(&window.setup_problems()), "{:?}", window.setup_problems());
         let area = window.cursor_area().unwrap();
@@ -82,7 +76,7 @@ fn a_window_moved_off_its_display_says_so() {
 #[test]
 fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
     let monitor = unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32) };
-    let mut window = Window::create("Mode", monitor, Theme::light().background, true).unwrap();
+    let mut window = Window::create("Mode", monitor, true).unwrap();
     assert_eq!(window.cursor_mode(), CursorMode::GameInput);
     window.set_cursor_mode(CursorMode::Windows);
     window.check_focus();

@@ -9,13 +9,11 @@
 // pointer is anywhere between pixels (see widgets/pointer.rs): each is as
 // transparent as its alpha says, and blends in linear light.
 //
-// Widgets draw with a Painter, in the theme's colors. What they draw is in
-// the window's pixels: a rectangle's edges are rounded to whole pixels, and
-// so is where text starts, and everything is cut to the clip that it's
-// drawn in, as its quads are made, so that the renderer draws each quad as
-// it is.
+// Widgets draw with a Painter. What they draw is in the window's pixels: a
+// rectangle's edges are rounded to whole pixels, and so is where text starts,
+// and everything is cut to the clip that it's drawn in, as its quads are
+// made, so that the renderer draws each quad as it is.
 
-use crate::design::theme::Theme;
 use crate::drawing::geometry::{Color, Point, Rect, Size, decode_srgb, encode_srgb};
 use crate::drawing::text::Fonts;
 use crate::font::Font;
@@ -242,16 +240,9 @@ impl DrawList {
 pub struct Painter<'a> {
     pub(crate) list: &'a mut DrawList,
     pub(crate) fonts: &'a Fonts,
-    pub(crate) theme: &'a Theme,
 }
 
 impl<'a> Painter<'a> {
-    // The theme, for as long as the painter's borrow of the interface, so
-    // that it can be read while the painter draws.
-    pub fn theme(&self) -> &'a Theme {
-        self.theme
-    }
-
     pub fn fonts(&self) -> &'a Fonts {
         self.fonts
     }

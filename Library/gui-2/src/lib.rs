@@ -10,8 +10,7 @@
 //   devices.
 // - input: keys, buttons and the gamepad, and a frame's input from GameInput,
 //   in steps.
-// - design: the black and white themes, and the spacing that every size
-//   comes from.
+// - design: the spacing that every size comes from.
 // - drawing: geometry, the pixel font's text, the painter of whole pixels,
 //   and the GPU renderer.
 // - core: a frame, in steps, with its messages, and the tree of widgets that
@@ -41,7 +40,6 @@ pub mod input {
 }
 
 pub mod design {
-    pub mod theme;
     pub mod tokens;
 }
 
@@ -87,7 +85,6 @@ pub use application::run::{run, state};
 pub use application::settings::{CommonSettings, Settings};
 pub use core::interface::{Context, Environment, Interface, Shown, Ui};
 pub use core::tree::{Draw, Element, Tree, Widget};
-pub use design::theme::{Theme, ThemeKind};
 pub use drawing::geometry::{Color, Point, Rect, Size};
 pub use drawing::painter::{DrawList, Painter, PixelRect, Quad};
 pub use drawing::renderer::Renderer;

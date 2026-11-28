@@ -278,7 +278,13 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
     let programs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Program");
     let mut files = 0;
     for entry in std::fs::read_dir(&programs).unwrap() {
-        let path = entry.unwrap().path().join("Settings.json");
+        let folder = entry.unwrap().path();
+        // Only gui-1's programs: gui-2's have no theme to set.
+        let manifest = std::fs::read_to_string(folder.join("Cargo.toml")).unwrap_or_default();
+        if !manifest.lines().any(|line| line.starts_with("gui-1 = ")) {
+            continue;
+        }
+        let path = folder.join("Settings.json");
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };

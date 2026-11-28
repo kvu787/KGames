@@ -3,8 +3,7 @@
 // motion moved it (see input/events.rs): what cursor.aseprite, in this
 // crate's folder, draws, which every program reads as it starts. It's pixel
 // art, each of the sprite's pixels as big as one of the screen's, in its own
-// color in either theme, with the canvas's top left corner, its hot spot, at
-// the pointer, wherever between the screen's pixels that is: nothing snaps it
+// color, with the canvas's top left corner, its hot spot, at the pointer, wherever between the screen's pixels that is: nothing snaps it
 // to them. So it's antialiased: each pixel of the screen shows the sprite's
 // pixels that lie on it, each by how much of it they cover, over what's there,
 // all of it in linear light, so that the pointer is as bright wherever it is.

@@ -18,7 +18,6 @@ use std::ops::Deref;
 
 use crate::application::program::{Notice, Program};
 use crate::core::tree::{Draw, Element, Tree};
-use crate::design::theme::{Theme, ThemeKind};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::painter::{DrawList, Painter};
 use crate::drawing::text::Fonts;
@@ -68,7 +67,6 @@ pub struct Shown {
 const MOST_MESSAGES: usize = 10_000;
 
 pub struct Interface {
-    pub(crate) theme: Theme,
     pub(crate) fonts: Fonts,
     // What the pointer looks like, from cursor.aseprite.
     pointer_sprite: PointerSprite,
@@ -97,9 +95,8 @@ pub struct Interface {
 }
 
 impl Interface {
-    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite, theme: ThemeKind) -> Self {
+    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite) -> Self {
         Self {
-            theme: Theme::new(theme),
             fonts,
             pointer_sprite,
             draw: DrawList::default(),
@@ -140,11 +137,11 @@ impl Interface {
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own keys, F9 and F10, and
-    // then what `step` does, which says whether the frame goes on to its next
-    // one. The frame's time is the frames' deltas added up, which every step
-    // sees, and the PerfBar takes what's known about the frames presented so
-    // far, so that it goes on measuring whatever the window shows.
+    // steps: each step's input, the interface's own key, F10, and then what
+    // `step` does, which says whether the frame goes on to its next one. The
+    // frame's time is the frames' deltas added up, which every step sees, and
+    // the PerfBar takes what's known about the frames presented so far, so
+    // that it goes on measuring whatever the window shows.
     fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface) -> bool) {
         no_platform_shortcut(self.input.modifiers(), &input.events);
         let time = self.input.time + input.delta.max(0.0);
@@ -162,10 +159,6 @@ impl Interface {
             self.last_step = index == last;
             self.input.begin(time, events);
             self.input.delta = if self.last_step { delta } else { 0.0 };
-            // F9 switches the theme from this step on.
-            if self.input.key_pressed(Key::F9) {
-                self.toggle_theme();
-            }
             // The frame presents with the new setting, so the PerfBar says it
             // from this very frame; the loop re-reads the truth after.
             if self.input.key_pressed(Key::F10) {
@@ -231,16 +224,6 @@ impl Interface {
             element.widget.draw(&mut Draw { ui: self, rect: element.rect });
             self.draw_elements(&element.children);
         }
-    }
-
-    // The theme, whose colors everything is in.
-    pub fn theme(&self) -> &Theme {
-        &self.theme
-    }
-
-    // Switches between the light and dark themes, as F9 does.
-    pub(crate) fn toggle_theme(&mut self) {
-        self.theme = Theme::new(self.theme.kind.other());
     }
 
     // Switches vertical sync, as F10 does, from this frame's present on.
@@ -328,7 +311,6 @@ impl Interface {
         Painter {
             list: &mut self.draw,
             fonts: &self.fonts,
-            theme: &self.theme,
         }
     }
 
@@ -374,7 +356,6 @@ impl Interface {
         }
         let pointer = self.input.pointer.map_or(Value::Null, |point| Value::from(vec![point.x as f64, point.y as f64]));
         Value::Object(vec![
-            ("Theme".to_string(), Value::from(self.theme.kind.name())),
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
             ("VerticalSync".to_string(), Value::from(self.environment.vertical_sync)),
             ("Pointer".to_string(), pointer),
@@ -436,11 +417,6 @@ impl<M> Context<'_, M> {
     // Sends a message, which is applied after those before it, in this step.
     pub fn send(&mut self, message: M) {
         self.queue.push_back(message);
-    }
-
-    // Switches between the light and dark themes, as F9 does.
-    pub fn toggle_theme(&mut self) {
-        self.inner.toggle_theme();
     }
 
     // Switches vertical sync, as F10 does, from this frame's present on.

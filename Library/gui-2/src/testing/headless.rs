@@ -21,7 +21,6 @@ use graphics::{Gpu, Image, Offscreen};
 use crate::application::performance::Performance;
 use crate::application::program::{Program, Startup};
 use crate::core::interface::{Interface, Request};
-use crate::design::theme::ThemeKind;
 use crate::design::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::renderer::Renderer;
@@ -45,17 +44,13 @@ pub struct Headless<P: Program> {
 }
 
 impl<P: Program> Headless<P> {
-    // The program, in the light theme, in the supported setup.
+    // The program, in the supported setup.
     pub fn new(program: P) -> Self {
-        Self::with_theme(program, ThemeKind::Light)
-    }
-
-    pub fn with_theme(program: P, theme: ThemeKind) -> Self {
         let fonts = Fonts::new().expect("the pixel font can be read");
         let pointer_sprite = PointerSprite::load(&cursor_path()).expect("the pointer can be read");
         let mut headless = Self {
             program,
-            ui: Interface::new(fonts, pointer_sprite, theme),
+            ui: Interface::new(fonts, pointer_sprite),
             pending: Vec::new(),
             sent: Vec::new(),
             gamepad: Gamepad::default(),
@@ -70,12 +65,11 @@ impl<P: Program> Headless<P> {
         headless
     }
 
-    // The program that `create` makes from the start, in the theme that its
-    // settings say, as a real run is, and whose notices show on a test
-    // program's card.
+    // The program that `create` makes from the start, as a real run is, and
+    // whose notices show on a test program's card.
     pub fn start(mut startup: Startup, create: impl FnOnce(&mut Startup) -> Result<P, String>) -> Self {
         let program = create(&mut startup).expect("the program couldn't start");
-        let mut headless = Self::with_theme(program, startup.common.theme);
+        let mut headless = Self::new(program);
         headless.ui.notices = startup.take_notices();
         headless.run_frame();
         headless
@@ -299,13 +293,11 @@ impl<P: Program> Headless<P> {
         self.run_frame()
     }
 
-    // Draws the last frame offscreen, as the window would, over the theme's
-    // background: the program's 3D, then the interface. The first call
-    // prepares the program.
+    // Draws the last frame offscreen, as the window would, over white: the
+    // program's 3D, then the interface. The first call prepares the program.
     pub fn render(&mut self, gpu: &mut Gpu) -> windows_core::Result<Image> {
         let size = self.size();
-        let background = self.ui.theme().background;
-        let clear = [background.r, background.g, background.b, 1.0];
+        let clear = [1.0; 4];
         let mut target = Offscreen::new(gpu, size.width as u32, size.height as u32, clear)?;
         let frame = target.begin()?;
         unsafe { frame.clear(clear) };

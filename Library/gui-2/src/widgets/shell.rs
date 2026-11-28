@@ -32,7 +32,7 @@ use crate::application::performance::{LatencyState, Summary, WINDOW_SECONDS};
 use crate::core::interface::Interface;
 use crate::core::tree::{Draw, Tree, Widget};
 use crate::design::tokens::{LINE, PADDING};
-use crate::drawing::geometry::{Point, Rect};
+use crate::drawing::geometry::{Color, Point, Rect};
 use crate::drawing::text::Fonts;
 
 // The bar's height, above its line: its text's, and the padding above and
@@ -164,11 +164,10 @@ impl Interface {
         let shown: String = text.chars().take(columns(&self.fonts, width)).collect();
         self.draw.push_clip(Rect::new(0.0, 0.0, width, height + LINE));
         let mut painter = self.painter();
-        let theme = painter.theme();
-        painter.fill(Rect::new(0.0, 0.0, width, height), theme.background);
-        painter.fill(Rect::new(0.0, height, width, LINE), theme.text);
+        painter.fill(Rect::new(0.0, 0.0, width, height), Color::WHITE);
+        painter.fill(Rect::new(0.0, height, width, LINE), Color::BLACK);
         painter.push_clip(Rect::new(PADDING, PADDING, icons_left(painter.fonts(), width) - PADDING * 2.0, height - PADDING * 2.0));
-        painter.text(Point::new(PADDING, PADDING), &shown, theme.text);
+        painter.text(Point::new(PADDING, PADDING), &shown, Color::BLACK);
         painter.pop_clip();
         self.draw.pop_clip();
     }
@@ -198,13 +197,12 @@ impl Widget for UnsupportedSetup {
     fn draw(&self, ctx: &mut Draw) {
         let bounds = ctx.bounds();
         let mut painter = ctx.painter();
-        let theme = painter.theme();
         let line_height = painter.fonts().line_height();
-        painter.fill(bounds, theme.background);
+        painter.fill(bounds, Color::WHITE);
         let lines = std::iter::once(SUPPORTED).chain(self.problems.iter().map(String::as_str));
         for (index, line) in lines.enumerate() {
             let at = Point::new(bounds.x + PADDING, bounds.y + PADDING + index as f32 * line_height);
-            painter.text(at, line, theme.text);
+            painter.text(at, line, Color::BLACK);
         }
     }
 }

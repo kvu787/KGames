@@ -1,8 +1,9 @@
-// A line of text, in the pixel font, in the theme's text color, from its
-// rectangle's top left corner, and cut at its rectangle's right edge. Scripts
-// and tests find a named one, with its text as its label.
+// A line of text, in the pixel font, black, from its rectangle's top left
+// corner, and cut at its rectangle's right edge. Scripts and tests find a
+// named one, with its text as its label.
 
 use crate::core::tree::{Draw, Widget};
+use crate::drawing::geometry::Color;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Text {
@@ -31,9 +32,8 @@ impl Widget for Text {
     fn draw(&self, ctx: &mut Draw) {
         let rect = ctx.rect();
         let mut painter = ctx.painter();
-        let theme = painter.theme();
         painter.push_clip(rect);
-        painter.text(rect.origin(), &self.text, theme.text);
+        painter.text(rect.origin(), &self.text, Color::BLACK);
         painter.pop_clip();
     }
 }

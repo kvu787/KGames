@@ -1,10 +1,10 @@
-// Tests the library's parts that need no window: geometry, colors, the
-// themes, keys, how a frame's events come in steps and fold into each step's
-// input, settings, the command line, and text in the pixel font.
+// Tests the library's parts that need no window: geometry, colors, keys, how
+// a frame's events come in steps and fold into each step's input, settings,
+// the command line, and text in the pixel font.
 
 use gui_2::json::{self, Value};
 use gui_2::tokens::{CHARACTER_SPACING, LINE_SPACING};
-use gui_2::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup, Theme, ThemeKind};
+use gui_2::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup};
 
 // A rectangle counts its left and top edges but not its right and bottom
 // ones, and an inset or a part outside it leaves it empty.
@@ -22,18 +22,6 @@ fn colors_go_to_linear_light_and_back() {
     let [r, g, b] = Color::from_linear(0.5, 0.0, 1.0).to_linear();
     assert!((r - 0.5).abs() < 0.01 && g == 0.0 && (b - 1.0).abs() < 1e-6);
     assert_eq!(Color::from_bytes([28, 218, 97, 255]).to_bytes(), [28, 218, 97, 255]);
-}
-
-// The themes are pure black and white, as gui.aseprite draws them: black
-// on white in the light theme, and white on black in the dark one.
-#[test]
-fn the_themes_are_black_and_white() {
-    let light = Theme::light();
-    let dark = Theme::dark();
-    assert_eq!((light.background, light.text), (Color::WHITE, Color::BLACK));
-    assert_eq!((dark.background, dark.text), (Color::BLACK, Color::WHITE));
-    assert_eq!(Theme::new(ThemeKind::Dark), dark);
-    assert_eq!(ThemeKind::Light.other(), ThemeKind::Dark);
 }
 
 #[test]
@@ -151,7 +139,7 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
     let folder = std::env::temp_dir().join(format!("Gui2UnreadableSettings{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
-    let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Theme\": \"Dark\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
+    let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Display\": \"CVVNY2\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
     for bytes in [utf16, b"{ \"Display\": \"Caf\xE9\" }".to_vec()] {
         std::fs::write(&path, &bytes).unwrap();
         let mut startup = Startup::new(Settings::load(&path), &folder, false);
@@ -166,44 +154,37 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_theme_vertical_sync_and_cursor() {
+fn the_settings_every_program_has_start_its_display_vertical_sync_and_cursor() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
     };
     let (defaults, problems) = read("{}");
-    let light = CommonSettings {
+    let expected = CommonSettings {
         display: "Primary".to_string(),
         vertical_sync: true,
-        theme: ThemeKind::Light,
         cursor: CursorMode::GameInput,
     };
-    assert_eq!((defaults, problems.len()), (light.clone(), 0));
+    assert_eq!((defaults, problems.len()), (expected, 0));
     // Words ignore case.
-    let (dark, problems) = read(r#"{ "Display": "CVVNY2", "VerticalSync": false, "Theme": "dark", "Cursor": "windows" }"#);
+    let (other, problems) = read(r#"{ "Display": "CVVNY2", "VerticalSync": false, "Cursor": "windows" }"#);
     assert_eq!(
-        dark,
+        other,
         CommonSettings {
             display: "CVVNY2".to_string(),
             vertical_sync: false,
-            theme: ThemeKind::Dark,
             cursor: CursorMode::Windows,
         }
     );
     assert!(problems.is_empty(), "{problems:?}");
-    assert_eq!(read(r#"{ "Theme": "Light" }"#).0.theme, ThemeKind::Light);
-    // A wrong theme is the default, and a notice says why.
-    let (wrong, problems) = read(r#"{ "Theme": "Blue" }"#);
-    assert_eq!(wrong.theme, ThemeKind::Light);
-    assert_eq!(problems, ["Theme must be \"Light\" or \"Dark\", not \"Blue\", so it's the default."]);
-    let (wrong, problems) = read(r#"{ "Theme": true }"#);
-    assert_eq!(wrong.theme, ThemeKind::Light);
-    assert_eq!(problems, ["Theme must be \"Light\" or \"Dark\", not true, so it's the default."]);
-    // So is a wrong cursor.
+    // A wrong cursor is the default, and a notice says why.
     assert_eq!(read(r#"{ "Cursor": "GameInput" }"#).0.cursor, CursorMode::GameInput);
     let (wrong, problems) = read(r#"{ "Cursor": "Hardware" }"#);
     assert_eq!(wrong.cursor, CursorMode::GameInput);
     assert_eq!(problems, ["Cursor must be \"GameInput\" or \"Windows\", not \"Hardware\", so it's the default."]);
+    let (wrong, problems) = read(r#"{ "Cursor": true }"#);
+    assert_eq!(wrong.cursor, CursorMode::GameInput);
+    assert_eq!(problems, ["Cursor must be \"GameInput\" or \"Windows\", not true, so it's the default."]);
 }
 
 #[test]
@@ -217,7 +198,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"VerticalSync\": true,\n  \"Theme\": \"Light\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = "{\n  \"Display\": \"Primary\",\n  \"VerticalSync\": true,\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -240,7 +221,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "VerticalSync", "Theme", "Cursor"] {
+        for name in ["Display", "VerticalSync", "Cursor"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
@@ -256,28 +237,20 @@ fn vsync_arguments_override_the_setting_only_when_given() {
     assert_eq!(parse(&["--no-vsync", "--vsync"]), Some(true));
 }
 
-// RunInBackground starts every program with --vsync and --theme Light, so
-// that its scripts and screenshots start the same way whatever the
-// program's Settings.json says.
+// RunInBackground starts every program with --vsync, so that its scripts and
+// screenshots start the same way whatever the program's Settings.json says.
 #[test]
-fn the_command_line_overrides_the_theme_and_vertical_sync_settings() {
+fn the_command_line_overrides_the_vertical_sync_setting() {
     let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
     let started = |arguments: &[&str]| {
-        let settings = r#"{ "Theme": "Dark", "VerticalSync": false }"#;
-        let mut startup = Startup::for_tests(settings, &std::env::temp_dir());
+        let mut startup = Startup::for_tests(r#"{ "VerticalSync": false }"#, &std::env::temp_dir());
         parse(arguments).unwrap().override_settings(&mut startup.common);
-        let common = startup.common;
-        (common.theme, common.vertical_sync)
+        startup.common.vertical_sync
     };
-    assert_eq!(started(&[]), (ThemeKind::Dark, false));
-    let run_in_background = ["--vsync", "--theme", "Light"];
-    assert_eq!(started(&run_in_background), (ThemeKind::Light, true));
-    // Words ignore case, and the last one says, so RunInBackground's
-    // --arguments, after its own, can say otherwise.
-    assert_eq!(started(&["--theme", "light", "--theme", "DARK"]), (ThemeKind::Dark, false));
-    assert_eq!(parse(&["--theme", "Blue"]).unwrap_err(), "--theme takes Light or Dark, not Blue.");
-    assert_eq!(parse(&["--theme"]).unwrap_err(), "--theme needs a value after it.");
-    assert!(parse(&["--light"]).unwrap_err().contains("--theme <Light or Dark>, and --script <path> with --output <folder>"));
+    assert!(!started(&[]));
+    assert!(started(&["--vsync"]));
+    assert_eq!(parse(&["--display"]).unwrap_err(), "--display needs a value after it.");
+    assert!(parse(&["--nope"]).unwrap_err().contains("--vsync or --no-vsync, and --script <path> with --output <folder>"));
 }
 
 // Text is the pixel font at its own size, a pixel between characters and
