@@ -47,6 +47,7 @@ pub mod drawing {
     pub mod geometry;
     pub mod painter;
     pub mod renderer;
+    pub mod sprite;
     pub mod text;
 }
 

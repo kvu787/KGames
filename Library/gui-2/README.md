@@ -630,6 +630,7 @@ against the same frame drawn on the CPU.
 | `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
 | `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
 | `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
+| `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |
 | `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
 |                                  | with                                                                       |
 | `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer in |

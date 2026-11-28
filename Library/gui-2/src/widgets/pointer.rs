@@ -18,6 +18,7 @@ use aseprite::Canvas;
 
 use crate::drawing::geometry::{Color, Point};
 use crate::drawing::painter::{DrawList, PixelRect};
+use crate::drawing::sprite::Sprite;
 
 // sprites/cursor.aseprite, which draws the pointer.
 pub fn cursor_path() -> PathBuf {
@@ -44,24 +45,12 @@ impl PointerSprite {
     // The pointer that the canvas draws, which has to draw something, with
     // every pixel opaque or transparent.
     pub fn from_canvas(canvas: &Canvas) -> Result<PointerSprite, String> {
-        let mut pixels = Vec::new();
-        for y in 0..canvas.height {
-            for x in 0..canvas.width {
-                let [red, green, blue, alpha] = canvas.pixel(x, y);
-                pixels.push(match alpha {
-                    0 => None,
-                    255 => Some(Color::from_bytes([red, green, blue, alpha]).to_linear()),
-                    _ => return Err(format!("The pixel at x = {x}, y = {y} is neither opaque nor transparent: its alpha is {alpha}.")),
-                });
-            }
-        }
-        if pixels.iter().all(Option::is_none) {
-            return Err("Every pixel is transparent.".to_string());
-        }
+        let sprite = Sprite::from_canvas(canvas)?;
+        let linear = |[red, green, blue]: [u8; 3]| Color::from_bytes([red, green, blue, 255]).to_linear();
         Ok(PointerSprite {
-            width: canvas.width as i32,
-            height: canvas.height as i32,
-            pixels,
+            width: sprite.width(),
+            height: sprite.height(),
+            pixels: sprite.pixels().iter().map(|pixel| pixel.map(linear)).collect(),
         })
     }
 
