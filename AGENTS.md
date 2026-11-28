@@ -69,7 +69,6 @@ Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must di
 # GUI program rules
 
 - For 3D models, only use SimplePaint or unlit shader.
-- `F9` toggles between light and dark mode.
 - `F10` toggles between VSync on and off.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
   - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking
