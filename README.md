@@ -50,10 +50,9 @@ with WinUI 3's own colors and sizes but none of its animations: its main loop ru
 controls, and they look and act like Windows 11's, in light or dark. [UiShowcase](Program/ui-showcase/README.md) shows every widget. GUI programs ignore
 input without focus, including gamepads, and a click that gives a window focus does only that. The
 library's README has the details, and the one window setup that programs support.
-[Library/gui-2](Library/gui-2/README.md) is its rewrite: its machinery, with far fewer widgets so
-far, in the exact pixel style that [gui.aseprite](Library/gui-2/gui.aseprite) draws,
-whole pixels in one pixel font, black and white, which
-[SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
+[Library/gui-2](Library/gui-2/README.md) is a second one, standalone, with few widgets so far, in
+the exact pixel style that [gui.aseprite](Library/gui-2/gui.aseprite) draws, whole pixels in one
+pixel font, black and white, which [SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
 [AGENTS.md](AGENTS.md) has the rules for coding agents, like how to run programs without disrupting
 you.
 
@@ -112,7 +111,7 @@ it seems like clipcursor is a requirement even despite its unreliability
 | Library                                             | What it is                                                                                                  |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [Gui1](Library/gui-1/README.md)                     | The UI library, after Fluent 2: the window, input, text, widgets, the main loop, scripts and headless tests |
-| [Gui2](Library/gui-2/README.md)                     | Gui1's rewrite, with far fewer widgets, pixel exact: the PerfBar, cards of text, and the pixel font         |
+| [Gui2](Library/gui-2/README.md)                     | A standalone pixel-exact UI library: the PerfBar, cards of text, the pixel font, the window and input       |
 | [Graphics](Library/graphics/README.md)              | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
 | [SimplePaint](Library/simple-paint/README.md)       | The SimplePaint shader: its specification, Rust and HLSL                                                    |
 | [GameInputRaw](Library/game-input-raw/README.md)    | GameInput 4.0.306's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |

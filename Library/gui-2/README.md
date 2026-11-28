@@ -21,15 +21,13 @@
 
 # Gui2
 
-KGames' second user interface library, for Win32 and Direct3D 12:
-[Library/gui-1](../gui-1/README.md)'s machinery, with far fewer widgets, in the exact pixel style
-that [gui.aseprite](gui.aseprite) draws. Everything is whole pixels
-of the screen, in one pixel font, pure black and white, with nothing antialiased, filtered or
-blended across pixels' edges, but for [the pointer](#the-pointers-sprite), which is anywhere between
-them. Like gui-1, it owns the window, reads the input, runs the main loop, draws the widgets on the
-GPU, and runs scripts and headless tests. Its widgets so far are the [PerfBar](#perfbar), cards of
-text, and a test program's card, which
-[SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows.
+KGames' second user interface library, for Win32 and Direct3D 12, in the exact pixel style that
+[gui.aseprite](gui.aseprite) draws. Everything is whole pixels of the screen, in one pixel font,
+pure black and white, with nothing antialiased, filtered or blended across pixels' edges, but for
+[the pointer](#the-pointers-sprite), which is anywhere between them. It owns the window, reads the
+input, runs the main loop, draws the widgets on the GPU, and runs scripts and headless tests. Its
+widgets so far are the [PerfBar](#perfbar), cards of text, and a test program's card, which
+[SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Nothing is clickable yet.
 
 A program is its state, what each frame's input means to it, and a description of what it shows
 from that state. Each frame, the main loop reads the newest input and takes it in steps, in the
@@ -113,14 +111,14 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 Lines, like the PerfBar's divider and a card's border, are a pixel thick. Text is the pixel font at
 its own size, in one style. So every size comes from the font's glyphs and these, and follows the
 font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 14. A
-widget's rectangle is in the window's pixels, as gui-1's are, with its edges at whole pixels.
+widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
 ## Themes
 
 `design/theme.rs` has two themes, each pure black and white, as gui.aseprite draws them: black on
 white in the light theme, and white on black in the dark one. Everything is in one of the two:
 `background` for surfaces, like the window's, the PerfBar's and a card's, and `text` for ink, like
-text and lines. `F9` switches between them, as in gui-1.
+text and lines. `F9` switches between them.
 
 ## Widgets
 

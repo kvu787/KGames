@@ -183,8 +183,7 @@ fn a_key_press_is_its_key() {
 
 // Keys that one reading has go down after Shift, Ctrl and Alt, and come up
 // before them, whatever their codes, as each step sees what's held as its
-// key goes: a Ctrl+Backspace in one reading is that, and not a Backspace,
-// which would delete a character in a text field.
+// key goes: a Ctrl+Backspace in one reading is that, and not a Backspace.
 #[test]
 fn a_reading_s_keys_go_down_after_its_modifiers_and_up_before_them() {
     let mut reader = focused();

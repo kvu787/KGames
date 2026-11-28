@@ -105,7 +105,7 @@ checks that the car mesh is what SimplePaint accepts. The scripts in
 [Library/gui-2](../../Library/gui-2/README.md#testing) describes, and check where
 the car is frame by frame, and what S, F2 and the window's focus do. The state that scripts
 save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and the interface's,
-whose targets have the card as `InfoCard`, of kind `Card`, its lines as `InfoCard/0`,
+whose widgets have the card as `InfoCard`, of kind `Card`, its lines as `InfoCard/0`,
 `InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/4`'s `Car = Moving`, and
 what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and so on.
 
