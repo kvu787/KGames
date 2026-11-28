@@ -23,6 +23,18 @@ fn moved(x: f64, y: f64) -> Event {
     Event::MouseMoved { x, y }
 }
 
+// Where counts of motion take a coordinate from `from`: by the counts times
+// MOUSE_SENSITIVITY, worked out in f64, then kept as an f32.
+fn after(from: f32, counts: f64) -> f32 {
+    (from as f64 + counts * MOUSE_SENSITIVITY) as f32
+}
+
+// Asserts that a point is within the rounding of a few f32s of (x, y).
+#[track_caller]
+fn assert_near(point: Point, x: f64, y: f64) {
+    assert!((point.x as f64 - x).abs() < 1e-3 && (point.y as f64 - y).abs() < 1e-3, "{point:?} isn't near ({x}, {y})");
+}
+
 // There's no pointer until the mice's first event, which starts it in the
 // frame's middle, and it carries on from where it is after that.
 #[test]
@@ -31,9 +43,9 @@ fn the_pointer_starts_in_the_middle_with_the_mice_s_first_event() {
     input.begin(0.0, &[Event::KeyPressed(Key::A)]);
     assert_eq!(input.pointer, None);
     input.begin(0.0, &[moved(2.0, -1.0)]);
-    assert_eq!(input.pointer, Some(Point::new(1280.0 + 1.6, 720.0 - 0.8)));
+    assert_eq!(input.pointer, Some(Point::new(after(1280.0, 2.0), after(720.0, -1.0))));
     input.begin(0.0, &[moved(40.0, 0.0)]);
-    assert_eq!(input.pointer, Some(Point::new(1280.0 + 33.6, 720.0 - 0.8)));
+    assert_eq!(input.pointer, Some(Point::new(after(after(1280.0, 2.0), 40.0), after(720.0, -1.0))));
     // A press is the mice's first event too, in the middle.
     for first in [Event::ButtonPressed(MouseButton::Left), Event::Wheel(Point::new(0.0, 1.0))] {
         let mut input = new_input();
@@ -46,18 +58,17 @@ fn the_pointer_starts_in_the_middle_with_the_mice_s_first_event() {
 // pixel, worked out in f64.
 #[test]
 fn the_pointer_moves_by_the_counts_times_the_mouse_sensitivity() {
-    assert_eq!(MOUSE_SENSITIVITY, 0.8);
+    assert_eq!(MOUSE_SENSITIVITY, 0.7777777);
     let mut input = new_input();
     input.begin(0.0, &[moved(0.0, 0.0), moved(1.0, 1.0)]);
-    assert_eq!(input.pointer, Some(Point::new(1280.8, 720.8)));
+    assert_eq!(input.pointer, Some(Point::new(after(1280.0, 1.0), after(720.0, 1.0))));
     // The pointer is kept as f32s, so moves add up to within a rounding of
     // each.
     input.begin(0.0, &[moved(1.0, 1.0), moved(1.0, 1.0)]);
-    let pointer = input.pointer.unwrap();
-    assert!((pointer.x - 1282.4).abs() < 1e-3 && (pointer.y - 722.4).abs() < 1e-3, "{pointer:?}");
+    assert_near(input.pointer.unwrap(), 1280.0 + 3.0 * MOUSE_SENSITIVITY, 720.0 + 3.0 * MOUSE_SENSITIVITY);
     // A step's motion says how far it went.
     input.begin(0.0, &[moved(-10.0, 5.0)]);
-    assert_eq!(input.pointer_delta, Point::new(-8.0, 4.0));
+    assert_near(input.pointer_delta, -10.0 * MOUSE_SENSITIVITY, 5.0 * MOUSE_SENSITIVITY);
 }
 
 // The pointer stays in the frame, as Windows' cursor, which the window keeps
@@ -69,7 +80,7 @@ fn the_pointer_stays_inside_the_frame() {
     input.begin(0.0, &[moved(-5000.0, 5000.0)]);
     assert_eq!(input.pointer, Some(Point::new(0.0, 1439.0)));
     input.begin(0.0, &[moved(1.0, -1.0)]);
-    assert_eq!(input.pointer, Some(Point::new(0.8, 1438.2)));
+    assert_eq!(input.pointer, Some(Point::new(after(0.0, 1.0), after(1439.0, -1.0))));
     input.begin(0.0, &[moved(5000.0, -5000.0)]);
     assert_eq!(input.pointer, Some(Point::new(2559.0, 0.0)));
     input.resize(Size::new(1000.0, 500.0));
@@ -88,9 +99,10 @@ fn a_placed_pointer_goes_there_without_moving() {
     input.begin(0.0, &[Event::PointerPlaced(Point::new(300.0, 400.0))]);
     assert_eq!((input.pointer, input.pointer_delta), (Some(Point::new(300.0, 400.0)), Point::ZERO));
     input.begin(0.0, &[moved(10.0, 0.0)]);
-    assert_eq!(input.pointer, Some(Point::new(308.0, 400.0)));
+    assert_eq!(input.pointer, Some(Point::new(after(300.0, 10.0), 400.0)));
     input.begin(0.0, &[moved(5.0, 0.0), Event::PointerPlaced(Point::new(300.0, 400.0)), moved(10.0, -5.0)]);
-    assert_eq!((input.pointer, input.pointer_delta), (Some(Point::new(308.0, 396.0)), Point::new(12.0, -4.0)));
+    assert_eq!(input.pointer, Some(Point::new(after(300.0, 10.0), after(400.0, -5.0))));
+    assert_near(input.pointer_delta, 15.0 * MOUSE_SENSITIVITY, -5.0 * MOUSE_SENSITIVITY);
     input.begin(0.0, &[Event::PointerPlaced(Point::new(5000.0, -20.0))]);
     assert_eq!((input.pointer, input.pointer_delta), (Some(Point::new(2559.0, 0.0)), Point::ZERO));
 }
