@@ -1,10 +1,9 @@
-// Tests the library's parts that need no window: geometry, colors, easing,
-// the design system's values, keys, how a frame's events come in steps and
-// fold into each step's input, settings, the command line, and text layout.
+// Tests the library's parts that need no window: geometry, colors, the
+// themes, keys, how a frame's events come in steps and fold into each step's
+// input, settings, the command line, and text in the pixel font.
 
-use gui_2::controls::{PROGRESS_BAR_CURVE, PROGRESS_RING_CURVE};
-use gui_2::tokens::{BODY, Curve};
 use gui_2::json::{self, Value};
+use gui_2::tokens::{CHARACTER_SPACING, LINE_SPACING};
 use gui_2::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Insets, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup, Theme, ThemeKind};
 
 #[test]
@@ -52,36 +51,16 @@ fn colors_parse_and_blend_like_xaml_writes_them() {
     assert_eq!(Color::from_hsv(120.0, 1.0, 1.0).to_hex(), "#00FF00");
 }
 
+// The themes are pure black and white, as gui.aseprite draws them: black
+// on white in the light theme, and white on black in the dark one.
 #[test]
-fn curves_go_from_0_to_1() {
-    let linear = Curve(0.0, 0.0, 1.0, 1.0);
-    for curve in [linear, PROGRESS_BAR_CURVE, PROGRESS_RING_CURVE] {
-        assert!(curve.ease(0.0).abs() < 1e-4);
-        assert!((curve.ease(1.0) - 1.0).abs() < 1e-4);
-        // Each is symmetric, so it's half way at half the time.
-        assert!((curve.ease(0.5) - 0.5).abs() < 0.01);
-    }
-    assert!((linear.ease(0.25) - 0.25).abs() < 0.01);
-    // The indeterminate bar's indicators start slowly.
-    assert!(PROGRESS_BAR_CURVE.ease(0.1) < 0.05);
-}
-
-#[test]
-fn the_themes_have_winui_3s_values() {
+fn the_themes_are_black_and_white() {
     let light = Theme::light();
     let dark = Theme::dark();
-    // AccentFillColorDefault is Windows' default blue's Dark1 in the light
-    // theme and Light2 in the dark one.
-    assert_eq!(light.accent.to_hex(), "#0067C0");
-    assert_eq!(dark.accent.to_hex(), "#4CC2FF");
-    assert_eq!(light.accent_secondary.to_hex(), "#E60067C0");
-    assert_eq!(light.text_primary.to_hex(), "#E4000000");
-    assert_eq!(dark.text_secondary.to_hex(), "#C5FFFFFF");
-    assert_eq!(light.control_fill.to_hex(), "#B3FFFFFF");
-    assert_eq!(light.control_stroke_secondary.to_hex(), "#29000000");
-    assert_eq!(light.background.to_hex(), "#F3F3F3");
-    assert_eq!(dark.background.to_hex(), "#202020");
-    assert_eq!(light.acrylic.to_hex(), "#F9F9F9");
+    assert_eq!((light.background.to_hex(), light.text.to_hex()), ("#FFFFFF".to_string(), "#000000".to_string()));
+    assert_eq!((dark.background.to_hex(), dark.text.to_hex()), ("#000000".to_string(), "#FFFFFF".to_string()));
+    assert_eq!(Theme::new(ThemeKind::Dark), dark);
+    assert_eq!(ThemeKind::Light.other(), ThemeKind::Dark);
 }
 
 #[test]
@@ -329,75 +308,75 @@ fn the_command_line_overrides_the_theme_and_vertical_sync_settings() {
     assert!(parse(&["--light"]).unwrap_err().contains("--theme <Light or Dark>, and --script <path> with --output <folder>"));
 }
 
+// Text is the pixel font at its own size, a pixel between characters and
+// between lines: measuring is counting, whatever the glyphs are.
 #[test]
-fn text_lays_out_with_directwrite() {
-    let mut fonts = Fonts::new().unwrap();
-    let one = fonts.measure("Hello", BODY);
-    let two = fonts.measure("Hello Hello", BODY);
-    assert!(one.width > 20.0 && two.width > one.width * 1.8);
-    assert_eq!(one.height, BODY.line_height);
-    let wrapped = fonts.measure_wrapped("one two three four five six seven", BODY, 60.0);
-    assert!(wrapped.height >= BODY.line_height * 3.0);
-    // Room that's less than none, like what a wide label leaves beside it,
-    // is no room: a word to a line.
-    assert_eq!(fonts.measure_wrapped("one two three", BODY, -8.0), fonts.measure_wrapped("one two three", BODY, 0.0));
-    // A caret goes between characters, and a hit finds the nearest one.
-    let layout = fonts.layout("Hello", BODY, None);
-    assert_eq!(layout.caret_x(0), 0.0);
-    let end = layout.caret_x(5);
-    assert!((end - one.width).abs() < 0.5);
-    assert_eq!(layout.hit(Point::new(end + 20.0, 5.0)), 5);
-    assert_eq!(layout.hit(Point::new(-5.0, 5.0)), 0);
-    assert_eq!(fonts.family(gui_2::Font::Text), "Segoe UI Variable Text");
+fn text_is_measured_in_the_pixel_font() {
+    let fonts = Fonts::new().unwrap();
+    let font = fonts.font();
+    let (width, height) = (font.glyph_width as f32, font.glyph_height as f32);
+    assert_eq!(fonts.advance(), width + CHARACTER_SPACING as f32);
+    assert_eq!(fonts.measure(""), Size::new(0.0, height));
+    assert_eq!(fonts.measure("H"), Size::new(width, height));
+    assert_eq!(fonts.measure("Hello"), Size::new(5.0 * width + 4.0 * CHARACTER_SPACING as f32, height));
+    // Every character is as wide, and one that isn't ASCII is one.
+    assert_eq!(fonts.measure("iiiii"), fonts.measure("WWWWW"));
+    assert_eq!(fonts.measure("é"), fonts.measure("?"));
+    assert_eq!(fonts.line_height(), height + LINE_SPACING);
+    assert_eq!(fonts.measure_lines(["one", "three", "two"]), Size::new(fonts.measure("three").width, 3.0 * height + 2.0 * LINE_SPACING));
 }
 
 // The README's example program, which must keep working as it says.
 mod readme {
-    use gui_2::{AppBar, Button, Card, Context, Headless, Icon, Key, Program, Slider, Status, Tree, Ui};
+    use gui_2::{Context, Headless, InfoCard, Key, Program, Tree, Ui};
 
     #[derive(Clone)]
     enum Message {
-        Level(f64),
-        Mute,
+        Count,
     }
 
-    struct Volume {
-        level: f64,
+    struct Counter {
+        count: u32,
     }
 
-    impl Program for Volume {
+    impl Program for Counter {
         type Message = Message;
 
         fn title(&self) -> String {
-            "Volume".to_string()
+            "Counter".to_string()
+        }
+
+        // Space counts.
+        fn input(&self, ui: &Ui) -> Vec<Message> {
+            if ui.key_pressed(Key::SPACE) { vec![Message::Count] } else { Vec::new() }
         }
 
         fn update(&mut self, message: Message, _ui: &mut Context<Message>) {
             match message {
-                Message::Level(level) => self.level = level,
-                Message::Mute => self.level = 0.0,
+                Message::Count => self.count += 1,
             }
         }
 
         fn view(&self, ui: &mut Ui) -> Tree<Message> {
             let mut tree = Tree::new();
-            let shell = tree.shell(ui, AppBar::new(Icon::Volume, "Volume"), false, Some(vec![Status::shortcut("F10", "VSync")]));
-            tree.card(ui, None, shell.page.left_strip(400.0).top_strip(200.0), Card::new("Output"), |_, card, area| {
-                let mut area = area.content;
-                let slider = Slider::new(self.level, 0.0, 100.0).step(1.0).header("Level").show_value(0).on_change(Message::Level);
-                card.add("Level", area.cut_top(Slider::<Message>::height(true), 8.0), slider);
-                card.add("Mute", area.cut_top(32.0, 0.0).left_strip(120.0), Button::new("Mute").on_press(Message::Mute));
-            });
+            let count = self.count.to_string();
+            let card = InfoCard {
+                title: "Counter",
+                description: "Counts the presses of Space",
+                rows: &[("Presses", &count)],
+                keys: &[("Space", "Count")],
+            };
+            tree.info_card(ui, &card);
             tree
         }
     }
 
     #[test]
     fn the_readme_s_example_works_as_it_says() {
-        let mut app = Headless::new(Volume { level: 50.0 });
-        app.frame();
-        app.click("Mute");
-        assert_eq!(app.program.level, 0.0);
+        let mut app = Headless::new(Counter { count: 0 });
+        app.key(Key::SPACE).key(Key::SPACE);
+        assert_eq!(app.program.count, 2);
+        assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("Counter"));
         app.key(Key::F10);
         assert!(!app.vertical_sync());
     }

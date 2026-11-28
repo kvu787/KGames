@@ -7,7 +7,10 @@
 // Ctrl+Shift+Alt+F11, which switches the cursor, and never reaches the
 // interface either.
 
-use gui_2::{Button, Context, Event, Headless, Key, Program, Rect, Tree, Ui};
+mod common;
+
+use common::Button;
+use gui_2::{Context, Event, Headless, Key, Program, Rect, Tree, Ui};
 
 // A program that closes itself on Q, and counts the presses of A that no
 // widget takes, and the keys it was given.

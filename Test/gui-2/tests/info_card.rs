@@ -1,8 +1,10 @@
-// The card that test programs float over their scenes: its name, where it
-// goes, and F2, which shows and hides it.
+// The card that test programs float over their scenes: what it says, a line
+// each, how big it is, where it goes, 10 pixels from the window's bottom
+// left corner, and F2, which shows and hides it. What holds here holds
+// however the font's glyphs are drawn.
 
-use gui_2::tokens::PAGE_PADDING;
-use gui_2::{Context, Headless, InfoCard, Key, Program, Tree, Ui};
+use gui_2::tokens::{CORNER_MARGIN, LINE, PADDING};
+use gui_2::{Card, Context, Headless, InfoCard, Key, Program, Severity, Size, Startup, Tree, Ui};
 
 struct Test {
     shown: bool,
@@ -30,20 +32,61 @@ impl Program for Test {
                 title: "A test",
                 description: "What it shows",
                 rows: &[("Row", "Value")],
-                keys: &[("S", "Something")],
+                keys: &[("S", "Something"), ("D", "Else")],
             });
         }
         tree
     }
 }
 
+// The card's lines, as its texts' labels, from the top.
+fn lines(app: &Headless<Test>) -> Vec<String> {
+    let card = app.target(InfoCard::NAME);
+    let mut texts: Vec<_> = app.ui.targets().iter().filter(|target| target.kind == "Text" && card.contains(target.rect.center())).collect();
+    texts.sort_by(|a, b| a.rect.y.total_cmp(&b.rect.y));
+    texts.iter().map(|target| target.label.clone().unwrap()).collect()
+}
+
 #[test]
-fn the_card_floats_at_the_bottom_left_and_f2_hides_it() {
+fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
+    // What's wrong with Settings.json, as the program starts.
+    let mut startup = Startup::for_tests("{}", &std::env::temp_dir());
+    startup.notify(Severity::Warning, "Settings.json", "Sphere is wrong, so it's the default.");
+    let app = Headless::start(startup, |_| Ok(Test { shown: true }));
+    let fonts = app.ui.fonts();
+    let card = app.target(InfoCard::NAME);
+    assert_eq!(app.label("Notice/0").as_deref(), Some("Settings.json: Sphere is wrong, so it's the default."));
+    assert!(card.contains(app.target("Notice/0").center()));
+    // The named lines, and the card as big as the widest line and all of
+    // them, inside its border and padding.
+    let expected = [
+        "A test",
+        "What it shows",
+        "Frame rate = Measuring",
+        "GPU = ",
+        "Display = ",
+        "Row = Value",
+        "F2 = Hide this | F9 = Theme | F10 = VSync",
+        "S = Something | D = Else",
+        "Settings.json: Sphere is wrong, so it's the default.",
+    ];
+    let shown = lines(&app);
+    assert_eq!(shown.len(), expected.len(), "{shown:?}");
+    for (line, expected) in shown.iter().zip(expected) {
+        assert!(line.starts_with(expected), "{line:?} isn't {expected:?}");
+    }
+    let content = fonts.measure_lines(shown.iter().map(String::as_str));
+    assert_eq!(Size::new(card.width, card.height), Size::new(content.width + 2.0 * (LINE + PADDING), content.height + 2.0 * (LINE + PADDING)));
+    assert_eq!(Card::size_around(content), Size::new(card.width, card.height));
+}
+
+#[test]
+fn the_card_floats_10_pixels_from_the_bottom_left_corner_and_f2_hides_it() {
     let mut app = Headless::new(Test { shown: true });
     assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("A test"));
     let card = app.target(InfoCard::NAME);
-    assert_eq!((card.x, card.width), (PAGE_PADDING, InfoCard::WIDTH));
-    assert_eq!(card.bottom(), app.size().height - PAGE_PADDING);
+    assert_eq!((card.x, card.bottom()), (CORNER_MARGIN, app.size().height - CORNER_MARGIN));
+    assert_eq!(CORNER_MARGIN, 10.0);
     app.key(Key::F2);
     assert!(!app.has_target(InfoCard::NAME));
     app.key(Key::F2);

@@ -1,48 +1,35 @@
 // Tests that a frame's input applies in the order it happened, each event on
 // the state that the events before it left, as a Win32 window's messages do:
-// typing and Backspace, clicks, a click on a menu or a dialog that a click
-// before it opened, shortcuts and the modifiers held as their key went down,
-// a gamepad button tapped within a frame, text typed after a key, and the
-// frame's time, which passes once, after its events, in its last step. Each
-// test puts all of its input in one frame, and checks everything it caused
-// on that frame.
+// clicks, shortcuts and the modifiers held as their key went down, a gamepad
+// button tapped within a frame, and the frame's time, which passes once,
+// after its events, in its last step. Each test puts all of its input in one
+// frame, and checks everything it caused on that frame. gui-1's tests of the
+// order of typing, menus and dialogs are gui-1's, as gui-2 has none of them
+// yet.
 
-use gui_2::{
-    Button, ComboBox, Context, Cursor, Dialog, DialogResult, Event, FrameInput, Gamepad, GamepadButtons, Headless, Key, MenuItem, Modifiers, MouseButton, NumberBox, Point,
-    Program, Rect, TextBox, Tree, Ui,
-};
+mod common;
+
+use common::Button;
+use gui_2::{Context, Event, FrameInput, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Tree, Ui};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
     Add,
-    Text(String),
-    Chosen(String),
     Undo,
     Jump,
     Tick(f32, f64, bool),
-    Number(f64),
-    Pick(usize),
     // Sends itself, without end.
     Echo,
-    Swap,
-    Ask,
-    Answer(DialogResult),
 }
 
 #[derive(Default)]
 struct Order {
     clicks: u32,
-    text: String,
-    chosen: Vec<String>,
     undos: u32,
     jumps: u32,
     // Each step's time since the step before, its time, and whether it was
     // its frame's last, as `input` saw them.
     ticks: Vec<(f32, f64, bool)>,
-    number: f64,
-    pick: usize,
-    swapped: bool,
-    dialog: bool,
 }
 
 impl Program for Order {
@@ -67,17 +54,10 @@ impl Program for Order {
     fn update(&mut self, message: Msg, ui: &mut Context<Msg>) {
         match message {
             Msg::Add => self.clicks += 1,
-            Msg::Text(text) => self.text = text,
-            Msg::Chosen(label) => self.chosen.push(label),
             Msg::Undo => self.undos += 1,
             Msg::Jump => self.jumps += 1,
             Msg::Tick(delta, time, last) => self.ticks.push((delta, time, last)),
-            Msg::Number(number) => self.number = number,
-            Msg::Pick(pick) => self.pick = pick,
             Msg::Echo => ui.send(Msg::Echo),
-            Msg::Swap => self.swapped = true,
-            Msg::Ask => self.dialog = true,
-            Msg::Answer(_) => self.dialog = false,
         }
     }
 
@@ -85,24 +65,6 @@ impl Program for Order {
         let mut tree = Tree::new();
         let top = ui.content_top();
         tree.add("Add", Rect::new(10.0, top + 10.0, 100.0, 32.0), Button::new("Add").on_press(Msg::Add));
-        tree.add("Field", Rect::new(10.0, top + 60.0, 200.0, 32.0), TextBox::new(&self.text).on_change(Msg::Text));
-        let menu = vec![MenuItem::new("Open").on_choose(Msg::Chosen("Open".into()))];
-        tree.add("Menu", Rect::new(10.0, top + 110.0, 100.0, 32.0), Button::new("Menu").menu(menu));
-        tree.add("Ask", Rect::new(10.0, top + 160.0, 100.0, 32.0), Button::new("Ask").on_press(Msg::Ask));
-        tree.add("Number", Rect::new(10.0, top + 210.0, 200.0, 32.0), NumberBox::new(self.number).range(0.0, 100.0).on_change(Msg::Number));
-        let items: Vec<String> = (0..40).map(|index| format!("Item {index}")).collect();
-        tree.add("Long", Rect::new(300.0, top + 10.0, 200.0, 32.0), ComboBox::new(self.pick, &items).on_select(Msg::Pick));
-        let swap = Rect::new(520.0, top + 10.0, 120.0, 32.0);
-        if self.swapped {
-            tree.add("Swapped", swap, TextBox::new(&self.text).on_change(Msg::Text));
-        } else {
-            tree.add("Swap", swap, Button::new("Swap").on_press(Msg::Swap));
-        }
-        if self.dialog {
-            let dialog = Dialog::new("Sure?", "Really.").primary("Yes").on_result(Msg::Answer);
-            let area = dialog.area(ui);
-            tree.container(Some("Question"), area.rect, dialog, |_| {});
-        }
         tree
     }
 }
@@ -117,24 +79,6 @@ fn press(key: Key) -> Event {
 // Queues a click at the point, for the next frame.
 fn click_at(app: &mut Headless<Order>, point: Point) {
     app.queue_move(point).queue(&[Event::ButtonPressed(MouseButton::Left), Event::ButtonReleased(MouseButton::Left)]);
-}
-
-// Typing "a", Backspace and "b" in one frame deletes the "a": Backspace
-// deletes what's before the caret as the keys before it left it.
-#[test]
-fn keys_and_their_text_apply_in_the_order_they_were_typed() {
-    let mut app = Headless::new(Order::default());
-    app.click("Field").type_text("xy");
-    app.send(&[
-        press(Key::A),
-        Event::KeyReleased(Key::A),
-        press(Key::BACKSPACE),
-        Event::KeyReleased(Key::BACKSPACE),
-        press(Key::B),
-        Event::KeyReleased(Key::B),
-    ]);
-    assert_eq!(app.program.text, "xyb");
-    assert_eq!(app.label("Field").as_deref(), Some("xyb"));
 }
 
 // Two clicks on a button in one frame press it twice: an intent that comes
@@ -159,38 +103,6 @@ fn a_press_lands_where_the_pointer_was_as_it_went_down() {
     assert_eq!(app.pointer(), AWAY);
     app.release();
     assert_eq!(app.program.clicks, 1);
-}
-
-// A click that opens a menu, and a click on its item, in one frame, choose the
-// item: the second click lands on the menu that the first one opened.
-#[test]
-fn a_click_lands_on_the_menu_that_a_click_before_it_in_the_frame_opened() {
-    let mut app = Headless::new(Order::default());
-    app.click("Menu");
-    let open = app.target("Menu/Menu/Open").center();
-    app.click_point(AWAY);
-    assert_eq!(app.ui.popup_name(), None);
-    let menu = app.target("Menu").center();
-    click_at(&mut app, menu);
-    click_at(&mut app, open);
-    app.frame();
-    assert_eq!(app.program.chosen, ["Open"]);
-    assert_eq!(app.ui.popup_name(), None);
-}
-
-// A click that opens a dialog, and a click on the page under it, in one frame:
-// the dialog takes the second click from the page.
-#[test]
-fn a_dialog_that_a_click_opened_takes_the_next_click_in_the_frame() {
-    let mut app = Headless::new(Order::default());
-    let ask = app.target("Ask").center();
-    let add = app.target("Add").center();
-    click_at(&mut app, ask);
-    click_at(&mut app, add);
-    app.frame();
-    assert!(app.program.dialog);
-    assert_eq!(app.program.clicks, 0);
-    assert_eq!(app.ui.state().get("Dialog"), Some(&gui_2::json::Value::Bool(true)));
 }
 
 // A shortcut is its key's press with the modifiers held as the key went down,
@@ -219,26 +131,6 @@ fn a_gamepad_button_tapped_within_a_frame_is_pressed() {
     app.send(&[Event::Gamepad(holding_a), Event::Gamepad(Gamepad::default())]);
     assert_eq!(app.program.jumps, 1);
     assert!(!app.ui.gamepad().buttons.contains(GamepadButtons::A));
-}
-
-// A key typed after another in one frame, like a script's Enter and then
-// "2", is a step after it: Enter takes what was typed before it, and the 2
-// waits for the next Enter.
-#[test]
-fn text_typed_after_a_key_in_one_frame_comes_after_it() {
-    let mut app = Headless::new(Order::default());
-    app.click("Number").key(Key::BACKSPACE);
-    app.send(&[
-        press(Key::DIGIT_4),
-        Event::KeyReleased(Key::DIGIT_4),
-        press(Key::ENTER),
-        press(Key::DIGIT_2),
-        Event::KeyReleased(Key::DIGIT_2),
-        Event::KeyReleased(Key::ENTER),
-    ]);
-    assert_eq!(app.program.number, 4.0);
-    app.key(Key::ENTER);
-    assert_eq!(app.program.number, 42.0);
 }
 
 // Every step of a frame sees the frame's time, so that an event's time
@@ -296,59 +188,4 @@ fn a_frame_of_many_steps_applies_all_their_messages() {
 fn a_chain_of_messages_that_never_ends_stops_the_program() {
     let mut app = Headless::new(Order::default());
     app.send_message(Msg::Echo);
-}
-
-// A wheel that turns by less than a notch at a time gives each turn in a step
-// of its own. A number box steps, and a combo box's list scrolls, once its
-// turns add up to a notch.
-#[test]
-fn a_wheel_s_turns_add_up_to_notches_across_steps() {
-    let mut app = Headless::new(Order::default());
-    app.click("Number").move_to("Number");
-    app.send(&vec![Event::Wheel(Point::new(0.0, 0.25)); 4]);
-    assert_eq!(app.program.number, 1.0);
-    app.send(&vec![Event::Wheel(Point::new(0.0, 0.25)); 3]);
-    assert_eq!(app.program.number, 1.0, "three quarters of a notch");
-    app.send(&[Event::Wheel(Point::new(0.0, 0.25))]);
-    assert_eq!(app.program.number, 2.0);
-    // The list shows its first items, and scrolls down by one.
-    app.click("Long");
-    assert!(app.has_target("Long/0"));
-    let list = app.target("Long/1").center();
-    app.move_point(list);
-    app.send(&vec![Event::Wheel(Point::new(0.0, -0.25)); 4]);
-    assert!(!app.has_target("Long/0") && app.has_target("Long/1"));
-}
-
-// A press in a text field puts the caret where the text is under it as the
-// steps before it left the text, scroll and all: typing that scrolls the
-// field, and a press in it, in one frame, put the caret where the same
-// press in the next frame does.
-#[test]
-fn a_press_in_a_field_lands_on_the_text_as_the_typing_before_it_scrolled_it() {
-    let typed = |count: usize| (0..count).flat_map(|_| [press(Key::W), Event::KeyReleased(Key::W)]).collect::<Vec<Event>>();
-    let mut apart = Headless::new(Order::default());
-    apart.click("Field").send(&typed(60));
-    let field = apart.target("Field");
-    let near_left = Point::new(field.x + gui_2::controls::TEXT_BOX_PADDING.left + 3.0, field.center().y);
-    apart.send(&typed(10)).click_point(near_left).type_text("Z");
-    let mut together = Headless::new(Order::default());
-    together.click("Field").send(&typed(60));
-    together.queue(&typed(10));
-    click_at(&mut together, near_left);
-    together.frame().type_text("Z");
-    assert_eq!(together.program.text, apart.program.text);
-    assert_ne!(together.program.text.find('Z'), Some(0), "the field had scrolled");
-}
-
-// The pointer's look is the drawn tree's: a press that puts a text field
-// under the pointer shows the text cursor on its own frame, not the next.
-#[test]
-fn the_cursor_is_the_drawn_tree_s() {
-    let mut app = Headless::new(Order::default());
-    app.move_to("Swap");
-    assert_eq!(app.ui.cursor(), Cursor::Arrow);
-    app.press("Swap");
-    assert!(app.has_target("Swapped"));
-    assert_eq!(app.ui.cursor(), Cursor::Text);
 }

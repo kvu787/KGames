@@ -5,7 +5,7 @@
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 
 use gui_2::graphics::{AdapterChoice, Gpu, write_png};
-use gui_2::tokens::{PAGE_PADDING, PERF_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_2::tokens::{CORNER_MARGIN, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::{Headless, InfoCard, Rect, Theme};
 use spinning_car_test_2::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
 use spinning_car_test_2::settings::SceneSettings;
@@ -67,7 +67,7 @@ fn the_card_is_at_the_bottom_left_out_of_the_car_s_path() {
     let app = car();
     let height = WINDOW_HEIGHT;
     let card = app.target(InfoCard::NAME);
-    assert_eq!((card.x, card.bottom(), card.width), (PAGE_PADDING, height - PAGE_PADDING, InfoCard::WIDTH));
+    assert_eq!((card.x, card.bottom()), (CORNER_MARGIN, height - CORNER_MARGIN));
     // Every place and turn of the car comes in 28 seconds, 8 of its 3.5-second
     // trips and 7 of its 4-second turns.
     let mut closest = f32::MAX;
@@ -101,7 +101,7 @@ fn a_frame_draws_the_scene_under_the_card() {
 
     // The background, at the top right corner under the PerfBar, which
     // nothing covers.
-    let corner = (2550, PERF_BAR_HEIGHT as u32 + 10);
+    let corner = (2550, app.ui.content_top() as u32 + 10);
     assert!(close(image.pixel(corner.0, corner.1), background), "{:?}", image.pixel(corner.0, corner.1));
     // The sphere, in its dark blue, under the light at its middle.
     let [x, y] = to_screen(SPHERE_CENTER, WINDOW_WIDTH, height);
@@ -120,8 +120,11 @@ fn a_frame_draws_the_scene_under_the_card() {
     let middle = car_on_screen(app.program.placement, WINDOW_WIDTH, height).center();
     let [red, green, blue, _] = image.pixel(middle.x as u32, middle.y as u32);
     assert!(blue > green && blue > red, "{:?}", [red, green, blue]);
-    // The card, opaque, right of its title.
+    // The card, opaque: its border in the theme's text color, and inside
+    // that its background.
     let card = app.target(InfoCard::NAME);
-    let fill = image.pixel(card.right() as u32 - 24, card.y as u32 + 24);
-    assert!(close(fill, Theme::light().acrylic.to_bytes()), "{fill:?}");
+    let theme = Theme::light();
+    assert_eq!(image.pixel(card.x as u32, card.y as u32), theme.text.to_bytes());
+    assert_eq!(image.pixel(card.right() as u32 - 1, card.bottom() as u32 - 1), theme.text.to_bytes());
+    assert_eq!(image.pixel(card.right() as u32 - 2, card.y as u32 + 1), theme.background.to_bytes());
 }

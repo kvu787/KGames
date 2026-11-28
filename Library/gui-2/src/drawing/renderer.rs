@@ -1,38 +1,40 @@
-// Draws a frame's draw list with Direct3D 12 in one draw call: the instances,
-// clips and polygon corners go into an upload buffer, the glyphs rasterized
-// since the last frame go into the atlas texture, and one instanced draw of a
-// 4-vertex strip draws everything, layer by layer.
-//
-// It binds the frame's target, viewport and scissor itself, so a program's
-// 3D may leave anything bound, or draw into a target of its own and copy it
-// into the frame.
+// Draws a frame's quads (drawing/painter.rs), every layer's in order, with
+// Direct3D 12 in one draw call, over whatever the frame has already, like
+// the program's 3D view: the font's glyphs are in a texture of one row,
+// which goes to the GPU once, the frame's quads go into an upload buffer,
+// and one instanced draw of a 4-vertex strip draws them all. No sampler
+// reads the texture: the pixel shader loads each glyph's pixels by their
+// integer coordinates, so nothing is filtered.
 
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_texture, transition};
 use windows_api_raw::*;
 use windows_core::Result;
 
-use crate::drawing::painter::{DrawList, Instance, Layer};
-use crate::drawing::text::{ATLAS_SIZE, Fonts};
+use crate::drawing::painter::{DrawList, Quad};
+use crate::drawing::text::Fonts;
 
-const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/InterfaceVertex.cso"));
-const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/InterfacePixel.cso"));
-
-// Where each part of the upload buffer starts: copies of texture rows need
-// 512-byte alignment.
-const ALIGNMENT: usize = 512;
+const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsVertex.cso"));
+const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsPixel.cso"));
 
 pub struct Renderer {
     root_signature: ID3D12RootSignature,
     pipeline: ID3D12PipelineState,
-    atlas: ID3D12Resource,
+    // Kept for the descriptor of it, which the heap has.
+    _atlas: ID3D12Resource,
     descriptors: DescriptorHeap,
+    glyph_width: u32,
     upload: Option<UploadBuffer>,
+    // The frame's quads, every layer's, in order.
+    quads: Vec<Quad>,
 }
 
 impl Renderer {
-    pub fn new(gpu: &Gpu) -> Result<Self> {
+    // Makes the pipeline, and copies the font's glyphs to the GPU, and waits
+    // for the copy.
+    pub fn new(gpu: &mut Gpu, fonts: &Fonts) -> Result<Self> {
+        let font = fonts.font();
         unsafe {
-            let device = &gpu.device;
+            let device = gpu.device.clone();
             let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, VERTEX_SHADER)?;
             // Premultiplied alpha.
             let blend = D3D12_RENDER_TARGET_BLEND_DESC {
@@ -69,17 +71,19 @@ impl Renderer {
             description.RTVFormats[0] = TARGET_FORMAT;
             let pipeline: ID3D12PipelineState = device.CreateGraphicsPipelineState(&description)?;
 
+            let (width, height, pixels) = font.atlas();
             let atlas = create_texture(
-                device,
-                ATLAS_SIZE,
-                ATLAS_SIZE,
+                &device,
+                width,
+                height,
                 DXGI_FORMAT_R8_UNORM,
                 D3D12_RESOURCE_FLAG_NONE,
                 D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
                 None,
                 1,
             )?;
-            let descriptors = DescriptorHeap::new(device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1, true)?;
+            upload_atlas(gpu, &atlas, width, height, &pixels)?;
+            let descriptors = DescriptorHeap::new(&device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1, true)?;
             let view = D3D12_SHADER_RESOURCE_VIEW_DESC {
                 Format: DXGI_FORMAT_R8_UNORM,
                 ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D,
@@ -95,100 +99,44 @@ impl Renderer {
             Ok(Self {
                 root_signature,
                 pipeline,
-                atlas,
+                _atlas: atlas,
                 descriptors,
+                glyph_width: font.glyph_width,
                 upload: None,
+                quads: Vec::new(),
             })
         }
     }
 
-    // Records the draw list's drawing into the frame, over what it has. The
-    // GPU must be done with the last frame this renderer drew, which the main
-    // loop's pacing makes sure of.
-    pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList, fonts: &mut Fonts) -> Result<()> {
-        let uploads = fonts.take_uploads();
-        let instance_bytes = (list.instance_count() * size_of::<Instance>()).max(size_of::<Instance>());
-        let clip_bytes = list.clips.len() * size_of::<[f32; 4]>();
-        let point_bytes = list.points.len().max(1) * size_of::<[f32; 2]>();
-        let glyph_bytes: usize = uploads.iter().map(|glyph| (pitch(glyph.width) * glyph.height as usize).next_multiple_of(ALIGNMENT)).sum();
-        let needed = [instance_bytes, clip_bytes, point_bytes].iter().map(|bytes| bytes.next_multiple_of(ALIGNMENT)).sum::<usize>() + glyph_bytes;
-        if self.upload.as_ref().is_none_or(|upload| upload.size < needed) {
-            // Half again as big, so that a growing interface doesn't make a
-            // new buffer every frame.
-            self.upload = Some(unsafe { UploadBuffer::new(&gpu.device, (needed * 3 / 2).max(1 << 20))? });
+    // Records the list's quads into the frame, over what it has, layer by
+    // layer. The GPU must be done with the last frame that this renderer
+    // drew, whose quads the upload buffer has, which the main loop's pacing
+    // and Offscreen::finish make sure of.
+    pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList) -> Result<()> {
+        self.quads.clear();
+        self.quads.extend(list.quads());
+        let count = self.quads.len() as u32;
+        if count == 0 {
+            return Ok(());
         }
-        let upload = self.upload.as_mut().unwrap();
-
-        // The instances, layer by layer, then the clips, then the corners.
-        let mut offset = 0;
-        for layer in Layer::ALL {
-            let instances = list.layer_instances(layer);
-            upload.write(offset, instances);
-            offset += size_of_val(instances);
+        let bytes = size_of_val(self.quads.as_slice());
+        if self.upload.as_ref().is_none_or(|upload| upload.size < bytes) {
+            // Twice as big, so that more text doesn't make a new buffer
+            // every frame.
+            self.upload = Some(unsafe { UploadBuffer::new(&gpu.device, (bytes * 2).max(64 * 1024))? });
         }
-        let clips_at = instance_bytes.next_multiple_of(ALIGNMENT);
-        upload.write(clips_at, &list.clips);
-        let points_at = clips_at + clip_bytes.next_multiple_of(ALIGNMENT);
-        if list.points.is_empty() {
-            upload.write(points_at, &[[0.0f32; 2]]);
-        } else {
-            upload.write(points_at, &list.points);
-        }
-        offset = points_at + point_bytes.next_multiple_of(ALIGNMENT);
-
+        let upload = self.upload.as_ref().unwrap();
+        upload.write(0, &self.quads);
         unsafe {
             let commands = &frame.list;
-            if !uploads.is_empty() {
-                commands.ResourceBarrier(&[transition(&self.atlas, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST)]);
-                for glyph in &uploads {
-                    let row_pitch = pitch(glyph.width);
-                    let bytes = upload.bytes_mut();
-                    for row in 0..glyph.height as usize {
-                        let source = &glyph.pixels[row * glyph.width as usize..(row + 1) * glyph.width as usize];
-                        let at = offset + row * row_pitch;
-                        bytes[at..at + source.len()].copy_from_slice(source);
-                    }
-                    let source = D3D12_TEXTURE_COPY_LOCATION {
-                        pResource: std::mem::transmute_copy(&upload.resource),
-                        Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-                        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
-                            PlacedFootprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
-                                Offset: offset as u64,
-                                Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
-                                    Format: DXGI_FORMAT_R8_UNORM,
-                                    Width: glyph.width,
-                                    Height: glyph.height,
-                                    Depth: 1,
-                                    RowPitch: row_pitch as u32,
-                                },
-                            },
-                        },
-                    };
-                    let destination = D3D12_TEXTURE_COPY_LOCATION {
-                        pResource: std::mem::transmute_copy(&self.atlas),
-                        Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-                        Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
-                    };
-                    commands.CopyTextureRegion(&destination, glyph.x, glyph.y, 0, &source, None);
-                    offset += (row_pitch * glyph.height as usize).next_multiple_of(ALIGNMENT);
-                }
-                commands.ResourceBarrier(&[transition(&self.atlas, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE)]);
-            }
-
-            let count = list.instance_count() as u32;
-            if count == 0 {
-                return Ok(());
-            }
             frame.bind(false, None);
             commands.SetPipelineState(&self.pipeline);
             commands.SetGraphicsRootSignature(&self.root_signature);
             commands.SetDescriptorHeaps(&[Some(self.descriptors.heap.clone())]);
-            let constants = [frame.width as f32, frame.height as f32, 0.0, 0.0];
+            let constants = [(frame.width as f32).to_bits(), (frame.height as f32).to_bits(), self.glyph_width, 0];
             commands.SetGraphicsRoot32BitConstants(0, 4, constants.as_ptr() as *const core::ffi::c_void, 0);
             commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(0));
-            commands.SetGraphicsRootShaderResourceView(2, upload.gpu_address(clips_at));
-            commands.SetGraphicsRootShaderResourceView(3, upload.gpu_address(points_at));
-            commands.SetGraphicsRootDescriptorTable(4, self.descriptors.gpu(0));
+            commands.SetGraphicsRootDescriptorTable(2, self.descriptors.gpu(0));
             commands.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
             commands.DrawInstanced(4, count, 0, 0);
         }
@@ -196,6 +144,39 @@ impl Renderer {
     }
 }
 
-fn pitch(width: u32) -> usize {
-    (width as usize).next_multiple_of(D3D12_TEXTURE_DATA_PITCH_ALIGNMENT as usize)
+// Copies the atlas's pixels into its texture, through an upload buffer, and
+// waits for the copy, after which the buffer can go.
+unsafe fn upload_atlas(gpu: &mut Gpu, atlas: &ID3D12Resource, width: u32, height: u32, pixels: &[u8]) -> Result<()> {
+    let pitch = (width as usize).next_multiple_of(D3D12_TEXTURE_DATA_PITCH_ALIGNMENT as usize);
+    let mut upload = unsafe { UploadBuffer::new(&gpu.device, pitch * height as usize)? };
+    let bytes = upload.bytes_mut();
+    for (row, source) in pixels.chunks(width as usize).enumerate() {
+        bytes[row * pitch..row * pitch + source.len()].copy_from_slice(source);
+    }
+    gpu.run(|commands| unsafe {
+        commands.ResourceBarrier(&[transition(atlas, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST)]);
+        let source = D3D12_TEXTURE_COPY_LOCATION {
+            pResource: std::mem::transmute_copy(&upload.resource),
+            Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
+                PlacedFootprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
+                    Offset: 0,
+                    Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
+                        Format: DXGI_FORMAT_R8_UNORM,
+                        Width: width,
+                        Height: height,
+                        Depth: 1,
+                        RowPitch: pitch as u32,
+                    },
+                },
+            },
+        };
+        let destination = D3D12_TEXTURE_COPY_LOCATION {
+            pResource: std::mem::transmute_copy(atlas),
+            Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
+        };
+        commands.CopyTextureRegion(&destination, 0, 0, 0, &source, None);
+        commands.ResourceBarrier(&[transition(atlas, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE)]);
+    })
 }

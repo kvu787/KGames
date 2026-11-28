@@ -28,13 +28,12 @@ use std::ops::Deref;
 
 use crate::application::program::{Notice, Program};
 use crate::core::interaction::{Cursor, Hit, Id, Interaction, Part, Sense, Target, Wheel, id};
-use crate::core::tree::{Dispatch, Draw, Element, Look, Parts, Tooltip, Tree};
+use crate::core::tree::{Dispatch, Draw, Element, Look, Parts, Tree};
 use crate::design::theme::{Theme, ThemeKind};
-use crate::design::tokens::TOOLTIP_DELAY;
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::hashing::{QuickMap, QuickSet};
 use crate::drawing::painter::{DrawList, Layer, Painter};
-use crate::drawing::text::{Fonts, TextStyle};
+use crate::drawing::text::Fonts;
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
 use crate::input::events::{Event, FrameInput, Input};
 
@@ -79,17 +78,6 @@ pub struct FramePhases {
     pub view: f64,
     pub layout: f64,
     pub draw: f64,
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct TooltipState {
-    candidate: Option<Id>,
-    since: f64,
-    // Where the pointer is, until the tooltip shows, which it shows above,
-    // as WinUI's opens at the pointer, and stays at while it shows.
-    anchor: Point,
-    shown: bool,
-    dismissed: bool,
 }
 
 // An open popup, like a combo box's list or a menu, by the widget that owns
@@ -186,17 +174,12 @@ pub struct Interface {
     modal: bool,
     // Presses that only closed a popup, which no widget may take.
     press_consumed: [bool; 3],
-    tooltip: TooltipState,
-    tooltips_enabled: bool,
-    // The tooltip that this frame shows: its widget's name, and its area,
-    // settled before the frame's widgets draw.
-    shown_tooltip: Option<(String, Rect)>,
     memory: QuickMap<(Id, TypeId), Box<dyn Any>>,
     pub(crate) cursor: Cursor,
     frame: u64,
     pub(crate) environment: Environment,
     pub(crate) requests: Vec<Request>,
-    // The notices under the app bar.
+    // The notices, which a test program's card says.
     pub(crate) notices: Vec<Notice>,
     // What the PerfBar along the top of the window shows, which every
     // program's window has, and a test's window of a size of its own
@@ -214,8 +197,8 @@ pub struct Interface {
     // keep Windows' cursor, as focus went, or a click that was going on
     // elsewhere as the window got focus is still held, and the user points
     // with Windows' arrow instead.
-    // Then nothing is under the pointer, no tooltip shows, and the popups
-    // that were open close as it goes. The program
+    // Then nothing is under the pointer, and the popups that were open
+    // close as it goes. The program
     // never hears why.
     pointer_away: bool,
     // Whether the step running is its frame's last, which has the frame's
@@ -243,9 +226,6 @@ impl Interface {
             modal_shown: false,
             modal: false,
             press_consumed: [false; 3],
-            tooltip: TooltipState::default(),
-            tooltips_enabled: true,
-            shown_tooltip: None,
             memory: QuickMap::default(),
             cursor: Cursor::Arrow,
             frame: 0,
@@ -310,7 +290,6 @@ impl Interface {
         self.size = size;
         self.input.resize(size);
         self.requests.clear();
-        self.fonts.begin_frame();
         if let Some(performance) = &mut self.performance {
             performance.frame_started(time);
             performance.update(time);
@@ -370,7 +349,6 @@ impl Interface {
             let mut ui = Ui { inner: self };
             program.view(&mut ui)
         };
-        self.tooltips_enabled = tree.tooltips;
         lap(&mut phases.view);
         self.layout(&tree);
         lap(&mut phases.layout);
@@ -426,8 +404,7 @@ impl Interface {
         self.hovered = self.under_pointer(topmost);
 
         // A press outside the open popups closes them, and does nothing else,
-        // even on what a popup belongs to, like a combo box, or an area with
-        // a context menu.
+        // even on what a popup belongs to.
         if !self.popups.is_empty() {
             for button in MouseButton::ALL {
                 if !self.input.button_pressed(button) {
@@ -439,12 +416,6 @@ impl Interface {
                     self.press_consumed[button.index()] = true;
                 }
             }
-        }
-
-        // A press or the wheel puts the tooltip away until the pointer moves
-        // to another widget.
-        if MouseButton::ALL.iter().any(|button| self.input.button_pressed(*button)) || self.input.wheel != Point::ZERO {
-            self.tooltip.dismissed = true;
         }
 
         self.typing = self.text_field_has_focus();
@@ -527,9 +498,6 @@ impl Interface {
                 enabled,
             };
             element.widget.interact(&interaction, &mut dispatch);
-            if let Some(items) = &element.context_menu {
-                crate::widgets::menu::interact_context_menu(&interaction, &mut dispatch, items);
-            }
         }
         self.take_focus_away();
         // The keys that are held go where focus is once the step's press has
@@ -547,9 +515,8 @@ impl Interface {
     }
 
     // What the step's input did to a target. A press acts on the step that
-    // the button goes down: a left press presses the target, and a
-    // right press asks for its context menu, whatever the pointer does
-    // before the button comes up.
+    // the button goes down, whatever the pointer does before the button
+    // comes up.
     fn hit(&mut self, target: &Target) -> Hit {
         let id = target.id;
         let sense = target.sense;
@@ -589,7 +556,7 @@ impl Interface {
             }
         }
         // A widget that doesn't take the right button still hears a right
-        // press, for a context menu, unless the press closed the popups.
+        // press, unless the press closed the popups.
         if hit.hovered && !sense.right && self.input.button_pressed(MouseButton::Right) && !self.press_consumed[MouseButton::Right.index()] {
             hit.secondary_pressed = true;
         }
@@ -687,20 +654,6 @@ impl Interface {
             }
         });
         self.cursor = cursor.unwrap_or(Cursor::Arrow);
-
-        // Tooltips show once the pointer has been on a widget for a while,
-        // where it is then.
-        if self.hovered != self.tooltip.candidate {
-            self.tooltip = TooltipState {
-                candidate: self.hovered,
-                since: self.input.time,
-                anchor: self.input.pointer.unwrap_or_default(),
-                shown: false,
-                dismissed: false,
-            };
-        } else if !self.tooltip.shown {
-            self.tooltip.anchor = self.input.pointer.unwrap_or_default();
-        }
     }
 
     // Finds the tree's targets, with the popups that are open, and whether
@@ -788,29 +741,18 @@ impl Interface {
                 clip,
             };
             element.widget.parts(&mut parts);
-            if let Some(items) = &element.context_menu {
-                crate::widgets::menu::parts_context_menu(&mut parts, items);
-            }
             let children_clip = element.widget.children_clip(&mut parts).map_or(clip, |own| own.intersect(clip));
             self.layout_elements(&element.children, enabled, layer, children_clip);
         }
     }
 
     // Draws the frame's tree, each element after what it's over, and the
-    // tooltip and the PerfBar over all of it. The frame's tooltip is settled
-    // before any element draws, so that one that reads it, like UiShowcase's
-    // Interface card, reads this frame's.
+    // PerfBar and the pointer over all of it.
     fn draw_tree<M: Clone + 'static>(&mut self, tree: &Tree<M>) {
         self.draw.clear(self.size);
         let bounds = self.bounds();
-        let tooltip = self.due_tooltip(tree).and_then(|(tooltip, name, anchor)| crate::widgets::tool_tip::place_tooltip(self, tooltip, anchor).map(|placed| (placed, name)));
-        self.shown_tooltip = tooltip.as_ref().map(|(placed, name)| (name.clone(), placed.rect));
-        self.tooltip.shown = tooltip.is_some();
         let sources = self.look_sources();
         self.draw_elements(&tree.elements, true, Layer::Base, bounds, &sources);
-        if let Some((placed, _)) = &tooltip {
-            crate::widgets::tool_tip::draw_tooltip(self, placed);
-        }
         if self.performance.is_some() {
             self.perf_bar();
         }
@@ -824,24 +766,6 @@ impl Interface {
             crate::widgets::pointer::draw_pointer(&mut self.painter(), at, cursor);
             self.draw.pop_clip();
         }
-    }
-
-    // The tooltip that shows this frame, if one is due: the hovered target's,
-    // or its part's, from the first element in drawing order that it's of
-    // and that has one, with the target's name and where it's anchored.
-    fn due_tooltip<M: Clone + 'static>(&self, tree: &Tree<M>) -> Option<(Tooltip, String, Point)> {
-        let anchor = self.tooltip_due()?;
-        let target = self.targets.iter().find(|target| Some(target.id) == self.hovered)?;
-        let mut tooltip = None;
-        tree.walk(|element| {
-            if tooltip.is_none() && element.id.unwrap_or_else(|| cover_id(element.rect)) == target.owner {
-                tooltip = match &target.part {
-                    Part::Whole => element.tooltip.clone(),
-                    part => element.widget.part_tooltip(part).or_else(|| element.tooltip.clone()),
-                };
-            }
-        });
-        tooltip.map(|tooltip| (tooltip, target.name.clone(), anchor))
     }
 
     fn draw_elements<M: Clone + 'static>(&mut self, elements: &[Element<M>], enabled: bool, layer: Layer, clip: Rect, sources: &LookSources) {
@@ -862,11 +786,6 @@ impl Interface {
                 layer,
             };
             element.widget.draw(&mut draw);
-            // Its context menu's items are its parts, and look as the
-            // pointer on them makes them, like any menu's.
-            if let Some(items) = &element.context_menu {
-                crate::widgets::menu::draw_context_menu(&mut draw, items);
-            }
             self.draw.pop_clip();
             let children_clip = {
                 let mut parts = Parts {
@@ -972,10 +891,10 @@ impl Interface {
         Rect::new(0.0, top, self.size.width, (self.size.height - top).max(0.0))
     }
 
-    // Where the program's part of the window starts: under the PerfBar,
-    // PERF_BAR_HEIGHT pixels down, or at the top without one.
+    // Where the program's part of the window starts: under the PerfBar and
+    // the line under it, or at the top without one.
     pub fn content_top(&self) -> f32 {
-        if self.performance.is_some() { crate::design::tokens::PERF_BAR_HEIGHT } else { 0.0 }
+        if self.performance.is_some() { crate::widgets::shell::content_top(&self.fonts) } else { 0.0 }
     }
 
     // Whether frames wait for the screen's refresh.
@@ -1044,10 +963,6 @@ impl Interface {
         self.input.modifiers()
     }
 
-    pub fn tooltips_enabled(&self) -> bool {
-        self.tooltips_enabled
-    }
-
     // Whether the key was pressed in this step,
     // unless a text field with focus takes it, or a dialog is open over the
     // page.
@@ -1085,17 +1000,17 @@ impl Interface {
     pub(crate) fn painter(&mut self) -> Painter<'_> {
         Painter {
             list: &mut self.draw,
-            fonts: &mut self.fonts,
+            fonts: &self.fonts,
             theme: &self.theme,
         }
     }
 
-    pub fn measure(&mut self, text: &str, style: TextStyle) -> Size {
-        self.fonts.measure(text, style)
+    pub fn measure(&self, text: &str) -> Size {
+        self.fonts.measure(text)
     }
 
-    pub fn fonts(&mut self) -> &mut Fonts {
-        &mut self.fonts
+    pub fn fonts(&self) -> &Fonts {
+        &self.fonts
     }
 
     pub fn cursor(&self) -> Cursor {
@@ -1120,8 +1035,14 @@ impl Interface {
         });
     }
 
-    // How many instances the frame drew: each shape, glyph, line, arc and
-    // polygon is one, which the renderer draws in one call. For benchmarks.
+    // What the last frame drew, layer by layer, which tests read, and draw
+    // on the CPU.
+    pub fn draw_list(&self) -> &DrawList {
+        &self.draw
+    }
+
+    // How many quads the frame drew: each rectangle and glyph is one, which
+    // the renderer draws in one call. For benchmarks.
     pub fn instance_count(&self) -> usize {
         self.draw.instance_count()
     }
@@ -1162,18 +1083,6 @@ impl Interface {
         self.modal
     }
 
-    // Where the hovered target's tooltip is anchored, if it should show now.
-    fn tooltip_due(&self) -> Option<Point> {
-        let due = self.tooltips_enabled
-            && self.active.is_none()
-            && self.popups.is_empty()
-            && self.hovered.is_some()
-            && self.tooltip.candidate == self.hovered
-            && !self.tooltip.dismissed
-            && self.input.time - self.tooltip.since >= TOOLTIP_DELAY;
-        due.then_some(self.tooltip.anchor)
-    }
-
     // State that a widget keeps from frame to frame, like a text field's
     // caret, by the widget's id.
     pub(crate) fn memory<T: Default + 'static>(&mut self, id: Id) -> &mut T {
@@ -1184,7 +1093,7 @@ impl Interface {
             .expect("memory is keyed by its type")
     }
 
-    // The notices under the app bar.
+    // The notices, which a test program's card says.
     pub fn notices(&self) -> &[Notice] {
         &self.notices
     }
@@ -1224,10 +1133,6 @@ impl Interface {
         self.popups.last().map(|popup| popup.name.as_str())
     }
 
-    pub fn tooltip_name(&self) -> Option<&str> {
-        self.shown_tooltip.as_ref().map(|(name, _)| name.as_str())
-    }
-
     // What scripts save and check of the interface: what the input is on,
     // and where each widget is.
     pub fn state(&self) -> json::Value {
@@ -1249,10 +1154,6 @@ impl Interface {
             }
             targets.push((target.name.clone(), Value::Object(members)));
         }
-        let tooltip = match &self.shown_tooltip {
-            Some((name, rect)) => Value::Object(vec![("Name".to_string(), Value::from(name.as_str())), ("Area".to_string(), area(*rect))]),
-            None => Value::Null,
-        };
         let pointer = self.input.pointer.map_or(Value::Null, |point| Value::from(vec![point.x as f64, point.y as f64]));
         Value::Object(vec![
             ("Theme".to_string(), Value::from(self.theme.kind.name())),
@@ -1264,7 +1165,6 @@ impl Interface {
             ("Focused".to_string(), name(self.focused_name())),
             ("Popup".to_string(), name(self.popup_name())),
             ("Dialog".to_string(), Value::from(self.modal)),
-            ("Tooltip".to_string(), tooltip),
             ("Targets".to_string(), Value::Object(targets)),
         ])
     }
@@ -1321,7 +1221,7 @@ fn collect<'a, M: 'static>(elements: &'a [Element<M>], enabled: bool, layer: Lay
 
 // What a program's `view` and `input` see of the interface: the frame as it
 // stands, which they read and don't change, through Interface's getters,
-// and the fonts to measure text with.
+// like `fonts`, to measure text with.
 pub struct Ui<'a> {
     pub(crate) inner: &'a mut Interface,
 }
@@ -1335,23 +1235,6 @@ impl Deref for Ui<'_> {
 }
 
 impl Ui<'_> {
-    pub fn measure(&mut self, text: &str, style: TextStyle) -> Size {
-        self.inner.fonts.measure(text, style)
-    }
-
-    pub fn measure_wrapped(&mut self, text: &str, style: TextStyle, width: f32) -> Size {
-        self.inner.fonts.measure_wrapped(text, style, width)
-    }
-
-    // How tall the text is, wrapped at the width.
-    pub fn paragraph_height(&mut self, width: f32, text: &str, style: TextStyle) -> f32 {
-        self.inner.fonts.measure_wrapped(text, style, width).height
-    }
-
-    pub fn fonts(&mut self) -> &mut Fonts {
-        &mut self.inner.fonts
-    }
-
     // What a widget keeps between frames, read for laying the frame out,
     // like how far a scroll area is scrolled.
     pub fn memory<T: Default + Clone + 'static>(&mut self, name: &str) -> T {
@@ -1399,7 +1282,7 @@ impl<M> Context<'_, M> {
         self.inner.requests.push(Request::Close);
     }
 
-    // Shows a notice under the app bar.
+    // Shows a notice, which a test program's card says.
     pub fn notify(&mut self, notice: Notice) {
         self.inner.notices.push(notice);
     }

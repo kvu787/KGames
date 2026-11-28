@@ -1,13 +1,16 @@
 # SpinningCarTest2
 
+[SpinningCarTest](../spinning-car-test/README.md) on [Library/gui-2](../../Library/gui-2/README.md),
+in the exact pixel style that [gui.aseprite](../pixel-font-tester/gui.aseprite) draws, whose only
+widgets are the PerfBar and the card of text at the bottom left.
+
 A car moves back and forth at 8 units per second while it turns at 90 degrees per second, past a
 sphere and a red cube, on green ground, seen by an orthographic camera. The car and the sphere
 are painted with [SimplePaint](../../Library/simple-paint/README.md), and the ground and the cube
 are each one color, unlit, as SimplePaint's
 [unlit shader](../../Library/simple-paint/Usage.md#unlit-models) draws them. Every frame draws
-all of it. Like every KGames GUI program, it's built on
-[Library/gui-2](../../Library/gui-2/README.md), with Win32 and Direct3D 12,
-ignores input without focus, and supports the one
+all of it. It's built on [Library/gui-2](../../Library/gui-2/README.md), with Win32 and
+Direct3D 12, ignores input without focus, and supports the one
 [window setup](../../Library/gui-2/README.md#window-setup).
 
 ## Scene
@@ -44,10 +47,21 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | `F10` | Switches vertical sync on or off                        |
 | `S`   | Keeps the car in the middle, facing +X, or lets it move |
 
-The card floats over the scene at the bottom left, which the car never crosses, and is as tall as
-what it says: the test's name and what the scene shows, the frame rate, the GPU, the display,
-whether the car moves, the keys on keycaps, and what's wrong with `Settings.json`, if anything, as
-warning info bars.
+The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
+never crosses, and is as big as what it says, a line each: the test's name and what the scene
+shows, the frame rate, the GPU, the display, whether the car moves, the keys, and what's wrong with
+`Settings.json`, if anything. Each key does what it does on the frame that presses it.
+
+```text
+Spinning Car Test 2
+A car moving at 8 units and turning at 90 degrees per second
+Frame rate = 144 frames a second, 6.94 ms each
+GPU = NVIDIA GeForce RTX 5090 Laptop GPU
+Display = CVVNY2 PA278QV
+Car = Moving
+F2 = Hide this | F9 = Theme | F10 = VSync
+S = Stationary car
+```
 
 ```powershell
 cargo run --release
@@ -92,8 +106,9 @@ checks that the car mesh is what SimplePaint accepts. The scripts in
 [Library/gui-2](../../Library/gui-2/README.md#testing) describes, and check where
 the car is frame by frame, and what S, F2 and the window's focus do. The state that scripts
 save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and the interface's,
-whose targets have the card as `InfoCard`, of kind `Card`, and what's wrong with `Settings.json`
-as `Notice/0`, `Notice/1` and so on.
+whose targets have the card as `InfoCard`, of kind `Card`, its lines as `InfoCard/0`,
+`InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/5`'s `Car = Moving`, and
+what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and so on.
 
 ## Layout
 

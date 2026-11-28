@@ -1,10 +1,13 @@
 // Tests scripts: what they parse to, the input their steps make, and how
 // expectations match the state.
 
+mod common;
+
+use common::Button;
 use gui_2::json;
 use gui_2::testing::script::compare;
 use gui_2::input::events::moved_pointer;
-use gui_2::{Button, Context, Event, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Script, ScriptRunner, Shortcut, Tree, Ui};
+use gui_2::{Context, Event, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Script, ScriptRunner, Shortcut, Tree, Ui};
 
 struct Page;
 

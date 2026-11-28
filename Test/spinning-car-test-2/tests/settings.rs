@@ -22,7 +22,7 @@ fn the_defaults_are_materials_that_simple_paint_accepts() {
 
 #[test]
 fn the_file_it_writes_reads_back_as_the_defaults() {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCarSettings");
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCar2Settings");
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
@@ -77,13 +77,13 @@ fn a_material_that_is_wrong_keeps_its_default() {
 
 #[test]
 fn the_card_says_what_is_wrong_with_the_settings() {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCarNotices");
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCar2Notices");
     std::fs::create_dir_all(&folder).unwrap();
     let startup = Startup::for_tests(r#"{ "Sphere": { "UResolution": 1000 } }"#, &folder);
     let app = Headless::start(startup, |startup| Ok(SpinningCar::start(startup)));
     assert_eq!(app.program.settings, SceneSettings::default());
     let label = app.label("Notice/0").unwrap();
-    assert!(label.starts_with("Warning: Settings.json Sphere "), "{label}");
+    assert!(label.starts_with("Settings.json: Sphere "), "{label}");
     let card = app.target(InfoCard::NAME);
     assert!(card.contains(app.target("Notice/0").center()));
 }

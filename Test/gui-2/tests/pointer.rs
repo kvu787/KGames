@@ -4,6 +4,8 @@
 // event. And the motion that tests and scripts make to point at a place,
 // which lands on it exactly, and the pointer that follows Windows' cursor.
 
+mod common;
+
 use gui_2::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
 use gui_2::{Context, Event, Headless, Input, Key, MouseButton, Point, Program, Size, Tree, Ui};
 
@@ -146,7 +148,7 @@ impl Program for Pointing {
 
     fn view(&self, _ui: &mut Ui) -> Tree<()> {
         let mut tree = Tree::new();
-        tree.add("Button", gui_2::Rect::new(100.0, 100.0, 200.0, 32.0), gui_2::Button::new("Button").on_press(()));
+        tree.add("Button", gui_2::Rect::new(100.0, 100.0, 200.0, 32.0), common::Button::new("Button").on_press(()));
         tree
     }
 }

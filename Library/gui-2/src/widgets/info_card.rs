@@ -1,22 +1,20 @@
 // The card that a test program floats over its scene's bottom left corner,
-// which the scene never crosses: the program's name and what it shows, the
-// frame rate, the GPU, the display, the keys, and what's wrong with
-// Settings.json, if anything. MinimalSceneTest and
-// SpinningCarTest show one, and F2 shows and hides it.
+// which the scene never crosses, 10 pixels from the window's left and
+// bottom edges: the program's name and what it shows, the frame rate, the
+// GPU, the display, the program's own fields, the keys, and what's wrong
+// with Settings.json, if anything. A line each, each field and key as
+// `<label> = <value>`, like the PerfBar's, and the card as big as its lines.
+// SpinningCarTest2 shows one, and F2 shows and hides it.
 
 use crate::application::program::Notice;
 use crate::core::interface::Ui;
 use crate::core::tree::Tree;
-use crate::design::tokens::{BODY, CAPTION, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, PAGE_PADDING, SPACE_L, SPACE_M, SPACE_S, SPACE_XS};
+use crate::design::tokens::CORNER_MARGIN;
 use crate::drawing::geometry::Rect;
 use crate::input::devices::Key;
 use crate::input::events::Input;
 use crate::widgets::card::Card;
-use crate::widgets::info_bar::InfoBar;
-use crate::widgets::text::{Field, KEYCAP_HEIGHT, Keycaps, Text};
-
-// The column of the fields' labels.
-const LABEL_WIDTH: f32 = 96.0;
+use crate::widgets::text::Text;
 
 // What the card says about the program.
 pub struct InfoCard<'a> {
@@ -25,7 +23,7 @@ pub struct InfoCard<'a> {
     pub description: &'a str,
     // Fields after the display's, each a label and its value.
     pub rows: &'a [(&'a str, &'a str)],
-    // The program's own keys, each with what it does, on a row under the
+    // The program's own keys, each with what it does, on a line under the
     // library's: F2's, F9's and F10's.
     pub keys: &'a [(&'a str, &'a str)],
 }
@@ -33,85 +31,63 @@ pub struct InfoCard<'a> {
 impl InfoCard<'_> {
     // The card's name, which tests and scripts find it by.
     pub const NAME: &'static str = "InfoCard";
-    pub const WIDTH: f32 = 480.0;
+    // The library's keys, which every card lists.
+    pub const LIBRARY_KEYS: [(&'static str, &'static str); 3] = [("F2", "Hide this"), ("F9", "Theme"), ("F10", "VSync")];
 
     // Whether F2 went down in this step, which shows or hides the card.
     pub fn toggled(input: &Input) -> bool {
         input.key_pressed(Key::F2)
     }
-}
 
-fn info_bar<M: Clone + 'static>(notice: &Notice) -> InfoBar<M> {
-    InfoBar::new(notice.severity, &notice.title, &notice.message)
-}
-
-impl<M: Clone + 'static> Tree<M> {
-    // Adds the card at the bottom left of the window, as tall as what it
-    // says.
-    pub fn info_card(&mut self, ui: &mut Ui, contents: &InfoCard) {
+    // What the card says, a line each, with each line's name, which scripts
+    // find it by: InfoCard/0, InfoCard/1 and so on, but what's wrong with
+    // Settings.json, which is Notice/0, Notice/1 and so on.
+    pub fn lines(&self, ui: &Ui) -> Vec<(String, String)> {
         let stats = ui.stats();
-        let environment = ui.environment().clone();
+        let environment = ui.environment();
         let rate = if stats.frames_per_second > 0.0 {
             format!("{:.0} frames a second, {:.2} ms each", stats.frames_per_second, stats.frame_time)
         } else {
             "Measuring".to_string()
         };
         let display = format!("{} {}", environment.display, environment.display_name);
-        let mut rows = vec![("Frame rate", rate.as_str()), ("GPU", environment.gpu.as_str()), ("Display", display.trim())];
-        rows.extend_from_slice(contents.rows);
-        let library_keys: &[(&str, &str)] = &[("F2", "Hide this"), ("F9", "Theme"), ("F10", "VSync")];
-        let key_rows: Vec<&[(&str, &str)]> = [library_keys, contents.keys].into_iter().filter(|keys| !keys.is_empty()).collect();
-        // Each key's keycaps' width, and its action's.
-        let key_widths: Vec<Vec<(f32, f32)>> = key_rows
-            .iter()
-            .map(|keys| keys.iter().map(|(key, action)| (Keycaps::width(ui.fonts(), key), ui.measure(action, CAPTION).width)).collect())
-            .collect();
-        let notices = ui.notices().to_vec();
-        let width = InfoCard::WIDTH;
-        let notice_heights: Vec<f32> = notices.iter().map(|notice| info_bar::<M>(notice).height(ui, width - CARD_PADDING * 2.0)).collect();
-
-        // The card sizes itself to its content, which goes from its top, so
-        // its top is as far above the window's bottom as the card is tall:
-        // under its header, the description, the fields and the rows of
-        // keys, SPACE_M apart, then each notice, SPACE_M under what's above
-        // it.
-        let line = BODY.line_height;
-        let fields = rows.len() as f32 * (line + SPACE_XS) - SPACE_XS;
-        let keys_height = key_rows.len() as f32 * (SPACE_M + KEYCAP_HEIGHT);
-        let notices_height: f32 = notice_heights.iter().map(|height| SPACE_M + height).sum();
-        let content = line + SPACE_M + fields + keys_height + notices_height;
-        let height = CARD_PADDING * 2.0 + CARD_HEADER_HEIGHT + CARD_HEADER_GAP + content;
-        let rect = Rect::new(PAGE_PADDING, ui.size().height - PAGE_PADDING - height, width, height);
-        self.sized_card(ui, Some(InfoCard::NAME), rect, Card::new(contents.title).floating(), |_, card, area| {
-            let mut area = area.content;
-            card.draw(area.cut_top(line, SPACE_M), Text::label(contents.description).secondary());
-            for (index, (label, value)) in rows.iter().enumerate() {
-                let gap = if index + 1 < rows.len() { SPACE_XS } else { 0.0 };
-                card.draw(area.cut_top(line, gap), Field::new(*label, LABEL_WIDTH, *value));
-            }
-
-            // Each key on its keycap, and what it does.
-            for (keys, widths) in key_rows.iter().zip(&key_widths) {
-                area.cut_top(SPACE_M, 0.0);
-                let row = area.cut_top(KEYCAP_HEIGHT, 0.0);
-                let mut x = row.x;
-                for ((key, action), (key_width, action_width)) in keys.iter().zip(widths) {
-                    card.draw(Rect::new(x, row.y, *key_width, row.height), Keycaps::new(*key));
-                    x += key_width + SPACE_S;
-                    let room = (row.right() - x).max(0.0);
-                    card.draw(Rect::new(x, row.y, action_width.min(room), row.height), Text::caption(*action));
-                    x += action_width.min(room) + SPACE_L;
-                }
-            }
-
-            for (index, (notice, height)) in notices.iter().zip(&notice_heights).enumerate() {
-                area.cut_top(SPACE_M, 0.0);
-                card.add(&format!("Notice/{index}"), area.cut_top(*height, 0.0), info_bar(notice));
-            }
-            area.y
-        });
-        if let Some(element) = self.elements.last_mut() {
-            element.set_label(contents.title);
+        let mut lines = vec![self.title.to_string(), self.description.to_string(), format!("Frame rate = {rate}")];
+        lines.push(format!("GPU = {}", environment.gpu));
+        lines.push(format!("Display = {}", display.trim()));
+        lines.extend(self.rows.iter().map(|(label, value)| format!("{label} = {value}")));
+        let keys = |keys: &[(&str, &str)]| keys.iter().map(|(key, action)| format!("{key} = {action}")).collect::<Vec<_>>().join(" | ");
+        lines.push(keys(&InfoCard::LIBRARY_KEYS));
+        if !self.keys.is_empty() {
+            lines.push(keys(self.keys));
         }
+        let mut lines: Vec<(String, String)> = lines.into_iter().enumerate().map(|(index, line)| (format!("{}/{index}", InfoCard::NAME), line)).collect();
+        lines.extend(ui.notices().iter().enumerate().map(|(index, notice)| (format!("Notice/{index}"), notice_line(notice))));
+        lines
+    }
+}
+
+// A notice, as the card says it.
+fn notice_line(notice: &Notice) -> String {
+    format!("{}: {}", notice.title, notice.message)
+}
+
+impl<M: Clone + 'static> Tree<M> {
+    // Adds the card at the bottom left of the window, as big as what it
+    // says.
+    pub fn info_card(&mut self, ui: &mut Ui, contents: &InfoCard) {
+        let lines = contents.lines(ui);
+        let fonts = ui.fonts();
+        let size = Card::size_around(fonts.measure_lines(lines.iter().map(|(_, line)| line.as_str())));
+        let line_height = fonts.line_height();
+        let glyph_height = fonts.glyph_height();
+        let window = ui.size();
+        let rect = Rect::new(CORNER_MARGIN, window.height - CORNER_MARGIN - size.height, size.width, size.height);
+        let element = self.card(Some(InfoCard::NAME), rect, |tree, content| {
+            for (index, (name, line)) in lines.into_iter().enumerate() {
+                let at = Rect::new(content.x, content.y + index as f32 * line_height, content.width, glyph_height);
+                tree.add(&name, at, Text::new(line));
+            }
+        });
+        element.set_label(contents.title);
     }
 }

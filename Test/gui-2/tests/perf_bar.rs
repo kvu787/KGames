@@ -1,167 +1,111 @@
-// Tests what the PerfBar says: every label and value stays in the same
-// columns whatever the stats are, starting, without input latency, or
-// measuring it, with small numbers or large, in every present mode, with
-// immediate flips or not, and numbers that aren't known yet are dashes, and
-// it goes on measuring over the error page of a setup that isn't supported.
+// What the PerfBar says, and where it draws it, as gui.aseprite draws it:
+// every label and value stays in the same columns whatever the stats are,
+// each value padded on its left to its longest's width, numbers that aren't
+// known yet are dashes, the bar's text is 2 pixels inside it, a pixel
+// between characters, over a line a pixel tall, and stops in whole
+// characters 2 pixels before the window's icons. It goes on measuring over
+// the error page of a setup that isn't supported, and says VSync from the
+// frame that F10 switches it. What holds here holds however the font's
+// glyphs are drawn.
 
-use gui_2::clock;
-use gui_2::performance::{Frame, Performance, Run, Summary};
-use gui_2::{Context, Headless, Program, Tree, Ui};
-use present_timing::{Present, PresentMode};
-
-fn ticks(milliseconds: f64) -> i64 {
-    (milliseconds * clock::frequency() as f64 / 1000.0) as i64
-}
-
-// A frame a time apart from the last, for a second.
-fn frames(performance: &mut Performance, apart: f64) {
-    let count = (1.0 / apart) as usize;
-    for index in 0..=count {
-        performance.frame_started(index as f64 * apart);
-    }
-}
-
-// Stats that measure input latency, from frames whose inputs reach the
-// screen so many milliseconds later, a millisecond apart, near now.
-fn measuring(apart: f64, latency: f64, with_input: bool) -> Summary {
-    measuring_in(PresentMode::IndependentFlip, true, apart, latency, with_input)
-}
-
-// The same, with the frames reaching the screen in a mode, with immediate
-// flips or at the display's refresh.
-fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, with_input: bool) -> Summary {
-    let base = clock::now() - ticks(500.0);
-    let mut performance = Performance::given();
-    frames(&mut performance, apart);
-    let mut presents = Vec::new();
-    for index in 0..20 {
-        let input = base + ticks(index as f64);
-        let frame = Frame {
-            input: with_input.then_some(input),
-            read: input,
-            present: input,
-        };
-        performance.presented(frame);
-        presents.push(Present {
-            start: frame.present + 5,
-            thread: 1,
-            swap_chain: 0,
-            mode,
-            tearing: immediate,
-            screen: Some(input + ticks(latency)),
-            flip_delay: 0,
-        });
-    }
-    performance.known(presents);
-    performance.update(1.0);
-    performance.summary().clone()
-}
+use gui_2::performance::{LatencyState, Performance, Summary};
+use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
+use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, icons_left, perf_bar_text};
+use gui_2::{Context, Fonts, Headless, Key, Layer, PixelRect, Program, Quad, Theme, ThemeKind, Tree, Ui};
+use present_timing::PresentMode;
 
 fn starting() -> Summary {
-    let mut performance = Performance::given();
-    frames(&mut performance, 0.01);
-    performance.update(1.0);
-    performance.summary().clone()
+    Summary::default()
+}
+
+fn measuring(frames_per_second: f64, latency: f64, mode: PresentMode, immediate: bool) -> Summary {
+    Summary {
+        frames_per_second,
+        latency: LatencyState::Measuring,
+        samples: 10,
+        mean: latency,
+        mode,
+        immediate,
+        ..Summary::default()
+    }
 }
 
 fn without_latency(reason: &str) -> Summary {
-    let mut performance = Performance::without_latency(reason);
-    performance.update(0.0);
-    performance.summary().clone()
-}
-
-// Each run's first column, its width, and whether it's a value.
-fn columns(runs: &[Run]) -> Vec<(usize, usize, bool)> {
-    let mut column = 0;
-    runs.iter()
-        .map(|run| {
-            let width = run.text.chars().count();
-            column += width;
-            (column - width, width, run.value)
-        })
-        .collect()
-}
-
-fn labels(runs: &[Run]) -> Vec<&str> {
-    runs.iter().filter(|run| !run.value).map(|run| run.text.as_str()).collect()
-}
-
-fn values(runs: &[Run]) -> Vec<&str> {
-    runs.iter().filter(|run| run.value).map(|run| run.text.as_str()).collect()
-}
-
-#[test]
-fn every_label_and_value_stays_in_its_columns() {
-    let summaries = [
-        without_latency("none in a test"),
-        without_latency("needs the Performance Log Users group"),
-        starting(),
-        measuring(0.01, 10.0, true),
-        measuring(0.0004, 5.0, true),
-        measuring(0.25, 999.0, true),
-        measuring(0.01, 10.0, false),
-        measuring_in(PresentMode::ComposedFlip, false, 0.01, 10.0, true),
-    ];
-    let first = &summaries[0];
-    for summary in &summaries {
-        assert_eq!(columns(&summary.stats), columns(&first.stats), "{:?}", summary.stats);
-        assert_eq!(labels(&summary.stats), labels(&first.stats));
+    Summary {
+        frames_per_second: 60.0,
+        latency: LatencyState::Unavailable(reason.to_string()),
+        ..Summary::default()
     }
 }
 
 #[test]
-fn every_present_mode_shows_whole_in_the_same_columns() {
-    let first = measuring_in(PresentMode::ALL[0], true, 0.01, 10.0, true);
-    for mode in PresentMode::ALL {
-        let summary = measuring_in(mode, true, 0.01, 10.0, true);
-        assert_eq!(values(&summary.stats)[3].trim_end(), mode.name());
-        assert_eq!(columns(&summary.stats), columns(&first.stats), "{:?}", summary.stats);
-    }
-}
-
-#[test]
-fn numbers_are_right_aligned_and_unknown_ones_are_dashes() {
-    let summary = measuring(0.01, 10.0, true);
-    // Frames a second, the latency's mean, the lookback, the mode and the
-    // flip.
-    assert_eq!(values(&summary.stats), ["  100.00", "  10.00", "1", "Independent flip ", "immediate "]);
-    assert!(summary.note.is_empty());
-
-    // Without input latency, all of its numbers, and the present mode, are
-    // dashes, and the note says why.
-    let summary = without_latency("none in a test");
-    let stats = values(&summary.stats);
-    for value in stats[..2].iter().chain(&stats[3..]) {
-        assert_eq!(value.trim(), "-", "{value:?}");
-    }
-    assert_eq!(summary.note, [
-        Run { text: " | Input latency = ".to_string(), value: false },
-        Run { text: "none in a test".to_string(), value: true },
-    ]);
-
-    // Frames without input have no latency.
-    let summary = measuring(0.01, 10.0, false);
-    assert_eq!(values(&summary.stats)[..3], ["  100.00", "      -", "1"]);
-}
-
-#[test]
-fn sections_are_separated_by_bars() {
-    let summary = measuring(0.01, 10.0, true);
-    let text = |runs: &[Run]| runs.iter().map(|run| run.text.as_str()).collect::<String>();
+fn it_says_each_stat_as_a_label_and_its_padded_value() {
+    let text = perf_bar_text(&measuring(144.0, 12.3456, PresentMode::IndependentFlip, true), false);
     assert_eq!(
-        text(&summary.stats),
-        "FPS =   100.00 | Input latency =   10.00 ms | Lookback = 1 s | Mode = Independent flip  | Flip = immediate "
+        text,
+        format!(
+            "FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off",
+            "Independent flip", "immediate"
+        )
     );
 }
 
+// gui.aseprite shows the fields at their widest: 9999.99 frames a second,
+// 9999.999 ms, and 99.9 seconds.
 #[test]
-fn the_flip_is_immediate_or_at_the_refresh() {
-    let summary = measuring_in(PresentMode::IndependentFlip, true, 0.01, 10.0, true);
-    assert!(summary.immediate);
-    assert_eq!(values(&summary.stats)[4], "immediate ");
-    let summary = measuring_in(PresentMode::ComposedFlip, false, 0.01, 10.0, true);
-    assert!(!summary.immediate);
-    assert_eq!(values(&summary.stats)[4], "at refresh");
+fn the_fields_are_as_wide_as_gui_aseprite_draws_them() {
+    let text = perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::ComposedGpuCopy, false), true);
+    assert!(text.starts_with("FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 s | "), "{text}");
+    assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh | VSync =  on"), "{text}");
+}
+
+#[test]
+fn numbers_that_aren_t_known_are_dashes_and_why_comes_last() {
+    let text = perf_bar_text(&starting(), true);
+    assert_eq!(
+        text,
+        format!(
+            "FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Input latency = starting",
+            "-", "-"
+        )
+    );
+    let text = perf_bar_text(&without_latency("none without input"), false);
+    assert!(text.starts_with("FPS =   60.00 | Input latency =        - ms"), "{text}");
+    assert!(text.ends_with("| VSync = off | Input latency = none without input"), "{text}");
+}
+
+#[test]
+fn a_number_too_wide_for_its_field_fills_it_with_hashes() {
+    let text = perf_bar_text(&measuring(123456.0, 12345.0, PresentMode::OverlayPlane, false), true);
+    assert!(text.starts_with("FPS = ####### | Input latency = ######## ms | "), "{text}");
+}
+
+// Each label's and separator's column, which never change.
+fn columns_of(text: &str) -> Vec<usize> {
+    text.match_indices(['=', '|']).map(|(at, _)| at).collect()
+}
+
+#[test]
+fn every_label_and_value_stays_in_the_same_columns() {
+    let reference = perf_bar_text(&starting(), true);
+    // The note that comes and goes at the end doesn't move what's before it.
+    let stats = &reference[..reference.rfind(SEPARATOR).unwrap()];
+    let mut cases = vec![
+        perf_bar_text(&starting(), false),
+        perf_bar_text(&without_latency("needs the Performance Log Users group"), true),
+        perf_bar_text(&measuring(0.5, 0.001, PresentMode::Unknown, false), true),
+        perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::LegacyCopy, true), false),
+    ];
+    for mode in PresentMode::ALL {
+        for immediate in [false, true] {
+            cases.push(perf_bar_text(&measuring(60.0, 5.0, mode, immediate), true));
+        }
+    }
+    for text in cases {
+        assert_eq!(&columns_of(&text)[..columns_of(stats).len()], columns_of(stats), "{text}");
+        // Then the end, or the note.
+        assert!(text.len() == stats.len() || text[stats.len()..].starts_with(SEPARATOR), "{text}");
+    }
 }
 
 struct Empty;
@@ -180,26 +124,97 @@ impl Program for Empty {
     }
 }
 
+// The quads that a frame drew for the PerfBar: those at its top.
+fn bar_quads(app: &Headless<Empty>) -> Vec<Quad> {
+    let bottom = content_top(app.ui.fonts()) as i32;
+    app.ui.draw_list().layer_quads(Layer::Base).iter().filter(|quad| quad.area.top < bottom).copied().collect()
+}
+
+fn rgb(color: gui_2::Color) -> [u8; 3] {
+    let [r, g, b, _] = color.to_bytes();
+    [r, g, b]
+}
+
+#[test]
+fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
+    for theme in [ThemeKind::Light, ThemeKind::Dark] {
+        let app = Headless::with_theme(Empty, theme);
+        let fonts = app.ui.fonts();
+        let colors = Theme::new(theme);
+        let (height, width) = (bar_height(fonts) as i32, WINDOW_WIDTH as i32);
+        assert_eq!(height, 2 + fonts.font().glyph_height as i32 + 2);
+        assert_eq!(content_top(fonts), height as f32 + LINE);
+        assert_eq!(app.ui.content_top(), content_top(fonts));
+        let quads = bar_quads(&app);
+        assert_eq!((quads[0].area, quads[0].rgb()), (PixelRect::new(0, 0, width, height), rgb(colors.background)));
+        assert_eq!((quads[1].area, quads[1].rgb()), (PixelRect::new(0, height, width, height + 1), rgb(colors.text)));
+        // The text's glyphs, a pixel apart, from 2 pixels inside the bar's
+        // top left corner: blank ones, like space's, draw nothing.
+        let text = app.ui.perf_bar_text().unwrap();
+        let advance = fonts.advance() as i32;
+        let expected: Vec<(u32, [i32; 2])> = text
+            .bytes()
+            .enumerate()
+            .filter(|(_, character)| *character != b' ')
+            .map(|(column, character)| (u32::from(character), [PADDING as i32 + column as i32 * advance, PADDING as i32]))
+            .collect();
+        let glyphs: Vec<(u32, [i32; 2])> = quads[2..].iter().map(|quad| (quad.glyph, quad.origin)).collect();
+        assert_eq!(glyphs, expected, "{text}");
+        assert!(quads[2..].iter().all(|quad| quad.scale == 1 && quad.rgb() == rgb(colors.text)));
+    }
+}
+
+// The window's icons go at the bar's right end: three squares as tall as the
+// text, 2 pixels apart, the last 2 pixels from the window's right edge. Text
+// that runs into them stops 2 pixels before them, at the last whole
+// character that fits, and none is cut.
+#[test]
+fn the_text_stops_in_whole_characters_2_pixels_before_the_icons() {
+    let fonts = Fonts::new().unwrap();
+    let height = fonts.glyph_height();
+    assert_eq!(icons_left(&fonts, WINDOW_WIDTH), WINDOW_WIDTH - 2.0 - 3.0 * height - 2.0 * 2.0);
+    let advance = fonts.advance();
+    let spacing = advance - fonts.font().glyph_width as f32;
+    // The room for so many characters, from the bar's left edge to the
+    // icons', and a pixel more or less.
+    let room = |count: f32| PADDING + count * advance - spacing + PADDING;
+    let width = |room: f32| room + WINDOW_WIDTH - icons_left(&fonts, WINDOW_WIDTH);
+    assert_eq!(columns(&fonts, width(room(10.0))), 10);
+    assert_eq!(columns(&fonts, width(room(10.0) + 1.0)), 10);
+    assert_eq!(columns(&fonts, width(room(10.0) - 1.0)), 9);
+
+    // A bar whose text runs past them, in a frame.
+    let mut app = Headless::new(Empty);
+    app.set_performance(Performance::without_latency(&"W".repeat(1000))).frame();
+    let quads = bar_quads(&app);
+    let glyphs = &quads[2..];
+    let last = glyphs.last().unwrap().area;
+    let stop = icons_left(&fonts, WINDOW_WIDTH) - PADDING;
+    assert!(glyphs.iter().all(|quad| quad.area.width() == fonts.font().glyph_width as i32), "a glyph is cut");
+    assert!(last.right as f32 <= stop && last.right as f32 + advance > stop, "{last:?} doesn't stop at {stop}");
+    let shown = app.ui.perf_bar_text().unwrap().bytes().take(columns(&fonts, WINDOW_WIDTH)).filter(|character| *character != b' ').count();
+    assert_eq!(glyphs.len(), shown);
+}
+
+// F10 switches vertical sync, which the bar says on that frame.
+#[test]
+fn the_bar_says_vertical_sync_from_the_frame_that_switches_it() {
+    let mut app = Headless::new(Empty);
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on"));
+    app.key(Key::F10);
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off"));
+}
+
 // The error page that a window shows instead of the program in a setup that
 // isn't supported has the PerfBar too, which goes on measuring its frames,
 // and takes what's known about their presents, as the program's frames do.
 #[test]
 fn the_perf_bar_goes_on_measuring_over_the_error_page() {
     let mut app = Headless::new(Empty);
-    let problems = ["The display is 1920 × 1080 pixels. It must be 2560 × 1440.".to_string()];
+    let problems = ["The display is 1920 x 1080 pixels. It must be 2560 x 1440.".to_string()];
     for _ in 0..60 {
         app.unsupported_frame(&problems);
     }
     let stats = app.ui.stats();
     assert!((stats.frames_per_second - 60.0).abs() < 0.01, "{stats:?}");
-}
-
-#[test]
-fn a_number_too_wide_for_its_field_fills_it() {
-    let mut performance = Performance::without_latency("none in a test");
-    performance.frame_started(0.0);
-    performance.frame_started(0.000_001);
-    performance.update(0.000_001);
-    let summary = performance.summary();
-    assert_eq!(values(&summary.stats)[..3], ["########", "      -", "1"]);
 }

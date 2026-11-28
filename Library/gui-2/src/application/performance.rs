@@ -40,34 +40,6 @@ const REFRESH_SECONDS: f64 = 0.1;
 // to be the same present.
 const MATCH_SECONDS: f64 = 0.005;
 
-// How the display took the newest frame: at once, when Windows' events say
-// that its flip was immediate, or at its next refresh. An immediate flip
-// tears without a variable refresh rate, but not with G-SYNC, which starts a
-// new refresh for the frame, so it's immediate with vertical sync on too.
-const IMMEDIATE: &str = "immediate";
-const AT_REFRESH: &str = "at refresh";
-// The PerfBar's fields' widths, in characters: frames a second and times in
-// milliseconds, both with two decimals, the present mode, as wide as the
-// longest mode's name, and the flip, as wide as its longer word.
-const RATE_WIDTH: usize = 8;
-const MILLISECONDS_WIDTH: usize = 7;
-const MODE_WIDTH: usize = {
-    let mut width = 0;
-    let mut index = 0;
-    while index < PresentMode::ALL.len() {
-        let name = PresentMode::ALL[index].name();
-        if name.len() > width {
-            width = name.len();
-        }
-        index += 1;
-    }
-    width
-};
-const FLIP_WIDTH: usize = AT_REFRESH.len();
-// What separates the bar's sections, like the frames' and the input
-// latency's.
-pub(crate) const SEPARATOR: &str = " | ";
-
 // A frame that the main loop presented, with the times of its input.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
@@ -99,7 +71,8 @@ pub enum LatencyState {
     Measuring,
 }
 
-// What the PerfBar shows, which changes 10 times a second.
+// What the PerfBar shows, which changes 10 times a second (see
+// widgets/shell.rs for its words).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Summary {
     pub frames_per_second: f64,
@@ -121,103 +94,6 @@ pub struct Summary {
     // took it at once, instead of at its next refresh.
     pub mode: PresentMode,
     pub immediate: bool,
-    // What the PerfBar says, made here when the summary is, 10 times a
-    // second, not every frame: the runs that it starts with, at its left,
-    // which it follows with whether vertical sync is on, and why there's no
-    // input latency, if there isn't, after that, at its end, so that the
-    // stats before it stay in their columns whether it's there or not.
-    pub stats: Vec<Run>,
-    pub note: Vec<Run>,
-}
-
-// A run of the PerfBar's text, which the bar sets in Cascadia Mono, whose
-// characters are all as wide: a label, or a value. Every run is as many
-// characters wide whatever the stats are, numbers right-aligned in their
-// fields and a dash for one that isn't known, so that every label and value
-// stays in the same columns.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Run {
-    pub text: String,
-    pub value: bool,
-}
-
-// Runs, one after another, with a label's words joined into one run.
-#[derive(Default)]
-struct Runs(Vec<Run>);
-
-impl Runs {
-    fn label(&mut self, text: &str) {
-        match self.0.last_mut() {
-            Some(run) if !run.value => run.text.push_str(text),
-            _ => self.0.push(Run { text: text.to_string(), value: false }),
-        }
-    }
-
-    fn value(&mut self, text: String) {
-        self.0.push(Run { text, value: true });
-    }
-}
-
-// A number with so many decimals, right-aligned in a field so many
-// characters wide, or a dash where its last digit would go if it isn't
-// known. One too wide for its field fills it with #, as a spreadsheet's
-// cell does, instead of pushing what comes after it out of place.
-fn number(value: Option<f64>, decimals: usize, width: usize) -> String {
-    let text = match value {
-        Some(value) => format!("{value:>width$.decimals$}"),
-        None => format!("{:>width$}", "-"),
-    };
-    if text.len() > width { "#".repeat(width) } else { text }
-}
-
-// Words, left-aligned in a field so many characters wide, cut short if
-// they're wider, or a dash if they aren't known.
-fn words(value: Option<&str>, width: usize) -> String {
-    format!("{:<width$.width$}", value.unwrap_or("-"))
-}
-
-impl Summary {
-    // Words the PerfBar.
-    fn word(&mut self) {
-        let frames = self.frames_per_second > 0.0;
-        let measuring = self.latency == LatencyState::Measuring;
-        let latency = measuring && self.samples > 0;
-        let rate = |value: f64, known: bool| number(known.then_some(value), 2, RATE_WIDTH);
-        let time = |value: f64, known: bool| number(known.then_some(value), 2, MILLISECONDS_WIDTH);
-
-        let mut stats = Runs::default();
-        stats.label("FPS = ");
-        stats.value(rate(self.frames_per_second, frames));
-        stats.label(SEPARATOR);
-        stats.label("Input latency = ");
-        stats.value(time(self.mean, latency));
-        stats.label(" ms");
-        // How far back the stats look.
-        stats.label(SEPARATOR);
-        stats.label("Lookback = ");
-        stats.value(format!("{WINDOW_SECONDS}"));
-        stats.label(" s");
-        stats.label(SEPARATOR);
-        stats.label("Mode = ");
-        stats.value(words(measuring.then_some(self.mode.name()), MODE_WIDTH));
-        stats.label(SEPARATOR);
-        stats.label("Flip = ");
-        stats.value(words(measuring.then_some(if self.immediate { IMMEDIATE } else { AT_REFRESH }), FLIP_WIDTH));
-        self.stats = stats.0;
-
-        let mut note = Runs::default();
-        let reason = match &self.latency {
-            LatencyState::Unavailable(reason) => Some(reason.as_str()),
-            LatencyState::Starting => Some("starting"),
-            LatencyState::Measuring => None,
-        };
-        if let Some(reason) = reason {
-            note.label(SEPARATOR);
-            note.label("Input latency = ");
-            note.value(reason.to_string());
-        }
-        self.note = note.0;
-    }
 }
 
 // Where the presents' fates come from.
@@ -431,7 +307,6 @@ impl Performance {
             summary.building = mean(|sample| sample.building);
             summary.presenting = mean(|sample| sample.presenting);
         }
-        summary.word();
         summary
     }
 }

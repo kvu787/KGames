@@ -1,6 +1,6 @@
 // Runs a program's frames without a window, for tests: input that the test
 // makes up, on a fixed clock, through the same interface as a real run, so
-// that presses land on the cards' real layout. DirectWrite lays text out
+// that presses land on the cards' real layout. The pixel font lays text out
 // without a GPU. A test that wants to see a frame draws it offscreen with
 // `render`.
 //
@@ -64,7 +64,7 @@ impl<P: Program> Headless<P> {
     }
 
     pub fn with_theme(program: P, theme: ThemeKind) -> Self {
-        let fonts = Fonts::new().expect("DirectWrite couldn't start");
+        let fonts = Fonts::new().expect("the pixel font can be read");
         let mut headless = Self {
             program,
             ui: Interface::new(fonts, theme),
@@ -108,6 +108,13 @@ impl<P: Program> Headless<P> {
 
     pub fn size(&self) -> Size {
         self.custom_size.unwrap_or(Size::new(WINDOW_WIDTH, WINDOW_HEIGHT))
+    }
+
+    // What the PerfBar measures from the next frame on, like stats that say
+    // why there's no input latency at length.
+    pub fn set_performance(&mut self, performance: Performance) -> &mut Self {
+        self.ui.performance = Some(performance);
+        self
     }
 
     // Whether frames would wait for vertical sync, which a test's frames
@@ -447,9 +454,9 @@ impl<P: Program> Headless<P> {
     pub fn record(&mut self, gpu: &mut Gpu, frame: &Frame) -> windows_core::Result<()> {
         if self.renderer.is_none() {
             self.program.prepare(gpu)?;
-            self.renderer = Some(Renderer::new(gpu)?);
+            self.renderer = Some(Renderer::new(gpu, &self.ui.fonts)?);
         }
         self.program.render(gpu, frame)?;
-        self.renderer.as_mut().unwrap().draw(gpu, frame, &self.ui.draw, &mut self.ui.fonts)
+        self.renderer.as_mut().unwrap().draw(gpu, frame, &self.ui.draw)
     }
 }

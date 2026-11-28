@@ -1,11 +1,65 @@
 // What the tests share: a sheet of glyphs made up to test how the font finds
-// them, and the font that Library/gui-2's Font/Glyphs.aseprite draws and
-// Font/Glyphs.txt maps.
+// them, the font that Library/gui-2's Font/Glyphs.aseprite draws and
+// Font/Glyphs.txt maps, and a button, which gui-2 doesn't have yet, for the
+// tests of what presses do.
 
 #![allow(dead_code)]
 
 use aseprite::Canvas;
 use gui_2::font::{Font, glyphs_path, mapping_path};
+use gui_2::{Dispatch, Draw, Interaction, Sense, Widget};
+
+// A widget that takes left presses, and sends its message as one goes down
+// on it, as Library/gui-1's Button does: a target for the tests of what
+// presses do, which draws its outline and its label.
+pub struct Button<M> {
+    label: String,
+    on_press: Option<M>,
+}
+
+impl<M> Button<M> {
+    pub fn new(label: &str) -> Self {
+        Button {
+            label: label.to_string(),
+            on_press: None,
+        }
+    }
+
+    pub fn on_press(mut self, message: M) -> Self {
+        self.on_press = Some(message);
+        self
+    }
+}
+
+impl<M: Clone + 'static> Widget<M> for Button<M> {
+    fn kind(&self) -> &'static str {
+        "Button"
+    }
+
+    fn label(&self) -> Option<String> {
+        Some(self.label.clone())
+    }
+
+    fn sense(&self) -> Option<Sense> {
+        Some(Sense::CLICK)
+    }
+
+    fn interact(&self, interaction: &Interaction, ctx: &mut Dispatch<M>) {
+        if interaction.whole().pressed
+            && let Some(message) = &self.on_press
+        {
+            ctx.send(message.clone());
+        }
+    }
+
+    fn draw(&self, ctx: &mut Draw) {
+        let rect = ctx.rect();
+        let mut painter = ctx.painter();
+        let theme = painter.theme();
+        painter.outline(rect, 1.0, theme.text);
+        painter.text(rect.origin(), &self.label, theme.text);
+    }
+}
 
 // The made-up sheet's mapping: rows of cells of different lengths, like
 // Glyphs.txt's, with space's blank cell in the last.

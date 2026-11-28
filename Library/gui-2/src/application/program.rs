@@ -31,7 +31,6 @@ use crate::core::interface::{Context, Ui};
 use crate::core::tree::Tree;
 use crate::design::theme::ThemeKind;
 use crate::platform::input_devices::Devices;
-use crate::widgets::info_bar::Severity;
 
 pub trait Program {
     // What the input on its widgets means, and what else it does.
@@ -117,8 +116,29 @@ impl Options {
     }
 }
 
-// Something that a notice under the app bar tells of, like a file that's
-// wrong.
+// How much a notice matters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Severity {
+    #[default]
+    Informational,
+    Success,
+    Warning,
+    Error,
+}
+
+impl Severity {
+    pub fn name(self) -> &'static str {
+        match self {
+            Severity::Informational => "Informational",
+            Severity::Success => "Success",
+            Severity::Warning => "Warning",
+            Severity::Error => "Error",
+        }
+    }
+}
+
+// Something that a notice tells of, like a file that's wrong, which a test
+// program's card says (see widgets/info_card.rs).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
     pub severity: Severity,

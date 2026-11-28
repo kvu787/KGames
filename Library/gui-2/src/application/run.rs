@@ -40,7 +40,7 @@ use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
 
 use crate::application::performance::{Frame, Performance};
-use crate::application::program::{Arguments, Notice, Options, Program, Startup};
+use crate::application::program::{Arguments, Notice, Options, Program, Severity, Startup};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
 use crate::core::tree::Tree;
@@ -54,7 +54,6 @@ use crate::platform::cursor::CursorMode;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
-use crate::widgets::info_bar::Severity;
 use crate::widgets::shell::unsupported_setup;
 
 // Runs the program that `create` makes until its window closes or its script
@@ -106,7 +105,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // which a scripted run has no input for, nor a run without input, which
     // then also doesn't start the ETW session that every process's presents
     // would go through.
-    let mut ui = Interface::new(Fonts::new().map_err(|error| format!("Couldn't start DirectWrite: {error}"))?, common.theme);
+    let mut ui = Interface::new(Fonts::new().map_err(|error| format!("Couldn't read the pixel font: {error}"))?, common.theme);
     ui.performance = Some(match &source {
         Source::Script { .. } => Performance::without_latency("none in a scripted run"),
         Source::User { devices: None, .. } => Performance::without_latency("none without input"),
@@ -135,7 +134,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
     // before the renderer's buffers and the program's resources go.
-    let mut renderer = Renderer::new(&gpu).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
+    let mut renderer = Renderer::new(&mut gpu, &ui.fonts).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
@@ -294,7 +293,7 @@ fn draw<P: Program>(gpu: &mut Gpu, presenter: &mut Presenter, renderer: &mut Ren
     if with_program {
         program.render(gpu, &target).map_err(|error| format!("Couldn't draw the frame: {error}"))?;
     }
-    renderer.draw(gpu, &target, &ui.draw, &mut ui.fonts).map_err(|error| format!("Couldn't draw the interface: {error}"))?;
+    renderer.draw(gpu, &target, &ui.draw).map_err(|error| format!("Couldn't draw the interface: {error}"))?;
     let readback = if capture { Some(unsafe { Readback::record(&gpu.device, &target) }.map_err(|error| format!("Couldn't capture the frame: {error}"))?) } else { None };
     let fence = presenter.present(gpu, target).map_err(|error| format!("Couldn't present: {error}"))?;
     readback.map(|readback| readback.read(gpu, fence).map_err(|error| format!("Couldn't read the frame back: {error}"))).transpose()

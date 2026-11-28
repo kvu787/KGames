@@ -86,8 +86,8 @@ the program writes to standard output and standard error, like why it couldn't s
 
 A script run passes the program `--script` and `--output`, and the program takes its input
 from the script instead of you, on a fixed clock, as
-[Library/gui-1](../../Library/gui-1/README.md#testing) describes. Programs on Library/gui-2 don't
-run scripts yet. It opens on the
+[Library/gui-1](../../Library/gui-1/README.md#testing) and
+[Library/gui-2](../../Library/gui-2/README.md#testing) describe. It opens on the
 display without taking focus, like any run, and exits after the last frame of the script's
 input, like the release of a drag that's its last step. The run fails if the program exits with
 an error, which includes expectations in the script that weren't met, if it runs past

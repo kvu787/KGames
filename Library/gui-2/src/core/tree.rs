@@ -6,8 +6,8 @@
 // did to it, and draws the frame's last one.
 //
 //     let mut tree = Tree::new();
-//     tree.add("Save", rect, Button::new("Save").accent().on_press(Message::Save));
-//     tree.add("Volume", rect, Slider::new(self.volume, 0.0, 1.0).on_change(Message::Volume));
+//     tree.info_card(ui, &InfoCard { title, description, rows, keys });
+//     tree.add("Notice", rect, Text::new("Settings.json is fine"));
 //
 // A widget is a value that implements Widget: what it is to scripts, what
 // its targets are, what the input on them means, and how it draws. The
@@ -19,51 +19,12 @@ use crate::core::interaction::{Hit, Id, Interaction, Part, Sense, id};
 use crate::core::interface::Interface;
 use crate::drawing::geometry::{Rect, Size};
 use crate::drawing::painter::{Layer, Painter};
-use crate::drawing::text::{Fonts, TextStyle};
+use crate::drawing::text::Fonts;
 use crate::input::devices::MouseButton;
-use crate::widgets::menu::MenuItem;
-
-// A line of a tooltip with more than a sentence in it.
-#[derive(Clone, Debug, PartialEq)]
-pub enum TooltipLine {
-    Heading(String),
-    Text(String),
-    // A label and its value, in two columns.
-    Pair(String, String),
-    Mono(String),
-    Separator,
-}
-
-impl TooltipLine {
-    pub fn heading(text: impl Into<String>) -> Self {
-        TooltipLine::Heading(text.into())
-    }
-
-    pub fn text(text: impl Into<String>) -> Self {
-        TooltipLine::Text(text.into())
-    }
-
-    pub fn pair(label: impl Into<String>, value: impl Into<String>) -> Self {
-        TooltipLine::Pair(label.into(), value.into())
-    }
-
-    pub fn mono(text: impl Into<String>) -> Self {
-        TooltipLine::Mono(text.into())
-    }
-}
-
-// What a widget says after the pointer rests on it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Tooltip {
-    pub lines: Vec<TooltipLine>,
-    pub max_width: f32,
-}
 
 // The widgets of a frame, in the order they're drawn.
 pub struct Tree<M> {
     pub(crate) elements: Vec<Element<M>>,
-    // Whether tooltips show this frame.
-    pub(crate) tooltips: bool,
 }
 
 impl<M: 'static> Default for Tree<M> {
@@ -74,14 +35,11 @@ impl<M: 'static> Default for Tree<M> {
 
 impl<M: 'static> Tree<M> {
     pub fn new() -> Self {
-        Self {
-            elements: Vec::new(),
-            tooltips: true,
-        }
+        Self { elements: Vec::new() }
     }
 
     // Adds a widget under the name, in the rectangle, and returns it to
-    // say more about, like its tooltip.
+    // say more about, like its label.
     pub fn add(&mut self, name: &str, rect: Rect, widget: impl Widget<M>) -> &mut Element<M> {
         self.push(Element::new(name, rect, widget))
     }
@@ -101,7 +59,6 @@ impl<M: 'static> Tree<M> {
     // the tree it's given, which inherit its enabling.
     pub fn container(&mut self, name: Option<&str>, rect: Rect, widget: impl Widget<M>, build: impl FnOnce(&mut Tree<M>)) -> &mut Element<M> {
         let mut children = Tree::new();
-        children.tooltips = self.tooltips;
         build(&mut children);
         let mut element = match name {
             Some(name) => Element::new(name, rect, widget),
@@ -109,11 +66,6 @@ impl<M: 'static> Tree<M> {
         };
         element.children = children.elements;
         self.push(element)
-    }
-
-    // Whether tooltips show this frame.
-    pub fn set_tooltips(&mut self, shown: bool) {
-        self.tooltips = shown;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -161,9 +113,6 @@ pub struct Element<M> {
     pub(crate) enabled: bool,
     // What it shows, for scripts, if the widget doesn't say.
     pub(crate) label: Option<String>,
-    pub(crate) tooltip: Option<Tooltip>,
-    // A menu that a right-click on it opens.
-    pub(crate) context_menu: Option<Vec<MenuItem<M>>>,
     pub(crate) widget: Box<dyn Widget<M>>,
     pub(crate) children: Vec<Element<M>>,
 }
@@ -176,8 +125,6 @@ impl<M: 'static> Element<M> {
             rect,
             enabled: true,
             label: None,
-            tooltip: None,
-            context_menu: None,
             widget: Box::new(widget),
             children: Vec::new(),
         }
@@ -203,35 +150,6 @@ impl<M: 'static> Element<M> {
         self
     }
 
-    pub fn tooltip(mut self, text: impl Into<String>) -> Self {
-        self.tooltip = Some(Tooltip {
-            lines: vec![TooltipLine::Text(text.into())],
-            max_width: crate::design::controls::TOOLTIP_MAX_WIDTH,
-        });
-        self
-    }
-
-    pub fn tooltip_lines(mut self, lines: Vec<TooltipLine>) -> Self {
-        self.tooltip = Some(Tooltip {
-            lines,
-            max_width: crate::design::controls::TOOLTIP_MAX_WIDTH,
-        });
-        self
-    }
-
-    // A tooltip with more in it than WinUI's 320 pixels hold well, up to
-    // `max_width` wide.
-    pub fn tooltip_wide(mut self, lines: Vec<TooltipLine>, max_width: f32) -> Self {
-        self.tooltip = Some(Tooltip { lines, max_width });
-        self
-    }
-
-    // A menu that opens at the pointer when it's right-clicked.
-    pub fn context_menu(mut self, items: Vec<MenuItem<M>>) -> Self {
-        self.context_menu = Some(items);
-        self
-    }
-
     pub fn children(mut self, children: Tree<M>) -> Self {
         self.children = children.elements;
         self
@@ -245,32 +163,6 @@ impl<M: 'static> Element<M> {
 
     pub fn set_label(&mut self, label: impl Into<String>) -> &mut Self {
         self.label = Some(label.into());
-        self
-    }
-
-    pub fn set_tooltip(&mut self, text: impl Into<String>) -> &mut Self {
-        self.tooltip = Some(Tooltip {
-            lines: vec![TooltipLine::Text(text.into())],
-            max_width: crate::design::controls::TOOLTIP_MAX_WIDTH,
-        });
-        self
-    }
-
-    pub fn set_tooltip_lines(&mut self, lines: Vec<TooltipLine>) -> &mut Self {
-        self.tooltip = Some(Tooltip {
-            lines,
-            max_width: crate::design::controls::TOOLTIP_MAX_WIDTH,
-        });
-        self
-    }
-
-    pub fn set_tooltip_wide(&mut self, lines: Vec<TooltipLine>, max_width: f32) -> &mut Self {
-        self.tooltip = Some(Tooltip { lines, max_width });
-        self
-    }
-
-    pub fn set_context_menu(&mut self, items: Vec<MenuItem<M>>) -> &mut Self {
-        self.context_menu = Some(items);
         self
     }
 
@@ -293,7 +185,7 @@ impl<M: 'static> Element<M> {
 // each step's input on the tree it came on, with what the step's input did
 // to it, and `draw` once a frame, for the last step's tree.
 pub trait Widget<M>: 'static {
-    // Like "Button" or "Slider", as WinUI names its controls.
+    // Like "Card" or "Text".
     fn kind(&self) -> &'static str;
 
     // What it shows, like a button's text, for scripts and tests.
@@ -346,11 +238,6 @@ pub trait Widget<M>: 'static {
     // Does what the input on it means: sends messages, and changes what it
     // keeps between frames.
     fn interact(&self, _interaction: &Interaction, _ctx: &mut Dispatch<M>) {}
-
-    // The tooltip of one of its parts, like a list's row.
-    fn part_tooltip(&self, _part: &Part) -> Option<Tooltip> {
-        None
-    }
 
     // Draws it.
     fn draw(&self, _ctx: &mut Draw) {}
@@ -439,12 +326,12 @@ impl Parts<'_> {
         self.enabled
     }
 
-    pub fn fonts(&mut self) -> &mut Fonts {
-        &mut self.ui.fonts
+    pub fn fonts(&self) -> &Fonts {
+        &self.ui.fonts
     }
 
-    pub fn measure(&mut self, text: &str, style: TextStyle) -> Size {
-        self.ui.fonts.measure(text, style)
+    pub fn measure(&self, text: &str) -> Size {
+        self.ui.fonts.measure(text)
     }
 
     // What the widget keeps between frames, by its id.
@@ -550,12 +437,12 @@ impl<M> Dispatch<'_, M> {
         self.enabled
     }
 
-    pub fn fonts(&mut self) -> &mut Fonts {
-        &mut self.ui.fonts
+    pub fn fonts(&self) -> &Fonts {
+        &self.ui.fonts
     }
 
-    pub fn measure(&mut self, text: &str, style: TextStyle) -> Size {
-        self.ui.fonts.measure(text, style)
+    pub fn measure(&self, text: &str) -> Size {
+        self.ui.fonts.measure(text)
     }
 
     pub fn memory<T: Default + 'static>(&mut self) -> &mut T {
@@ -603,11 +490,6 @@ impl<M> Dispatch<'_, M> {
     pub fn is_focused(&self) -> bool {
         self.ui.focused == Some(self.id)
     }
-
-    // The notices under the app bar, for the bar that shows them.
-    pub(crate) fn notices_mut(&mut self) -> &mut Vec<crate::application::program::Notice> {
-        &mut self.ui.notices
-    }
 }
 
 // What a widget's `draw` works with: the painter, how the element looks,
@@ -633,7 +515,7 @@ impl Draw<'_> {
     pub fn painter(&mut self) -> Painter<'_> {
         Painter {
             list: &mut self.ui.draw,
-            fonts: &mut self.ui.fonts,
+            fonts: &self.ui.fonts,
             theme: &self.ui.theme,
         }
     }
@@ -671,12 +553,12 @@ impl Draw<'_> {
         self.layer
     }
 
-    pub fn fonts(&mut self) -> &mut Fonts {
-        &mut self.ui.fonts
+    pub fn fonts(&self) -> &Fonts {
+        &self.ui.fonts
     }
 
-    pub fn measure(&mut self, text: &str, style: TextStyle) -> Size {
-        self.ui.fonts.measure(text, style)
+    pub fn measure(&self, text: &str) -> Size {
+        self.ui.fonts.measure(text)
     }
 
     pub fn memory<T: Default + 'static>(&mut self) -> &mut T {

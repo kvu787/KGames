@@ -1,6 +1,9 @@
-// KGames' user interface library, for Win32, Direct3D 12 and DirectWrite,
-// after Microsoft's Fluent 2 design system as WinUI 3 implements it on
-// Windows 11, with WinUI 3's own values. See README.md.
+// KGames' second user interface library, for Win32 and Direct3D 12:
+// Library/gui-1's machinery, with far fewer widgets, in the exact pixel
+// style that gui.aseprite in Program/pixel-font-tester draws, in which
+// everything is whole pixels of the screen, in one pixel font, black and
+// white, with nothing antialiased, filtered or blended across pixels' edges.
+// See README.md.
 //
 // - application: what a program is, its settings, the main loop, and its
 //   PerfBar's stats.
@@ -8,12 +11,15 @@
 //   devices.
 // - input: keys, buttons and the gamepad, and a frame's input from GameInput,
 //   in steps.
-// - design: Fluent's theme, tokens and icons, and WinUI's controls' sizes.
-// - drawing: geometry, the painter, text, and the GPU renderer.
+// - design: the black and white themes, and the spacing that every size
+//   comes from.
+// - drawing: geometry, the pixel font's text, the painter of whole pixels,
+//   and the GPU renderer.
 // - core: a frame, in steps: the view's tree, its widgets' targets, each
-//   step's input on the tree the step before left, the messages, focus,
-//   popups and tooltips.
-// - widgets: WinUI's controls, cards, and the page's bars.
+//   step's input on the tree the step before left, the messages, focus and
+//   popups.
+// - widgets: the PerfBar, cards, text, a test program's card, and the
+//   pointer.
 // - testing: scripts, and running a program without a window.
 
 mod application {
@@ -38,8 +44,6 @@ pub mod input {
 }
 
 pub mod design {
-    pub mod controls;
-    pub mod icons;
     pub mod theme;
     pub mod tokens;
 }
@@ -58,34 +62,16 @@ mod core {
     pub mod tree;
 }
 
-mod widgets {
-    pub mod buttons;
+pub mod widgets {
     pub mod card;
-    pub mod color_picker;
-    pub mod combo_box;
-    pub mod dialog;
-    pub mod expander;
     pub mod info_card;
-    pub mod info_bar;
-    pub mod layout;
-    pub mod list_view;
-    pub mod menu;
-    pub mod navigation;
-    pub mod number_box;
-    pub mod palette;
     pub mod pointer;
-    pub mod progress;
-    pub mod scrolling;
     pub mod shell;
-    pub mod slider;
     pub mod text;
-    pub mod text_box;
-    pub mod toggles;
-    pub mod tool_tip;
-    pub mod widget;
 }
 
-// The pixel font, which PixelFontTester shows.
+// The pixel font, which every program's text is in, and PixelFontTester
+// shows at any size.
 pub mod font;
 
 pub mod testing {
@@ -94,55 +80,35 @@ pub mod testing {
     pub mod script;
 }
 
-// The design system, as the README names it: `tokens` and `controls`.
-pub use design::{controls, tokens};
+// The spacing that every size comes from.
+pub use design::tokens;
 // The clock that input, frames and the screen's flips are timed on, and the
 // stats with the input latency that every program's PerfBar shows.
 pub use application::performance;
 pub use platform::clock;
 
-pub use application::program::{Arguments, Notice, Options, Program, Startup};
+pub use application::program::{Arguments, Notice, Options, Program, Severity, Startup};
 pub use application::run::{run, state};
 pub use application::settings::{CommonSettings, Settings};
 pub use core::interaction::{ControlState, Cursor, Hit, Id, Interaction, Part, Sense, Target, Wheel, id};
 pub use core::interface::{Context, Environment, FramePhases, FrameStats, Interface, Ui};
-pub use core::tree::{Dispatch, Draw, Element, Look, Parts, Tooltip, TooltipLine, Tree, Widget};
-pub use design::icons::Icon;
-pub use design::theme::{AccentRamp, DataColors, Theme, ThemeKind};
+pub use core::tree::{Dispatch, Draw, Element, Look, Parts, Tree, Widget};
+pub use design::theme::{Theme, ThemeKind};
 pub use drawing::geometry::{Color, Insets, Point, Rect, Size};
-pub use drawing::painter::{Align, Border, Brush, Corners, DrawList, Layer, Painter, Span};
+pub use drawing::painter::{DrawList, Layer, Painter, PixelRect, Quad};
 pub use drawing::renderer::Renderer;
-pub use drawing::text::{Font, Fonts, TextStyle, Weight};
+pub use drawing::text::Fonts;
 pub use input::devices::{Gamepad, GamepadButtons, Key, Modifiers, MouseButton, Shortcut};
 pub use input::events::{Event, FrameInput, Input};
-pub use platform::input_devices::{Device, Devices, Reading, Stream, Walked, Walker};
 pub use platform::cursor::{ClipHolder, CursorAction, CursorFacts, CursorKeeper, CursorMode, clip_holder, on_screens};
+pub use platform::input_devices::{Device, Devices, Reading, Stream, Walked, Walker};
 pub use platform::window::{CursorMove, FocusChange, Window};
 pub use testing::headless::Headless;
 pub use testing::script::{Script, ScriptRunner};
-pub use widgets::buttons::{Button, ButtonStyle, HyperlinkButton, ToggleButton};
-pub use widgets::card::{Card, CardArea, CardStyle};
-pub use widgets::color_picker::{ColorField, ColorPicker};
-pub use widgets::combo_box::ComboBox;
-pub use widgets::dialog::{Dialog, DialogArea, DialogResult};
-pub use widgets::expander::{Expander, ExpanderContent};
-pub use widgets::info_bar::{InfoBar, Severity};
+pub use widgets::card::Card;
 pub use widgets::info_card::InfoCard;
-pub use widgets::layout::{Cover, Form, Group, View, ViewInput};
-pub use widgets::list_view::{ListRows, ListView, WHEEL_ROWS};
-pub use widgets::menu::{MenuBar, MenuItem};
-pub use widgets::navigation::{Choice, Segmented, SelectorBar};
-pub use widgets::number_box::NumberBox;
-pub use widgets::palette::Palette;
-pub use widgets::pointer::CursorView;
-pub use widgets::progress::{ProgressBar, ProgressRing};
-pub use widgets::scrolling::{ScrollArea, ScrollBar, Scrolled, WHEEL_SCROLL};
-pub use widgets::shell::{AppBar, MenuRow, Shell, Status, StatusBar, unsupported_setup};
-pub use widgets::slider::{Slider, slider_rail};
-pub use widgets::text::{Badge, Canvas, Divider, Field, IconView, KEYCAP_HEIGHT, Keycaps, Run, Spans, StatusIcon, Swatch, Text, TextColor, status_icon};
-pub use widgets::text_box::TextBox;
-pub use widgets::toggles::{CheckBox, RadioButton, RadioGroup, ToggleSwitch};
-pub use widgets::widget::{Elevation, Reaction, StateColors};
+pub use widgets::shell::unsupported_setup;
+pub use widgets::text::Text;
 
 // The crates that programs use with the interface, so that they share them.
 pub use game_input;
