@@ -15,9 +15,9 @@
 //   - It opens with --no-input, so it doesn't start GameInput, or the helper
 //     process that GameInput starts to read keyboards and mice. Without
 //     focus, it would ignore all input anyway.
-//   - It opens with --theme Light, whatever its settings say, so that its
-//     scripts and screenshots start the same way whatever someone set for
-//     themselves. --arguments can say otherwise.
+//   - A program on Library/gui-1 opens with --theme Light, whatever its
+//     settings say, so that its scripts and screenshots start the same way
+//     whatever someone set for themselves. --arguments can say otherwise.
 //   - The screenshot comes from PrintWindow, which works while the window is
 //     behind others, and doesn't activate it.
 //   - It runs in a job that ends it if this program stops partway.
@@ -201,18 +201,19 @@ static void Run(string[] arguments) {
     }
     var sync = verticalSync ? " --vsync" : " --no-vsync";
     // Light, whatever the program's settings say, so that every run starts the same way.
-    // --arguments come after this, so they can say otherwise.
-    const string Light = " --theme Light";
+    // --arguments come after this, so they can say otherwise. Only Library/gui-1's programs
+    // need it: gui-2's have no themes, and PixelFontTester starts light by itself.
+    var light = !winUi && DependsOn(Path.Combine(repository, "Program", program, "Cargo.toml"), "gui-1") ? " --theme Light" : "";
 
     if (scripts.Count > 0) {
-        RunScripts(program, exe, display, sync + Light + extraArguments, scripts, Path.Combine(output, program), timeout);
+        RunScripts(program, exe, display, sync + light + extraArguments, scripts, Path.Combine(output, program), timeout);
         return;
     }
 
     // The program has no console, but writes why it couldn't start to standard error.
     var outputLog = Path.Combine(output, $"{program}Output.log");
     var errorLog = Path.Combine(output, $"{program}Errors.log");
-    var options = winUi ? "" : $" --no-input{sync}{Light}";
+    var options = winUi ? "" : $" --no-input{sync}{light}";
     using var process = ProgramProcess.Start($"\"{exe}\" --display \"{display}\" --no-activate{options}{extraArguments}", outputLog, errorLog, keepOpen);
     // From the start, as a window could take focus as soon as it opens.
     using var watch = new FocusWatch(process);
@@ -375,6 +376,11 @@ static string PackageName(string manifest) {
         }
     }
     throw new FailureException($"{manifest} names no package");
+}
+
+// Whether a Cargo.toml names the package as a dependency, a line of its own.
+static bool DependsOn(string manifest, string package) {
+    return File.ReadLines(manifest).Any(line => line.Split('=', 2)[0].Trim() == package);
 }
 
 // A popup's picture, with the black that PrintWindow gives the transparent

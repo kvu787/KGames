@@ -27,9 +27,11 @@ moment counts, and RunInBackground stops the program as soon as it does, so that
 as short a time as can be.
 
 A run's `--vsync` turns vertical sync on even if the program's Settings.json says
-`"VerticalSync": false`. A run also starts the program light, with `--theme Light`, whatever its
-`Theme` setting says, so that its scripts and screenshots start the same way whatever you set for
-yourself. `--arguments`, which come after it, can say otherwise, like `--arguments "--theme Dark"`.
+`"VerticalSync": false`. A run also starts a program on Library/gui-1 light, with `--theme Light`,
+whatever its `Theme` setting says, so that its scripts and screenshots start the same way whatever
+you set for yourself. `--arguments`, which come after it, can say otherwise, like
+`--arguments "--theme Dark"`. Other programs don't get it: SpinningCarTest2, on Library/gui-2, has
+no themes, and PixelFontTester starts light by itself.
 
 Scripts run on their own fixed clock, so their frames and expectations are the same with vertical
 sync or without. `--no-vsync` runs the program with `--no-vsync`, as fast as it can draw, like for
