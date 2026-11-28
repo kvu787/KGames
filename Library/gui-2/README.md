@@ -110,6 +110,12 @@ end, after `VSync`, as in `| Input latency = none without input`, so that the st
 in place when it comes and goes. It changes what it says 10 times a second, but `VSync` on the
 frame that `F10` switches it.
 
+The bar's right end is the place of the window's icons, for its cursor mode, vertical sync and
+closing, as gui.aseprite draws them: three squares as tall as the text, 2 pixels apart, the last 2
+pixels from the window's right edge. gui-2 doesn't draw them yet. The text stops 2 pixels before
+them, at the last whole character that fits, 358 of them with 6-pixel glyphs: what doesn't fit
+isn't drawn, and no character is cut.
+
 The input latency is measured as gui-1's is, from when GameInput got the newest keyboard reading
 that a frame took to when the display took that frame, which
 [Library/present-timing](../present-timing/README.md) reads from Windows' own events, as PresentMon

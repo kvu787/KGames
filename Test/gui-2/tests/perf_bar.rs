@@ -7,8 +7,8 @@
 mod common;
 
 use common::real_font;
-use gui_2::layout::{LINE, PADDING, TEXT};
-use gui_2::perf_bar::{self, FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, content_top};
+use gui_2::layout::{LINE, PADDING, TEXT, WINDOW_WIDTH};
+use gui_2::perf_bar::{self, FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, content_top, icons_left};
 use gui_2::performance::{LatencyState, Summary};
 use gui_2::pixels::{Pixels, Rect, SOLID, pack};
 use gui_2::theme::{BLACK, WHITE};
@@ -133,16 +133,33 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
     }
 }
 
-// Text that runs past the window's right edge, but for its padding, is cut
-// there, and makes no quads past it.
+// The window's icons go at the bar's right end: three squares as tall as the
+// text, 2 pixels apart, the last 2 pixels from the window's right edge. Text
+// that runs into them stops 2 pixels before them, at the last whole
+// character that fits, and none is cut.
 #[test]
-fn the_text_is_cut_2_pixels_from_the_window_s_right_edge() {
+fn the_text_stops_in_whole_characters_2_pixels_before_the_icons() {
     let font = real_font();
-    let mut pixels = Pixels::new();
-    // A glyph starts a pixel before where the text is cut.
-    let width = PADDING + 28 * TEXT.advance(&font) + 1 + PADDING;
-    perf_bar::draw(&mut pixels, &font, width, Theme::Light, &"W".repeat(100));
-    let glyphs = &pixels.quads[2..];
-    assert!(glyphs.iter().all(|quad| quad.area.right <= width - PADDING), "{glyphs:?}");
-    assert_eq!(glyphs.last().unwrap().area.right, width - PADDING);
+    let height = font.glyph_height as i32;
+    assert_eq!(icons_left(&font, WINDOW_WIDTH), WINDOW_WIDTH - 2 - 3 * height - 2 * 2);
+    let advance = TEXT.advance(&font);
+    // The room for the text, and a pixel more, a pixel less, and none.
+    let room = |columns: i32| PADDING + columns * advance - 1 + PADDING;
+    for (width, expected) in [(icons_left(&font, WINDOW_WIDTH), None), (room(10) + 1, Some(10)), (room(10), Some(10)), (room(10) - 1, Some(9))] {
+        let width = width + WINDOW_WIDTH - icons_left(&font, WINDOW_WIDTH);
+        let columns = perf_bar::columns(&font, width);
+        if let Some(expected) = expected {
+            assert_eq!(columns, expected, "{width}");
+        }
+        let mut pixels = Pixels::new();
+        perf_bar::draw(&mut pixels, &font, width, Theme::Light, &"W".repeat(1000));
+        let glyphs = &pixels.quads[2..];
+        assert_eq!(glyphs.len(), columns, "{width}");
+        // Whole, and 2 pixels or more before the icons.
+        assert!(glyphs.iter().all(|quad| quad.area.width() == font.glyph_width as i32), "{width}");
+        let last = glyphs.last().unwrap().area.right;
+        assert!(last <= icons_left(&font, width) - PADDING, "{width}");
+        // One more character wouldn't fit.
+        assert!(last + advance > icons_left(&font, width) - PADDING, "{width}");
+    }
 }

@@ -4,6 +4,12 @@
 // window. With the font's glyphs 13 pixels tall, the bar is 17 pixels tall,
 // and the program has the window from 18 pixels down, `content_top`.
 //
+// Its right end is the place of the window's icons, for its cursor mode,
+// vertical sync and closing, which gui-2 doesn't draw yet: three squares as
+// tall as the text, 2 pixels apart, the last 2 pixels from the window's right
+// edge. The text stops 2 pixels before them, at the last whole character
+// that fits: what doesn't fit isn't drawn, and no character is cut.
+//
 // Its sections go one after another from its left, a `|` between each two,
 // each a label, ` = ` and its value:
 //
@@ -35,6 +41,23 @@ pub fn bar_height(font: &Font) -> i32 {
 // Where the program's part of the window starts: under the bar's line.
 pub fn content_top(font: &Font) -> i32 {
     bar_height(font) + LINE
+}
+
+// The window's icons at the bar's right end.
+pub const ICONS: i32 = 3;
+
+// Where the icons start, in a window `width` pixels wide.
+pub fn icons_left(font: &Font, width: i32) -> i32 {
+    width - PADDING - ICONS * TEXT.height(font) - (ICONS - 1) * PADDING
+}
+
+// How many whole characters of text fit between the bar's left edge and the
+// icons, 2 pixels from each.
+pub fn columns(font: &Font, width: i32) -> usize {
+    let room = icons_left(font, width) - PADDING - PADDING;
+    // The last character needs no spacing after it.
+    let spacing = (TEXT.spacing * TEXT.scale) as i32;
+    ((room + spacing) / TEXT.advance(font)).max(0) as usize
 }
 
 // What separates the bar's sections.
@@ -120,12 +143,14 @@ pub fn text(summary: &Summary, vertical_sync: bool) -> String {
 }
 
 // Draws the bar along the top of a window `width` pixels wide, over what's
-// there: opaque, even over a 3D view.
+// there: opaque, even over a 3D view. The text is cut after the characters
+// that fit before the icons.
 pub fn draw(pixels: &mut Pixels, font: &Font, width: i32, theme: Theme, text: &str) {
     let colors = theme.colors();
     let height = bar_height(font);
     pixels.fill(Rect::new(0, 0, width, height), colors.background);
     pixels.fill(Rect::new(0, height, width, height + LINE), colors.text);
-    let clip = Rect::new(PADDING, PADDING, width - PADDING, height - PADDING);
-    pixels.text(font, (PADDING, PADDING), text, TEXT, colors.text, clip);
+    let shown: String = text.chars().take(columns(font, width)).collect();
+    let clip = Rect::new(PADDING, PADDING, icons_left(font, width) - PADDING, height - PADDING);
+    pixels.text(font, (PADDING, PADDING), &shown, TEXT, colors.text, clip);
 }
