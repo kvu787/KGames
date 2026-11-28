@@ -253,13 +253,14 @@ fn the_command_line_overrides_the_vertical_sync_setting() {
     assert!(parse(&["--nope"]).unwrap_err().contains("--vsync or --no-vsync, and --script <path> with --output <folder>"));
 }
 
-// Text is the pixel font at its own size, a pixel between characters and
+// Text is the pixel font at its own size, a pixel between characters and 2
 // between lines: measuring is counting, whatever the glyphs are.
 #[test]
 fn text_is_measured_in_the_pixel_font() {
     let fonts = Fonts::new().unwrap();
     let font = fonts.font();
     let (width, height) = (font.glyph_width as f32, font.glyph_height as f32);
+    assert_eq!((CHARACTER_SPACING, LINE_SPACING), (1, 2.0));
     assert_eq!(fonts.advance(), width + CHARACTER_SPACING as f32);
     assert_eq!(fonts.measure(""), Size::new(0.0, height));
     assert_eq!(fonts.measure("H"), Size::new(width, height));

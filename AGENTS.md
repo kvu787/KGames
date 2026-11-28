@@ -84,7 +84,7 @@ In any other setup, the window shows an error that says what's wrong, instead of
 So:
 
 - The top 17 pixels of the client area are `Library/gui-1`'s PerfBar, in every program on it. Lay out cards in fixed pixels for what's left of the client area, from `ui.content_top()`: 2560 × 1423.
-- `Library/gui-2` is a standalone interface library, with few widgets so far and nothing clickable, in the exact pixel style of `Library/gui-2/gui.aseprite`. Its PerfBar and the line under it are the top 18 pixels, `ui.content_top()`. Lay everything out in whole pixels, as its [README](Library/gui-2/README.md#layout) says: 1 pixel between characters and between lines of text, 10 between a card in a corner of the window and its edges, and 2 everywhere else.
+- `Library/gui-2` is a standalone interface library, with few widgets so far and nothing clickable, in the exact pixel style of `Library/gui-2/gui.aseprite`. Its PerfBar and the line under it are the top 18 pixels, `ui.content_top()`. Lay everything out in whole pixels, as its [README](Library/gui-2/README.md#layout) says: 1 pixel between characters, 10 between a card in a corner of the window and its edges, and 2 everywhere else, like between lines of text.
 - Don't add DPI scaling, other window sizes, a windowed mode, minimum sizes, or layouts that adapt to the window's size. Don't keep programs working in other setups beyond showing the error. A 3D view may fill the window.
 
 ## Non-disruptive workflow

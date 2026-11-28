@@ -80,6 +80,15 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
 }
 
 #[test]
+fn the_card_s_lines_are_2_pixels_apart() {
+    let app = Headless::new(Test { shown: true });
+    let line = |index: usize| app.area(&format!("{}/{index}", InfoCard::NAME));
+    for index in 1..lines(&app).len() {
+        assert_eq!(line(index).y - line(index - 1).bottom(), 2.0, "above line {index}");
+    }
+}
+
+#[test]
 fn the_card_floats_10_pixels_from_the_bottom_left_corner_and_f2_hides_it() {
     let mut app = Headless::new(Test { shown: true });
     assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("A test"));

@@ -1,12 +1,11 @@
 // How the interface is laid out, in the screen's pixels, as the library's
 // gui.aseprite draws it:
 //
-// - Text is the pixel font at its own size, with 1 pixel between characters
-//   and 1 between lines.
-// - Everything else is 2 pixels apart: text from the edges of what it's in,
-//   like the PerfBar's and a card's, and widgets from each other, but a card
-//   in a corner of the window, like a test program's, which is 10 pixels from
-//   the window's edges.
+// - Text is the pixel font at its own size, with 1 pixel between characters.
+// - Everything else is 2 pixels apart: lines of text from each other, text
+//   from the edges of what it's in, like the PerfBar's and a card's, and
+//   widgets from each other, but a card in a corner of the window, like a
+//   test program's, which is 10 pixels from the window's edges.
 // - Lines, like the PerfBar's divider and a card's border, are a pixel
 //   thick.
 //
@@ -18,9 +17,10 @@
 pub const WINDOW_WIDTH: f32 = 2560.0;
 pub const WINDOW_HEIGHT: f32 = 1440.0;
 
-// Between characters, in the font's pixels, and between lines of text.
+// Between characters, in the font's pixels.
 pub const CHARACTER_SPACING: u32 = 1;
-pub const LINE_SPACING: f32 = 1.0;
+// Between lines of text.
+pub const LINE_SPACING: f32 = 2.0;
 // Everywhere else.
 pub const PADDING: f32 = 2.0;
 // Between a card in a corner of the window and the window's edges.

@@ -4,7 +4,7 @@
 - Everything else = #ffffff and #000000
 - Spacing
   - 1 px between character on the same line
-  - 1 px between lines of text
+  - 2 px between lines of text
   - Minimum 2 px between the edge of the screen and anything else
 - Widgets
   - Cursor
@@ -102,7 +102,7 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 | Between                                                         | Pixels |
 | --------------------------------------------------------------- | ------ |
 | Characters                                                      | 1      |
-| Lines of text                                                   | 1      |
+| Lines of text                                                   | 2      |
 | A card in a corner of the window, like a test program's, and    | 10     |
 | the window's edges                                              |        |
 | Everything else: text and the edges of what it's in, like the   | 2      |
@@ -110,7 +110,7 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 
 Lines, like the PerfBar's divider and a card's border, are a pixel thick. Text is the pixel font at
 its own size, in one style. So every size comes from the font's glyphs and these, and follows the
-font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 14. A
+font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 15. A
 widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
 ## Colors
@@ -178,8 +178,8 @@ finds the cells in the grid, rather than at fixed places, so rows and cells can 
   cells, and each character once, of ASCII's printable characters and tab.
 
 If any of that doesn't hold, a program doesn't open, and prints what's wrong. The gaps between the
-cells are the font's own spacing, which PixelFontTester starts with. The interface's text is 1 pixel
-apart across and down, whatever they are.
+cells are the font's own spacing, which PixelFontTester starts with. The interface's characters are 1
+pixel apart, and its lines 2, whatever they are.
 
 ## The pointer's sprite
 
