@@ -1,0 +1,21 @@
+{
+  "Steps": [
+    { "Frame": 1, "Expect": { "Interface": { "VerticalSync": true, "CursorMode": "GameInput", "Widgets": { "CursorButton": { "Area": [2515, 2, 13, 13] }, "VSyncButton": { "Area": [2530, 2, 13, 13] }, "CloseButton": { "Area": [2545, 2, 13, 13] } } } } },
+    { "Frame": 2, "Press": "CursorButton" },
+    { "Frame": 2, "Expect": { "Interface": { "CursorMode": "Windows" } } },
+    { "Frame": 3, "Release": true },
+    { "Frame": 3, "Expect": { "Interface": { "CursorMode": "Windows" } } },
+    { "Frame": 4, "Press": "CursorButton" },
+    { "Frame": 4, "Expect": { "Interface": { "CursorMode": "GameInput" } } },
+    { "Frame": 5, "Release": true },
+    { "Frame": 6, "Press": "VSyncButton" },
+    { "Frame": 6, "Expect": { "Interface": { "VerticalSync": false } } },
+    { "Frame": 6, "Capture": "VSyncOff" },
+    { "Frame": 7, "Release": true },
+    { "Frame": 8, "Press": "VSyncButton" },
+    { "Frame": 8, "Expect": { "Interface": { "VerticalSync": true } } },
+    { "Frame": 9, "Release": true },
+    { "Frame": 10, "Press": "CloseButton" },
+    { "Frame": 10, "Capture": "Closing" }
+  ]
+}

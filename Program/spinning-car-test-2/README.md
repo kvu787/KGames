@@ -105,11 +105,11 @@ path, the settings file, and frames drawn offscreen with the GPU. `Test/meshes`
 checks that the car mesh is what SimplePaint accepts. The scripts in
 `Test/spinning-car-test-2/Scripts` run the real test on a fixed clock, as
 [Library/gui-2](../../Library/gui-2/README.md#testing) describes, and check where
-the car is frame by frame, and what S, F2 and the window's focus do. The state that scripts
-save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and the interface's,
-whose widgets have the card as `InfoCard`, of kind `Card`, its lines as `InfoCard/0`,
-`InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/4`'s `Car = Moving`, and
-what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and so on.
+the car is frame by frame, and what S, F2, the PerfBar's buttons and the window's focus do. The
+state that scripts save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and
+the interface's, whose widgets have the card as `InfoCard`, of kind `Card`, its lines as
+`InfoCard/0`, `InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/4`'s
+`Car = Moving`, and what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and so on.
 
 ## Layout
 
