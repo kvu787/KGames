@@ -1,7 +1,7 @@
 // The pointer, which the interface draws over everything while the window
 // keeps Windows' cursor, hidden (see platform/cursor.rs), where the mice's
 // motion moved it (see input/events.rs): what cursor.aseprite, in this
-// crate's folder, draws, which every program reads as it starts. It's pixel
+// crate's sprites folder, draws, which every program reads as it starts. It's pixel
 // art, each of the sprite's pixels as big as one of the screen's, in its own
 // color, with the canvas's top left corner, its hot spot, at the pointer, wherever between the screen's pixels that is: nothing snaps it
 // to them. So it's antialiased: each pixel of the screen shows the sprite's
@@ -19,9 +19,9 @@ use aseprite::Canvas;
 use crate::drawing::geometry::{Color, Point};
 use crate::drawing::painter::{DrawList, PixelRect};
 
-// cursor.aseprite, which draws the pointer.
+// sprites/cursor.aseprite, which draws the pointer.
 pub fn cursor_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("cursor.aseprite")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("sprites/cursor.aseprite")
 }
 
 #[derive(Clone, Debug)]

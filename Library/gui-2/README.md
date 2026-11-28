@@ -184,7 +184,7 @@ pixel apart, and its lines 2, whatever they are.
 ## The pointer's sprite
 
 The pointer that the interface draws, in GameInput's cursor mode (see [Input](#input)), is what
-[cursor.aseprite](cursor.aseprite) draws: an arrow, white with a black outline, so that it shows on
+[cursor.aseprite](sprites/cursor.aseprite) draws: an arrow, white with a black outline, so that it shows on
 the interface's white and over a 3D view. Programs read it as they start, with
 [Library/aseprite](../aseprite/README.md) (`src/widgets/pointer.rs`): its first frame, with its
 visible layers flattened, whatever its size.
@@ -646,5 +646,5 @@ against the same frame drawn on the CPU.
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
 | `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
-| `cursor.aseprite`                | The pointer's sprite, which the user draws                                 |
+| `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
 | `gui.aseprite`                   | The interface's design, which the library follows                          |
