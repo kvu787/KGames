@@ -4,12 +4,12 @@
 // blended across pixels' edges. The font's pixels are opaque or
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, the pointer, and the error page of a setup that isn't supported, in
-// both themes. And the pointer is the arrow, with its tip at the pointer's
-// pixel.
+// both themes. And the pointer is what cursor.aseprite draws, with its top
+// left pixel at the pointer's pixel.
 
 use gui_2::graphics::{AdapterChoice, Gpu, Image};
 use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
-use gui_2::widgets::pointer::ARROW;
+use gui_2::widgets::pointer::cursor_path;
 use gui_2::{Color, Context, Headless, InfoCard, Point, Program, ThemeKind, Tree, Ui};
 
 // A program with a test program's card, which draws no 3D.
@@ -82,26 +82,35 @@ fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
     }
 }
 
-// The pointer is the arrow, white with a black outline, with its tip at the
-// pixel that the pointer is in, over everything.
+// The pointer is cursor.aseprite's pixels, in their own colors in both
+// themes, with the top left one at the pixel that the pointer is in, over
+// everything. Where the sprite is transparent, and around it, the frame is as
+// it is without the pointer.
 #[test]
-fn the_pointer_is_the_arrow_with_its_tip_at_the_pointer() {
+fn the_pointer_is_cursor_aseprite_with_its_top_left_pixel_at_the_pointer() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let mut app = Headless::with_theme(Carded, ThemeKind::Dark);
-    let card = app.target(InfoCard::NAME);
-    let at = Point::new(card.x + 30.75, card.y + 5.5);
-    app.move_point(at).draw_pointer(true);
-    let image = app.render(&mut gpu).unwrap();
-    let (x, y) = (at.x.floor() as u32, at.y.floor() as u32);
-    for (row, line) in ARROW.iter().enumerate() {
-        for (column, pixel) in line.bytes().enumerate() {
-            let expected = match pixel {
-                b'#' => [0, 0, 0],
-                b'-' => [255, 255, 255],
-                _ => continue,
-            };
-            let [r, g, b, _] = image.pixel(x + column as u32, y + row as u32);
-            assert_eq!([r, g, b], expected, "the arrow's pixel {column}, {row}");
+    let sprite = aseprite::load(&cursor_path()).unwrap();
+    for theme in [ThemeKind::Light, ThemeKind::Dark] {
+        let mut app = Headless::with_theme(Carded, theme);
+        let card = app.target(InfoCard::NAME);
+        let at = Point::new(card.x + 30.75, card.y + 5.5);
+        let without = app.move_point(at).render(&mut gpu).unwrap();
+        let with = app.draw_pointer(true).render(&mut gpu).unwrap();
+        let (x, y) = (at.x.floor() as u32, at.y.floor() as u32);
+        let around = 4;
+        for row in 0..sprite.height + 2 * around {
+            for column in 0..sprite.width + 2 * around {
+                let (left, top) = (x + column - around, y + row - around);
+                // The sprite's pixel there, if it has one that's opaque.
+                let own = column
+                    .checked_sub(around)
+                    .zip(row.checked_sub(around))
+                    .filter(|&(column, row)| column < sprite.width && row < sprite.height)
+                    .map(|(column, row)| sprite.pixel(column, row))
+                    .filter(|pixel| pixel[3] == 255);
+                let expected = own.unwrap_or_else(|| without.pixel(left, top));
+                assert_eq!(with.pixel(left, top)[..3], expected[..3], "{theme:?}, the frame's pixel {left}, {top}");
+            }
         }
     }
 }

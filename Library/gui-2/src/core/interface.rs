@@ -36,6 +36,7 @@ use crate::drawing::painter::{DrawList, Layer, Painter};
 use crate::drawing::text::Fonts;
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
 use crate::input::events::{Event, FrameInput, Input};
+use crate::widgets::pointer::PointerSprite;
 
 // What the program runs on, for its bars and its title.
 #[derive(Clone, Debug, Default)]
@@ -146,6 +147,8 @@ pub struct Interface {
     // view is built in: what `theme` says until then.
     next_theme: Option<Theme>,
     pub(crate) fonts: Fonts,
+    // What the pointer looks like, from cursor.aseprite.
+    pointer_sprite: PointerSprite,
     pub(crate) draw: DrawList,
     pub(crate) input: Input,
     size: Size,
@@ -208,11 +211,12 @@ pub struct Interface {
 }
 
 impl Interface {
-    pub fn new(fonts: Fonts, theme: ThemeKind) -> Self {
+    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite, theme: ThemeKind) -> Self {
         Self {
             theme: Theme::new(theme),
             next_theme: None,
             fonts,
+            pointer_sprite,
             draw: DrawList::default(),
             input: Input::default(),
             size: Size::default(),
@@ -760,10 +764,14 @@ impl Interface {
         if self.draws_pointer
             && let Some(at) = self.input.pointer
         {
-            let cursor = self.cursor;
             self.draw.set_layer(Layer::Tooltip);
             self.draw.push_clip(Rect::new(0.0, 0.0, self.size.width, self.size.height), true);
-            crate::widgets::pointer::draw_pointer(&mut self.painter(), at, cursor);
+            let mut painter = Painter {
+                list: &mut self.draw,
+                fonts: &self.fonts,
+                theme: &self.theme,
+            };
+            self.pointer_sprite.draw(&mut painter, at);
             self.draw.pop_clip();
         }
     }

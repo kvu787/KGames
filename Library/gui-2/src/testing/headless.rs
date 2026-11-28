@@ -38,6 +38,7 @@ use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton};
 use crate::input::events::{Event, FrameInput, moved_pointer};
 use crate::testing::gestures::{self, Frames, Made};
 use crate::testing::script::DEFAULT_FRAME_TIME;
+use crate::widgets::pointer::{PointerSprite, cursor_path};
 use crate::widgets::shell::unsupported_setup;
 
 pub struct Headless<P: Program> {
@@ -65,9 +66,10 @@ impl<P: Program> Headless<P> {
 
     pub fn with_theme(program: P, theme: ThemeKind) -> Self {
         let fonts = Fonts::new().expect("the pixel font can be read");
+        let pointer_sprite = PointerSprite::load(&cursor_path()).expect("the pointer can be read");
         let mut headless = Self {
             program,
-            ui: Interface::new(fonts, theme),
+            ui: Interface::new(fonts, pointer_sprite, theme),
             shown: None,
             frame: 0,
             pending: Vec::new(),

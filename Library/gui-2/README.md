@@ -189,6 +189,22 @@ If any of that doesn't hold, a program doesn't open, and prints what's wrong. Th
 cells are the font's own spacing, which PixelFontTester starts with. The interface's text is 1 pixel
 apart across and down, whatever they are.
 
+## The pointer's sprite
+
+The pointer that the interface draws, in GameInput's cursor mode (see [Input](#input)), is what
+[cursor.aseprite](cursor.aseprite) draws: an arrow, white with a black outline, so that it shows on
+either theme and over a 3D view. Programs read it as they start, with
+[Library/aseprite](../aseprite/README.md) (`src/widgets/pointer.rs`): its first frame, with its
+visible layers flattened, whatever its size.
+
+- Each of its pixels is a pixel of the screen, in its own color in both themes.
+- Its hot spot, the pixel that clicks, is the canvas's top left pixel.
+- Each pixel is opaque or transparent, as nothing that the interface draws is blended, and at least
+  one is opaque.
+
+If the file can't be read, or any of that doesn't hold, a program doesn't open, and prints what's
+wrong.
+
 ## Drawing
 
 What the interface draws is quads (`drawing/painter.rs`): rectangles of whole pixels, each filled
@@ -253,10 +269,10 @@ before, but reports gamepads' whole state, their held buttons too.
 - In GameInput's cursor mode, which programs start in by default, while the window has focus and is
   the foreground window, Windows' cursor is hidden over it and kept inside its client area, as far
   as it's on the screens, so that no click goes to a window beside it, and the interface draws the
-  pointer over everything, in exactly the frames in which Windows' cursor is hidden. It's pixel art,
-  as `widgets/pointer.rs` draws it: an arrow, white with a black outline, so that it shows on either
-  theme and over a 3D view, with its tip at the pixel that the pointer is in, whatever
-  `Widget::cursor` asks for, as gui-2's widgets ask for no other cursor yet. A click on the window that gives it focus
+  pointer over everything, in exactly the frames in which Windows' cursor is hidden. It's the pixel
+  art that [cursor.aseprite](#the-pointers-sprite) draws, with its top left pixel at the pixel that
+  the pointer is in, whatever `Widget::cursor` asks for, as gui-2's widgets ask for no other cursor
+  yet. A click on the window that gives it focus
   keeps the cursor as its button goes down, which Windows says with `WM_MOUSEACTIVATE`. A click
   that was going on elsewhere as the window got focus, like a drag in another program, or onto the
   window's taskbar button, which brings it to the front, puts that off until it's let go of, so
@@ -672,11 +688,12 @@ gui-2 has none.
 | `src/widgets/card.rs`            | Cards                                                                      |
 | `src/widgets/text.rs`            | Text                                                                       |
 | `src/widgets/info_card.rs`       | A test program's card                                                      |
-| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode                                    |
+| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
 | `src/testing/script.rs`          | Scripts                                                                    |
 | `src/testing/gestures.rs`        | The input of a click, a drag or a key, frame by frame, for scripts and     |
 |                                  | `Headless`                                                                 |
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
 | `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
+| `cursor.aseprite`                | The pointer's sprite, which the user draws                                 |
 | `gui.aseprite`                   | The interface's design, which the library follows                          |

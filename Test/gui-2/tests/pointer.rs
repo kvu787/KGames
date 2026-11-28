@@ -3,10 +3,13 @@
 // frame, from the frame's middle, where it starts with the mice's first
 // event. And the motion that tests and scripts make to point at a place,
 // which lands on it exactly, and the pointer that follows Windows' cursor.
+// And what a sprite has to be for the pointer to be drawn as it.
 
 mod common;
 
+use aseprite::Canvas;
 use gui_2::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
+use gui_2::widgets::pointer::{PointerSprite, cursor_path};
 use gui_2::{Context, Event, Headless, Input, Key, MouseButton, Point, Program, Size, Tree, Ui};
 
 const SIZE: Size = Size::new(2560.0, 1440.0);
@@ -219,4 +222,25 @@ fn a_pointer_that_follows_windows_cursor_is_on_what_s_under_it_at_once() {
     assert_eq!(app.program.clicks, 1);
     let events = [Event::PointerMoved(button), Event::ButtonPressed(MouseButton::Left), Event::PointerMoved(MIDDLE)];
     assert_eq!(Input::default().steps(&events), vec![&events[..2], &events[2..]]);
+}
+
+// The pointer that every program draws, from cursor.aseprite.
+#[test]
+fn cursor_aseprite_draws_a_pointer() {
+    PointerSprite::load(&cursor_path()).unwrap();
+}
+
+// A sprite has to draw something, and nothing that the interface draws is
+// blended, so each of its pixels has to be opaque or transparent.
+#[test]
+fn a_sprite_that_can_t_be_the_pointer_says_why() {
+    let mut canvas = Canvas::new(3, 2);
+    assert_eq!(PointerSprite::from_canvas(&canvas).unwrap_err(), "Every pixel is transparent.");
+    canvas.pixels[0] = [0, 0, 0, 255];
+    PointerSprite::from_canvas(&canvas).unwrap();
+    canvas.pixels[5] = [255, 255, 255, 128];
+    assert_eq!(
+        PointerSprite::from_canvas(&canvas).unwrap_err(),
+        "The pixel at x = 2, y = 1 is neither opaque nor transparent: its alpha is 128."
+    );
 }
