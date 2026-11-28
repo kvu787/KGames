@@ -1,6 +1,6 @@
 // The interface's text: one line of the pixel font (font.rs), at its own
-// size, with a pixel between characters, as gui.aseprite in
-// Program/pixel-font-tester draws it. There's one style: every character is
+// size, with a pixel between characters, as the library's
+// gui.aseprite draws it. There's one style: every character is
 // as wide as every other, and every line as tall, so measuring is counting.
 
 use crate::design::tokens::{CHARACTER_SPACING, LINE_SPACING};
@@ -12,7 +12,7 @@ pub struct Fonts {
 }
 
 impl Fonts {
-    // The pixel font, from Font/Glyphs.aseprite and Font/Glyphs.txt.
+    // The pixel font, from Font/glyphs.aseprite and Font/Glyphs.txt.
     pub fn new() -> Result<Fonts, String> {
         Ok(Fonts::with(Font::load(&glyphs_path(), &mapping_path())?))
     }

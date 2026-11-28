@@ -1,5 +1,5 @@
 // PixelFontTester: type ASCII into a box, and see it in Library/gui-2's
-// pixel font, that its Font/Glyphs.aseprite draws and Font/Glyphs.txt maps.
+// pixel font, that its Font/glyphs.aseprite draws and Font/Glyphs.txt maps.
 // See README.md.
 //
 // The main loop is Library/gui-1's, for the lowest input latency:

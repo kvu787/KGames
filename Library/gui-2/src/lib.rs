@@ -1,6 +1,6 @@
 // KGames' second user interface library, for Win32 and Direct3D 12:
 // Library/gui-1's machinery, with far fewer widgets, in the exact pixel
-// style that gui.aseprite in Program/pixel-font-tester draws, in which
+// style that its gui.aseprite draws, in which
 // everything is whole pixels of the screen, in one pixel font, black and
 // white, with nothing antialiased, filtered or blended across pixels' edges.
 // See README.md.

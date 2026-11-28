@@ -1,7 +1,7 @@
 # SpinningCarTest2
 
 [SpinningCarTest](../spinning-car-test/README.md) on [Library/gui-2](../../Library/gui-2/README.md),
-in the exact pixel style that [gui.aseprite](../pixel-font-tester/gui.aseprite) draws, whose only
+in the exact pixel style that [gui.aseprite](../../Library/gui-2/gui.aseprite) draws, whose only
 widgets are the PerfBar and the card of text at the bottom left.
 
 A car moves back and forth at 8 units per second while it turns at 90 degrees per second, past a

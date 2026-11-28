@@ -2,7 +2,7 @@
 // the top, and what the window shows instead of the program in a setup that
 // programs don't support.
 //
-// The PerfBar is exactly as gui.aseprite in Program/pixel-font-tester draws
+// The PerfBar is exactly as the library's gui.aseprite draws
 // it: one line of text, 2 pixels from the bar's edges, and a line a pixel
 // tall under it, across the window. With the font's glyphs 13 pixels tall,
 // the bar is 17 pixels tall, and the program has the window from 18 pixels

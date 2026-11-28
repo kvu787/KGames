@@ -1,5 +1,5 @@
 // What the tests share: a sheet of glyphs made up to test how the font finds
-// them, the font that Library/gui-2's Font/Glyphs.aseprite draws and
+// them, the font that Library/gui-2's Font/glyphs.aseprite draws and
 // Font/Glyphs.txt maps, and a button, which gui-2 doesn't have yet, for the
 // tests of what presses do.
 
@@ -101,7 +101,7 @@ fn set(canvas: &mut Canvas, x: u32, y: u32, pixel: [u8; 4]) {
 }
 
 // The made-up sheet's grid layer: each cell's outline, over its glyph's
-// outermost pixels, like Glyphs.aseprite's, with a line across it, like its
+// outermost pixels, like glyphs.aseprite's, with a line across it, like its
 // baseline.
 pub fn grid() -> Canvas {
     let mut canvas = Canvas::new(45, 25);

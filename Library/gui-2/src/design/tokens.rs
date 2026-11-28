@@ -1,5 +1,5 @@
-// How the interface is laid out, in the screen's pixels, as gui.aseprite in
-// Program/pixel-font-tester draws it:
+// How the interface is laid out, in the screen's pixels, as the library's
+// gui.aseprite draws it:
 //
 // - Text is the pixel font at its own size, with 1 pixel between characters
 //   and 1 between lines.

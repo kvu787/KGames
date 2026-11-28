@@ -51,7 +51,7 @@ controls, and they look and act like Windows 11's, in light or dark. [UiShowcase
 input without focus, including gamepads, and a click that gives a window focus does only that. The
 library's README has the details, and the one window setup that programs support.
 [Library/gui-2](Library/gui-2/README.md) is its rewrite: its machinery, with far fewer widgets so
-far, in the exact pixel style that [gui.aseprite](Program/pixel-font-tester/gui.aseprite) draws,
+far, in the exact pixel style that [gui.aseprite](Library/gui-2/gui.aseprite) draws,
 whole pixels in one pixel font, black and white, which
 [SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
 [AGENTS.md](AGENTS.md) has the rules for coding agents, like how to run programs without disrupting

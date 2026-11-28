@@ -1,5 +1,5 @@
 // The light theme and the dark one, which F9 switches between. Each is pure
-// black and white, as gui.aseprite in Program/pixel-font-tester draws the
+// black and white, as the library's gui.aseprite draws the
 // interface: black on white in the light theme, and white on black in the
 // dark one. Everything is in one of the two: a surface, like the window's
 // background, the PerfBar's and a card's, or ink, like text and lines.

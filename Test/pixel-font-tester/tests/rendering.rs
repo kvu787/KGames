@@ -2,7 +2,7 @@
 // them, against the same frames drawn on the CPU from the scene's quads: each
 // glyph's pixel is exactly `scale` × `scale` of the frame's, in the glyph's
 // coverage and the text's color, on the display's pixel grid, with nothing
-// filtered or blended across pixels' edges. Glyphs.aseprite's pixels are
+// filtered or blended across pixels' edges. glyphs.aseprite's pixels are
 // opaque or transparent, so the frames match exactly.
 
 mod common;

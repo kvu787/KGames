@@ -2,7 +2,7 @@
 
 KGames' second user interface library, for Win32 and Direct3D 12:
 [Library/gui-1](../gui-1/README.md)'s machinery, with far fewer widgets, in the exact pixel style
-that [gui.aseprite](../../Program/pixel-font-tester/gui.aseprite) draws. Everything is whole pixels
+that [gui.aseprite](gui.aseprite) draws. Everything is whole pixels
 of the screen, in one pixel font, pure black and white, with nothing antialiased, filtered or
 blended across pixels' edges. Like gui-1, it owns the window, reads the input, runs the main loop,
 draws the widgets on the GPU, and runs scripts and headless tests. Its widgets so far are the
@@ -129,11 +129,11 @@ and widgets' memory between frames.
 
 ## The pixel font
 
-The font is what [Font/Glyphs.aseprite](Font/Glyphs.aseprite) draws and
+The font is what [Font/glyphs.aseprite](Font/glyphs.aseprite) draws and
 [Font/Glyphs.txt](Font/Glyphs.txt) maps, which programs read as they start, with
 [Library/aseprite](../aseprite/README.md) (`src/font.rs`), and
 [PixelFontTester](../../Program/pixel-font-tester/README.md) shows at any size. It reads two of
-`Glyphs.aseprite`'s layers, in its first frame, whether they're visible or not, and leaves out the
+`glyphs.aseprite`'s layers, in its first frame, whether they're visible or not, and leaves out the
 rest, like its background:
 
 | Layer    | What it has                                                                   |
@@ -641,7 +641,7 @@ gui-2 has none.
 | `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
 | `src/design/theme.rs`            | The light and dark themes, black and white                                 |
 | `src/design/tokens.rs`           | The spacing that every size comes from                                     |
-| `src/font.rs`                    | The pixel font, from `Font/Glyphs.aseprite` and `Font/Glyphs.txt`          |
+| `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/Glyphs.txt`          |
 | `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
 | `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
 | `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
@@ -659,3 +659,4 @@ gui-2 has none.
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
 | `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
+| `gui.aseprite`                   | The interface's design, which the library follows                          |

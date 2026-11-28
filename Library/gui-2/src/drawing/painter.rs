@@ -2,8 +2,8 @@
 // or with a glyph of the pixel font, whose own pixels are each `scale` ×
 // `scale` of the screen's, on the screen's pixel grid. Nothing is
 // antialiased, filtered or blended across pixels' edges, so everything is
-// exactly where its pixels say, like Aseprite's GUI, which gui.aseprite in
-// Program/pixel-font-tester draws the interface in.
+// exactly where its pixels say, like Aseprite's GUI, which the library's
+// gui.aseprite draws the interface in.
 //
 // Widgets draw with a Painter, in the theme's colors. What they draw is in
 // the window's pixels: a rectangle's edges are rounded to whole pixels, and

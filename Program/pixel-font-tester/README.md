@@ -3,7 +3,7 @@
 A box to type ASCII into, which shows it in [Library/gui-2](../../Library/gui-2/README.md)'s
 [pixel font](../../Library/gui-2/README.md#the-pixel-font), at 1 to 10 times its size. Its whole GUI
 is pixel perfect, like Aseprite's, as a starting point for a GUI that's only that, which gui-2's
-style now is. [gui.aseprite](gui.aseprite) is that GUI's design, which gui-2 follows.
+style now is. [gui.aseprite](../../Library/gui-2/gui.aseprite) is that GUI's design, which gui-2 follows.
 
 It's built on Win32 and Direct3D 12 directly, with [Library/graphics](../../Library/graphics/README.md),
 not on [Library/gui-1](../../Library/gui-1/README.md) or gui-2's main loop, and draws its text with
@@ -43,7 +43,7 @@ left.
 
 ## The font
 
-The tester reads gui-2's `Font/Glyphs.aseprite` and `Font/Glyphs.txt` as it starts, so start it
+The tester reads gui-2's `Font/glyphs.aseprite` and `Font/Glyphs.txt` as it starts, so start it
 again after saving either. [Library/gui-2's README](../../Library/gui-2/README.md#the-pixel-font)
 says how they make the font. If they don't, the tester doesn't open, and prints what's wrong. With
 the cells as they are, a glyph is 6 × 13 pixels, characters are 7 apart, and lines 14.

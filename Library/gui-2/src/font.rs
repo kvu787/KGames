@@ -1,9 +1,9 @@
-// The pixel font: its glyphs, as Font/Glyphs.aseprite, in this crate's
+// The pixel font: its glyphs, as Font/glyphs.aseprite, in this crate's
 // folder, draws them, and Font/Glyphs.txt, next to it, maps them to
 // characters. Every program on the library draws its text in it, and so does
 // PixelFontTester, which shows it at any size.
 //
-// Glyphs.aseprite's grid layer marks a cell for each glyph, and its glyphs
+// glyphs.aseprite's grid layer marks a cell for each glyph, and its glyphs
 // layer draws them, each in its cell; its other layers, like the background,
 // are left out. The font finds the cells in the grid, rather than at fixed
 // places, so that the sheet can grow:
@@ -30,16 +30,16 @@ use std::path::{Path, PathBuf};
 
 use aseprite::Canvas;
 
-// The layers of Glyphs.aseprite that the font reads.
+// The layers of glyphs.aseprite that the font reads.
 pub const GRID_LAYER: &str = "grid";
 pub const GLYPHS_LAYER: &str = "glyphs";
 
 // The characters that the font has glyphs for: ASCII's.
 pub const CHARACTERS: usize = 128;
 
-// Glyphs.aseprite, which draws the font.
+// glyphs.aseprite, which draws the font.
 pub fn glyphs_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("Glyphs.aseprite")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("glyphs.aseprite")
 }
 
 // Glyphs.txt, which maps its cells to characters.

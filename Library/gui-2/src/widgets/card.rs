@@ -1,4 +1,4 @@
-// A card, as gui.aseprite in Program/pixel-font-tester draws one: a box on
+// A card, as the library's gui.aseprite draws one: a box on
 // the theme's background, with a border a pixel thick in the text's color,
 // and what's in it 2 pixels inside the border. It covers what's under it,
 // like a 3D view, so the pointer stops at it.
