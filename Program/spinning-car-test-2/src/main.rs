@@ -3,10 +3,9 @@
 
 use std::process::ExitCode;
 
-use spinning_car_test_2::NAME;
-use spinning_car_test_2::settings::SceneSettings;
+use spinning_car_test_2::options;
 use spinning_car_test_2::spinning_car::SpinningCar;
 
 fn main() -> ExitCode {
-    gui_2::run(NAME, || Ok(SpinningCar::new(SceneSettings::default())))
+    gui_2::run(options(), |startup| Ok(SpinningCar::start(startup)))
 }

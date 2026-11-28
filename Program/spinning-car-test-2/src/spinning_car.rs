@@ -1,17 +1,28 @@
-// The test, as a program that Library/gui-2 runs: where the car is, what S
-// and F2 do, the scene, which fills the window, and the card over its bottom
-// left corner, which the car never crosses. The car keeps time while the
-// window is minimized.
+// The test, as a program that Library/gui-2 runs: where the car is,
+// what S and F2 do, the card over the scene, and the scene, which fills the
+// window under the card. The car keeps time while the window is minimized.
 
 use graphics::{Frame, Gpu};
-use gui_2::performance::Summary;
-use gui_2::{Environment, FrameInput, Key, Program, Rect, Ui};
+use gui_2::{Context, InfoCard, Program, Startup, Tree, Ui};
+use json::Value;
 
+use crate::controls;
 use crate::scene::{Scene, car_placement};
 use crate::settings::SceneSettings;
 
-pub const TITLE: &str = "Spinning Car Test 2";
+pub const NAME: &str = "Spinning Car Test 2";
 pub const DESCRIPTION: &str = "A car moving at 8 units and turning at 90 degrees per second";
+
+// What a frame's input means: F2, S, and the frame's time, which places the
+// car. The tick comes after the toggles, so the frame that presses S places
+// the car with the new state.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Message {
+    ToggleText,
+    ToggleStationary,
+    // Seconds since the program started.
+    Tick(f64),
+}
 
 pub struct SpinningCar {
     pub settings: SceneSettings,
@@ -19,8 +30,6 @@ pub struct SpinningCar {
     // Where the car is along X, and how far it has turned.
     pub placement: (f32, f32),
     pub text_shown: bool,
-    // Where the last frame drew the card, if it did.
-    pub card: Option<Rect>,
     // Made once there's a GPU, before the first frame.
     scene: Option<Scene>,
 }
@@ -32,37 +41,58 @@ impl SpinningCar {
             stationary: false,
             placement: car_placement(0.0, false),
             text_shown: true,
-            card: None,
             scene: None,
         }
     }
-}
 
-// What the card says, as SpinningCarTest's does: the test's name and what
-// the scene shows, the frame rate, the GPU, the display, whether the car
-// moves, and the keys, each `<label> = <value>`, like the PerfBar's.
-pub fn card_lines(summary: &Summary, environment: &Environment, stationary: bool) -> Vec<String> {
-    let rate = if summary.frames_per_second > 0.0 {
-        format!("{:.0} frames a second, {:.2} ms each", summary.frames_per_second, summary.frame_time)
-    } else {
-        "Measuring".to_string()
-    };
-    let display = format!("{} {}", environment.display, environment.display_name);
-    vec![
-        TITLE.to_string(),
-        DESCRIPTION.to_string(),
-        format!("Frame rate = {rate}"),
-        format!("GPU = {}", environment.gpu),
-        format!("Display = {}", display.trim()),
-        format!("Car = {}", if stationary { "Stationary" } else { "Moving" }),
-        "F2 = Hide this | F9 = Theme | F10 = VSync".to_string(),
-        "S = Stationary car".to_string(),
-    ]
+    // With the settings from Settings.json.
+    pub fn start(startup: &mut Startup) -> Self {
+        Self::new(SceneSettings::read(&mut startup.settings))
+    }
 }
 
 impl Program for SpinningCar {
+    type Message = Message;
+
     fn title(&self) -> String {
-        TITLE.to_string()
+        NAME.to_string()
+    }
+
+    fn input(&self, ui: &Ui) -> Vec<Message> {
+        let mut messages = Vec::new();
+        if InfoCard::toggled(ui.input()) {
+            messages.push(Message::ToggleText);
+        }
+        if controls::toggles_stationary(ui.input()) {
+            messages.push(Message::ToggleStationary);
+        }
+        messages.push(Message::Tick(ui.time()));
+        messages
+    }
+
+    fn update(&mut self, message: Message, _ui: &mut Context<Message>) {
+        match message {
+            Message::ToggleText => self.text_shown = !self.text_shown,
+            Message::ToggleStationary => self.stationary = !self.stationary,
+            Message::Tick(seconds) => self.placement = car_placement(seconds, self.stationary),
+        }
+    }
+
+    fn view(&self, ui: &mut Ui) -> Tree<Message> {
+        let mut tree = Tree::new();
+        if self.text_shown {
+            let car = if self.stationary { "Stationary" } else { "Moving" };
+            tree.info_card(
+                ui,
+                &InfoCard {
+                    title: NAME,
+                    description: DESCRIPTION,
+                    rows: &[("Car", car)],
+                    keys: &[("S", "Stationary car")],
+                },
+            );
+        }
+        tree
     }
 
     fn prepare(&mut self, gpu: &mut Gpu) -> windows_core::Result<()> {
@@ -70,25 +100,19 @@ impl Program for SpinningCar {
         Ok(())
     }
 
-    // F2 shows or hides the card, and S keeps the car in the middle or lets
-    // it move, with any modifiers, each press once. Then the frame's time
-    // places the car, so the frame that presses S places it as S leaves it.
-    fn update(&mut self, input: &FrameInput) {
-        for press in &input.presses {
-            match press.key {
-                Key::F2 => self.text_shown = !self.text_shown,
-                Key::S => self.stationary = !self.stationary,
-                _ => {}
-            }
+    fn render(&mut self, gpu: &mut Gpu, frame: &Frame) -> windows_core::Result<()> {
+        match &mut self.scene {
+            Some(scene) => scene.draw(gpu, frame, self.placement),
+            None => Ok(()),
         }
-        self.placement = car_placement(input.time, self.stationary);
     }
 
-    fn render(&mut self, gpu: &mut Gpu, frame: &Frame, ui: &mut Ui) -> windows_core::Result<()> {
-        if let Some(scene) = &mut self.scene {
-            scene.draw(gpu, frame, self.placement)?;
-        }
-        self.card = self.text_shown.then(|| ui.bottom_left_card(&card_lines(ui.summary, ui.environment, self.stationary)));
-        Ok(())
+    fn state(&self) -> Value {
+        json::object([
+            ("CarPosition", self.placement.0.into()),
+            ("CarTurn", self.placement.1.into()),
+            ("Stationary", self.stationary.into()),
+            ("TextShown", self.text_shown.into()),
+        ])
     }
 }

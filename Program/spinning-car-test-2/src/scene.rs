@@ -5,6 +5,7 @@
 // of it.
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer};
+use gui_2::Rect;
 use math::Matrix;
 use meshes::car as car_mesh;
 use simple_paint::direct3d12::{Mesh, OBJECT_SIZE, Pipeline, Target, UnlitColor, materials_size, unlit_colors_size};
@@ -99,32 +100,16 @@ pub fn to_screen(point: [f32; 3], width: f32, height: f32) -> [f32; 2] {
     ]
 }
 
-// A rectangle in a frame, in pixels from its top left corner: left and top
-// in, right and bottom out.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Bounds {
-    pub left: f32,
-    pub top: f32,
-    pub right: f32,
-    pub bottom: f32,
-}
-
-impl Bounds {
-    pub fn center(self) -> [f32; 2] {
-        [(self.left + self.right) / 2.0, (self.top + self.bottom) / 2.0]
-    }
-}
-
 // The rectangle that the car covers in a frame of the size, where
 // car_placement put it.
-pub fn car_on_screen(placement: (f32, f32), width: f32, height: f32) -> Bounds {
+pub fn car_on_screen(placement: (f32, f32), width: f32, height: f32) -> Rect {
     let world = car_world(placement);
     let (mut left, mut top, mut right, mut bottom) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
     for vertex in &car_mesh::VERTICES {
         let [x, y] = to_screen(world.transform_point(vertex.position), width, height);
         (left, top, right, bottom) = (left.min(x), top.min(y), right.max(x), bottom.max(y));
     }
-    Bounds { left, top, right, bottom }
+    Rect::new(left, top, right - left, bottom - top)
 }
 
 pub struct Scene {

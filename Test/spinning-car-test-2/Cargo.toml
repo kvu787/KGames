@@ -6,8 +6,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
-graphics = { path = "../../Library/graphics" }
 gui-2 = { path = "../../Library/gui-2" }
+simple-paint = { path = "../../Library/simple-paint" }
 spinning-car-test-2 = { path = "../../Program/spinning-car-test-2" }
 
 [lints]

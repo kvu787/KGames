@@ -7,10 +7,9 @@ publish = false
 
 [dependencies]
 aseprite = { path = "../../Library/aseprite" }
-game-input-raw = { path = "../../Library/game-input-raw" }
-graphics = { path = "../../Library/graphics" }
 gui-2 = { path = "../../Library/gui-2" }
 present-timing = { path = "../../Library/present-timing" }
+windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]
 workspace = true

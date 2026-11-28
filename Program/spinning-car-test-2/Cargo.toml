@@ -18,8 +18,10 @@ test = false
 [dependencies]
 graphics = { path = "../../Library/graphics" }
 gui-2 = { path = "../../Library/gui-2" }
+json = { path = "../../Library/json" }
 math = { path = "../../Library/math" }
 meshes = { path = "../../Library/meshes" }
+paint-settings = { path = "../../Library/paint-settings" }
 simple-paint = { path = "../../Library/simple-paint" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 

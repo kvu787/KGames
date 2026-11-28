@@ -200,6 +200,7 @@ dependencies = [
  "game-input",
  "game-input-raw",
  "graphics",
+ "json",
  "present-timing",
  "shader-compiler",
  "windows-api-raw",
@@ -211,10 +212,9 @@ name = "gui-2-tests"
 version = "0.1.0"
 dependencies = [
  "aseprite",
- "game-input-raw",
- "graphics",
  "gui-2",
  "present-timing",
+ "windows-api-raw",
  "windows-core",
 ]
 
@@ -515,8 +515,10 @@ version = "0.1.0"
 dependencies = [
  "graphics",
  "gui-2",
+ "json",
  "math",
  "meshes",
+ "paint-settings",
  "shader-compiler",
  "simple-paint",
  "windows-api-raw",
@@ -527,8 +529,8 @@ dependencies = [
 name = "spinning-car-test-2-tests"
 version = "0.1.0"
 dependencies = [
- "graphics",
  "gui-2",
+ "simple-paint",
  "spinning-car-test-2",
 ]
 

@@ -1,9 +1,21 @@
-// What the scene draws with: the SimplePaint material of each part of the
-// car, in its mesh's order, then the sphere's, and the sphere's resolution.
-// They're SpinningCarTest's defaults, which its Settings.json has too:
-// Library/gui-2 has no Settings.json yet.
+// The test's own settings, after the ones every program has (see
+// Library/gui-2), in Settings.json next to Cargo.toml: the
+// SimplePaint material of each part of the car and of the sphere, in
+// Library/paint-settings' format, and the sphere's resolution.
 
+use gui_2::Settings;
+use json::Value;
 use simple_paint::Parameters;
+
+// The car's materials, in its mesh's order, then the sphere's.
+pub const MATERIAL_NAMES: [&str; 6] = [
+    "SimplePaintShader_Axles",
+    "SimplePaintShader_Body",
+    "SimplePaintShader_Cabin",
+    "SimplePaintShader_Headlights",
+    "SimplePaintShader_Wheels",
+    "SimplePaintShader_Sphere",
+];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SceneSettings {
@@ -44,4 +56,59 @@ impl Default for SceneSettings {
             sphere_resolution: [64, 32],
         }
     }
+}
+
+impl SceneSettings {
+    // Reads the materials, then "Sphere", with the sphere's resolution, like
+    // {"UResolution": 64, "VResolution": 32}. One that's missing or wrong,
+    // like a material that SimplePaint rejects, keeps its default, and the
+    // settings say what's wrong with it.
+    pub fn read(settings: &mut Settings) -> SceneSettings {
+        let defaults = SceneSettings::default();
+        let materials = std::array::from_fn(|index| {
+            let default = defaults.materials[index];
+            settings.value(MATERIAL_NAMES[index], paint_settings::to_value(&default), |value| {
+                // The settings go on after what's wrong, so it ends without
+                // the sentence's period.
+                paint_settings::parse(value, &default).map_err(|error| error.trim_end_matches('.').to_string())
+            })
+        });
+        let [u, v] = defaults.sphere_resolution;
+        let sphere = json::object([("UResolution", u.into()), ("VResolution", v.into())]);
+        let sphere_resolution = settings.value("Sphere", sphere, |value| parse_resolution(value, defaults.sphere_resolution));
+        SceneSettings {
+            materials,
+            sphere_resolution,
+        }
+    }
+}
+
+// The sphere's resolution, whose members that are missing keep theirs from
+// `defaults`. It's the defaults unless every member is right.
+fn parse_resolution(value: &Value, defaults: [u32; 2]) -> Result<[u32; 2], String> {
+    let Value::Object(members) = value else {
+        return Err(format!("must be an object with UResolution and VResolution, not {}", value.describe()));
+    };
+    let mut resolution = defaults;
+    for (member, value) in members {
+        let (index, range) = match member.as_str() {
+            "UResolution" => (0, 4..=512),
+            "VResolution" => (1, 2..=512),
+            _ => return Err(format!("has {member}, which isn't one of UResolution and VResolution")),
+        };
+        match value {
+            Value::Number(number) if number.fract() == 0.0 && range.contains(&(*number as i64)) => {
+                resolution[index] = *number as u32;
+            }
+            _ => {
+                return Err(format!(
+                    "{member} must be a whole number from {} to {}, not {}",
+                    range.start(),
+                    range.end(),
+                    value.describe()
+                ));
+            }
+        }
+    }
+    Ok(resolution)
 }
