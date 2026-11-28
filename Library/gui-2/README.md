@@ -566,16 +566,16 @@ and prints what's wrong.
 
 **Headless.** `Headless` runs a program's frames without a window or a GPU, with input that the test
 makes up, on a fixed clock, through the same interface as a real run, at 60 frames a second.
-`move_point`, `press_button`, `release_button`, `scroll_point`, `hold`, `release_key`, `send`,
-`set_gamepad` and `send_message` each run one frame with their input, so a test that asserts after
-one asserts on exactly what that input made, on its frame. `key` and `key_with` are gestures of two
-frames, the second with the releases. A test that asserts after a gesture sees its last frame, so it
-can't tell an effect of the press from one that came a frame late: a test of the law of the frame
-presses with `press_button` or `hold`, or queues the events with `queue` and runs them with `frame`,
-and asserts on that frame. `queue` only queues events, for `frame` to run, and `queue_move` the mice's
-motion to a place among them; `frame_input` runs a frame of a delta of the test's own, like at 100
-frames a second; and `send_message` and `queue_message` feed the program messages directly, for
-testing `update` on the real pipeline:
+`move_point`, `hold`, `release_key`, `send`, `set_gamepad` and `send_message` each run one frame
+with their input, so a test that asserts after one asserts on exactly what that input made, on its
+frame. The mouse's buttons and wheel are events, like `Event::ButtonPressed` and `Event::Wheel`,
+which `send` takes. `key` and `key_with` are gestures of two frames, the second with the releases.
+A test that asserts after a gesture sees its last frame, so it can't tell an effect of the press
+from one that came a frame late: a test of the law of the frame presses with `hold` or `send`, or
+queues the events with `queue` and runs them with `frame`, and asserts on that frame. `queue` only
+queues events, for `frame` to run, and `queue_move` the mice's motion to a place among them;
+`frame_input` runs a frame of a delta of the test's own, like at 100 frames a second; and
+`send_message` feeds the program a message directly, for testing `update` on the real pipeline:
 
 ```rust
 let mut app = Headless::new(Counter { count: 0 });
