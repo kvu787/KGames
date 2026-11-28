@@ -12,6 +12,8 @@ use crate::settings::SceneSettings;
 
 pub const NAME: &str = "Spinning Car Test 2";
 pub const DESCRIPTION: &str = "A car moving at 8 units and turning at 90 degrees per second";
+// Pixels between the card's lines.
+pub const CARD_LINE_SPACING: f32 = 2.0;
 
 // What a frame's input means: F2, S, and the frame's time, which places the
 // car. The tick comes after the toggles, so the frame that presses S places
@@ -89,6 +91,7 @@ impl Program for SpinningCar {
                     description: DESCRIPTION,
                     rows: &[("Car", car)],
                     keys: &[("S", "Stationary car")],
+                    line_spacing: CARD_LINE_SPACING,
                 },
             );
         }

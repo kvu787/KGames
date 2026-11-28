@@ -273,6 +273,7 @@ fn text_is_measured_in_the_pixel_font() {
 
 // The README's example program, which must keep working as it says.
 mod readme {
+    use gui_2::tokens::LINE_SPACING;
     use gui_2::{Context, Headless, InfoCard, Key, Program, Tree, Ui};
 
     #[derive(Clone)]
@@ -310,6 +311,7 @@ mod readme {
                 description: "Counts the presses of Space",
                 rows: &[("Presses", &count)],
                 keys: &[("Space", "Count")],
+                line_spacing: LINE_SPACING,
             };
             tree.info_card(ui, &card);
             tree

@@ -26,6 +26,9 @@ pub struct InfoCard<'a> {
     // The program's own keys, each with what it does, on a line under the
     // library's: F2's and F10's.
     pub keys: &'a [(&'a str, &'a str)],
+    // Pixels between the card's lines, a whole number: LINE_SPACING, unless
+    // the program wants its card's lines farther apart.
+    pub line_spacing: f32,
 }
 
 impl InfoCard<'_> {
@@ -71,9 +74,9 @@ impl Tree {
     pub fn info_card(&mut self, ui: &Ui, contents: &InfoCard) {
         let lines = contents.lines(ui);
         let fonts = ui.fonts();
-        let size = Card::size_around(fonts.measure_lines(lines.iter().map(|(_, line)| line.as_str())));
-        let line_height = fonts.line_height();
+        let size = Card::size_around(fonts.measure_lines_spaced(lines.iter().map(|(_, line)| line.as_str()), contents.line_spacing));
         let glyph_height = fonts.glyph_height();
+        let line_height = glyph_height + contents.line_spacing;
         let window = ui.size();
         let rect = Rect::new(CORNER_MARGIN, window.height - CORNER_MARGIN - size.height, size.width, size.height);
         let element = self.card(Some(InfoCard::NAME), rect, |tree, content| {
