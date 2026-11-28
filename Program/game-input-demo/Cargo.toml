@@ -19,8 +19,8 @@ test = false
 [dependencies]
 game-input = { path = "../../Library/game-input" }
 game-input-raw = { path = "../../Library/game-input-raw" }
-json = { path = "../../Library/json" }
 gui-1 = { path = "../../Library/gui-1" }
+json = { path = "../../Library/json" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]

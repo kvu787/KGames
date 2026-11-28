@@ -6,8 +6,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ui-showcase = { path = "../../Program/ui-showcase" }
 gui-1 = { path = "../../Library/gui-1" }
+ui-showcase = { path = "../../Program/ui-showcase" }
 
 [lints]
 workspace = true

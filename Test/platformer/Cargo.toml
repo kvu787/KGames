@@ -6,9 +6,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
+gui-1 = { path = "../../Library/gui-1" }
 json = { path = "../../Library/json" }
 platformer = { path = "../../Program/platformer" }
-gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

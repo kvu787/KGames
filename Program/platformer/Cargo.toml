@@ -16,8 +16,8 @@ name = "platformer"
 test = false
 
 [dependencies]
-json = { path = "../../Library/json" }
 gui-1 = { path = "../../Library/gui-1" }
+json = { path = "../../Library/json" }
 
 [lints]
 workspace = true

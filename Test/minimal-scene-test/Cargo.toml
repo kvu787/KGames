@@ -6,9 +6,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
+gui-1 = { path = "../../Library/gui-1" }
 minimal-scene-test = { path = "../../Program/minimal-scene-test" }
 simple-paint = { path = "../../Library/simple-paint" }
-gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

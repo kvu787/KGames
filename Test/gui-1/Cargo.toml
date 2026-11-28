@@ -6,8 +6,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
-present-timing = { path = "../../Library/present-timing" }
 gui-1 = { path = "../../Library/gui-1" }
+present-timing = { path = "../../Library/present-timing" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]

@@ -6,10 +6,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+gui-1 = { path = "../../Library/gui-1" }
 paint-settings = { path = "../../Library/paint-settings" }
 simple-paint = { path = "../../Library/simple-paint" }
 simple-paint-demo = { path = "../../Program/simple-paint-demo" }
-gui-1 = { path = "../../Library/gui-1" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [lints]

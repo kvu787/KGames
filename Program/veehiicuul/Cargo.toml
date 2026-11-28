@@ -18,12 +18,12 @@ test = false
 [dependencies]
 gltf = { path = "../../Library/gltf" }
 graphics = { path = "../../Library/graphics" }
+gui-1 = { path = "../../Library/gui-1" }
 json = { path = "../../Library/json" }
 math = { path = "../../Library/math" }
 meshes = { path = "../../Library/meshes" }
 paint-settings = { path = "../../Library/paint-settings" }
 simple-paint = { path = "../../Library/simple-paint" }
-gui-1 = { path = "../../Library/gui-1" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]
