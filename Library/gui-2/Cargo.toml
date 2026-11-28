@@ -19,8 +19,6 @@ json = { path = "../json" }
 present-timing = { path = "../present-timing" }
 windows-api-raw = { path = "../windows-api-raw" }
 
-# Without its proc macros: the one COM object written here, the text
-# renderer that collects DirectWrite's glyphs, is written by hand.
 [dependencies.windows-core]
 workspace = true
 
