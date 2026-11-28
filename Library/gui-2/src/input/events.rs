@@ -30,7 +30,7 @@ use crate::drawing::geometry::{Point, Size};
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
 
 // How far the pointer moves for each count of the mice's motion, in pixels.
-pub const MOUSE_SENSITIVITY: f64 = 0.8;
+pub const MOUSE_SENSITIVITY: f64 = 0.7777777;
 
 // A frame's input.
 #[derive(Clone, Debug, Default, PartialEq)]
