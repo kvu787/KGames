@@ -7,7 +7,7 @@
 // Its sections go one after another from its left, a `|` between each two,
 // each a label, ` = ` and its value:
 //
-//     FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 | Mode = ...
+//     FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = ...
 //
 // Every value is padded on its left to the width of its longest, so that
 // every label and value stays in the same columns whatever the stats are: a
@@ -100,7 +100,7 @@ pub fn text(summary: &Summary, vertical_sync: bool) -> String {
     let mut text = [
         format!("FPS = {fps}"),
         format!("Input latency = {latency} ms"),
-        format!("Lookback = {lookback}"),
+        format!("Lookback = {lookback} s"),
         format!("Mode = {mode}"),
         format!("Flip = {flip}"),
         format!("VSync = {vsync}"),

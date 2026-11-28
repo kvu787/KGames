@@ -45,7 +45,7 @@ fn it_says_each_stat_as_a_label_and_its_padded_value() {
     assert_eq!(
         text,
         format!(
-            "FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off",
+            "FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off",
             "Independent flip", "immediate"
         )
     );
@@ -56,7 +56,7 @@ fn it_says_each_stat_as_a_label_and_its_padded_value() {
 #[test]
 fn the_fields_are_as_wide_as_gui_aseprite_draws_them() {
     let text = perf_bar::text(&measuring(9999.99, 9999.999, PresentMode::ComposedGpuCopy, false), true);
-    assert!(text.starts_with("FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 | "), "{text}");
+    assert!(text.starts_with("FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 s | "), "{text}");
     assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh | VSync =  on"), "{text}");
 }
 
@@ -66,7 +66,7 @@ fn numbers_that_aren_t_known_are_dashes_and_why_comes_last() {
     assert_eq!(
         text,
         format!(
-            "FPS =       - | Input latency =        - ms | Lookback =  1.0 | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Input latency = starting",
+            "FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Input latency = starting",
             "-", "-"
         )
     );

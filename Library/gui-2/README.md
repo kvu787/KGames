@@ -89,14 +89,14 @@ one after another from its left, a `|` between each two, each `<label> = <value>
 padded on its left to the width of its longest:
 
 ```text
-FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 | Mode = Composed GPU copy | Flip = at refresh | VSync = off
+FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
 ```
 
 | Stat            | Its widest value    | What it is                                                         |
 | --------------- | ------------------- | ------------------------------------------------------------------ |
 | `FPS`           | `9999.99`           | Frames a second that the main loop draws                           |
 | `Input latency` | `9999.999`, then ms | The input latency's mean, from GameInput's readings to the screen  |
-| `Lookback`      | `99.9`              | How many seconds back the stats look, 1                            |
+| `Lookback`      | `99.9`, then s      | How many seconds back the stats look, 1                            |
 | `Mode`          | `Composed GPU copy` | How frames reach the screen, one of PresentTiming's present modes  |
 | `Flip`          | `at refresh`        | `immediate` if the display took the newest frame at once, or       |
 |                 |                     | `at refresh` at its next refresh                                   |
