@@ -1,6 +1,6 @@
 // .aseprite files that the tests write, a chunk at a time, read into the
 // canvas that Aseprite shows, or a layer of them on its own, and
-// PixelFontTester's Glyphs.aseprite.
+// the pixel font's Glyphs.aseprite, in Library/gui-2.
 
 use std::path::Path;
 
@@ -269,8 +269,8 @@ fn a_layer_that_isn_t_one_layer_of_pixels_fails_and_says_why() {
 }
 
 #[test]
-fn pixel_font_tester_s_glyphs_read() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Program/pixel-font-tester/Glyphs.aseprite");
+fn the_pixel_font_s_glyphs_read() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Library/gui-2/Font/Glyphs.aseprite");
     let canvas = load(&path).unwrap();
     assert!(canvas.width > 0 && canvas.height > 0);
     assert!(canvas.pixels.iter().any(|pixel| pixel[3] == 255), "nothing is drawn");

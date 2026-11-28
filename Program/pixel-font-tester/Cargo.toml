@@ -19,6 +19,7 @@ test = false
 aseprite = { path = "../../Library/aseprite" }
 displays = { path = "../../Library/displays" }
 graphics = { path = "../../Library/graphics" }
+gui-2 = { path = "../../Library/gui-2" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]

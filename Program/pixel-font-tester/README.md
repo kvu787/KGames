@@ -1,13 +1,14 @@
 # PixelFontTester
 
-A box to type ASCII into, which shows it in the pixel font that [Glyphs.aseprite](Glyphs.aseprite)
-draws and [Glyphs.txt](Glyphs.txt) maps, at 1 to 10 times its size. Its whole GUI is pixel perfect,
-like Aseprite's, as a starting point for a GUI that's only that.
+A box to type ASCII into, which shows it in [Library/gui-2](../../Library/gui-2/README.md)'s
+[pixel font](../../Library/gui-2/README.md#the-pixel-font), at 1 to 10 times its size. Its whole GUI
+is pixel perfect, like Aseprite's, as a starting point for a GUI that's only that, which gui-2 now
+is. [gui.aseprite](gui.aseprite) is that GUI's design, which gui-2 follows.
 
 It's built on Win32 and Direct3D 12 directly, with [Library/graphics](../../Library/graphics/README.md),
-not on [Library/gui-1](../../Library/gui-1/README.md), and draws its text with
-the font alone, without DirectWrite. So it has none of that library's widgets, PerfBar, GameInput
-or scripts. Its window does what that library's does for every program, as far as the tester needs
+not on [Library/gui-1](../../Library/gui-1/README.md) or gui-2's main loop, and draws its text with
+the font alone, without DirectWrite. So it has none of those libraries' widgets, PerfBar, GameInput
+or scripts. Its window does what theirs do for every program, as far as the tester needs
 it: borderless fullscreen on its display, the error instead of the box in an unsupported setup,
 no focus taken with `--no-activate`, and `F9`, `F10` and `Ctrl + Shift + Alt + F12`.
 
@@ -26,7 +27,7 @@ no focus taken with `--no-activate`, and `F9`, `F10` and `Ctrl + Shift + Alt + F
 |                             | the numpad. `Ctrl + 1` is the font's own size                      |
 | `Ctrl + 0`                  | Shows the text at 10 times the font's size                         |
 | `Ctrl + Shift + 0` to `9`   | Puts 0 to 9 of the font's pixels between characters. The sheet's   |
-|                             | spacing, 2 now, is where it starts                                 |
+|                             | spacing, 1 now, is where it starts                                 |
 | `F9`                        | Switches between the light and the dark theme                      |
 | `F10`                       | Switches vertical sync on and off                                  |
 | `Ctrl + Shift + Alt + F12`  | Quits at once                                                      |
@@ -42,44 +43,10 @@ left.
 
 ## The font
 
-The tester reads `Glyphs.aseprite` and `Glyphs.txt` as it starts, `Glyphs.aseprite` with
-[Library/aseprite](../../Library/aseprite/README.md), so start it again after saving either. It reads
-two of `Glyphs.aseprite`'s layers, in its first frame, whether they're visible or not, and leaves
-out the rest, like its background:
-
-| Layer    | What it has                                                                   |
-| -------- | ----------------------------------------------------------------------------- |
-| `grid`   | A cell for each glyph, which its outline marks, over the glyph's outer pixels |
-| `glyphs` | The glyphs, each in its cell                                                  |
-
-`Glyphs.txt`'s lines are the grid's rows of cells, top to bottom, and each line's characters are
-its row's cells, left to right:
-
-| Row | Glyphs                                                   |
-| --- | -------------------------------------------------------- |
-| 1   | `0` to `9`                                               |
-| 2   | `A` to `Z`                                               |
-| 3   | `a` to `z`                                               |
-| 4   | Space, which is blank, then the symbols, from `'` to `_` |
-
-So every one of ASCII's printable characters has a glyph. Every other character, like tab, shows
-the box: the outline of a glyph's whole cell. `src/font.rs` finds the cells in the grid, rather than
-at fixed places, so rows and cells can be added:
-
-- A row of cells is a run of the grid's rows of pixels with ink, and a cell is a run of columns of
-  pixels with ink, in its row, from the first to the last of its rows with ink in them. So a cell's
-  outline and the lines across it, like its baseline, are all one cell. A pixel has ink if it isn't
-  wholly transparent.
-- The cells are all the same size, which is a glyph's, so the font is monospaced. A glyph is every
-  pixel of the `glyphs` layer in its cell, with its alpha as its coverage. The `glyphs` layer
-  draws nothing outside the cells.
-- A character advances by a glyph's width and the narrowest gap between two cells side by side,
-  and a line by a glyph's height and the narrowest gap between two rows of cells.
-- `Glyphs.txt` has as many lines as the grid has rows, each with as many characters as its row has
-  cells, and each character once, of ASCII's printable characters and tab.
-
-If any of that doesn't hold, the tester doesn't open, and prints what's wrong. With the cells as
-they are, a glyph is 6 × 13 pixels, characters are 8 apart, and lines 15.
+The tester reads gui-2's `Font/Glyphs.aseprite` and `Font/Glyphs.txt` as it starts, so start it
+again after saving either. [Library/gui-2's README](../../Library/gui-2/README.md#the-pixel-font)
+says how they make the font. If they don't, the tester doesn't open, and prints what's wrong. With
+the cells as they are, a glyph is 6 × 13 pixels, characters are 7 apart, and lines 14.
 
 ## Pixel perfect
 

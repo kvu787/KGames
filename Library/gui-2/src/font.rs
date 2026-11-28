@@ -1,6 +1,7 @@
-// The pixel font: its glyphs, as Glyphs.aseprite, next to this crate's
-// Cargo.toml, draws them, and Glyphs.txt, next to it, maps them to
-// characters.
+// The pixel font: its glyphs, as Font/Glyphs.aseprite, in this crate's
+// folder, draws them, and Font/Glyphs.txt, next to it, maps them to
+// characters. Every program on the library draws its text in it, and so does
+// PixelFontTester, which shows it at any size.
 //
 // Glyphs.aseprite's grid layer marks a cell for each glyph, and its glyphs
 // layer draws them, each in its cell; its other layers, like the background,
@@ -29,8 +30,6 @@ use std::path::{Path, PathBuf};
 
 use aseprite::Canvas;
 
-use crate::text::is_text;
-
 // The layers of Glyphs.aseprite that the font reads.
 pub const GRID_LAYER: &str = "grid";
 pub const GLYPHS_LAYER: &str = "glyphs";
@@ -40,12 +39,19 @@ pub const CHARACTERS: usize = 128;
 
 // Glyphs.aseprite, which draws the font.
 pub fn glyphs_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("Glyphs.aseprite")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("Glyphs.aseprite")
 }
 
 // Glyphs.txt, which maps its cells to characters.
 pub fn mapping_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("Glyphs.txt")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("Glyphs.txt")
+}
+
+// Whether a character can be mapped to a cell, or be in text that the font
+// draws: ASCII's printable characters, from space to tilde, and tab, which
+// has the box.
+pub fn is_text(character: char) -> bool {
+    character == '\t' || (' '..='~').contains(&character)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

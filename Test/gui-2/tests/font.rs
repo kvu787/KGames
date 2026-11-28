@@ -1,12 +1,12 @@
-// How the font finds its glyphs in the grid's cells, which characters the
-// mapping gives which, and the font that Glyphs.aseprite draws and Glyphs.txt
-// maps.
+// How the pixel font finds its glyphs in the grid's cells, which characters
+// the mapping gives which, and the font that Font/Glyphs.aseprite draws and
+// Font/Glyphs.txt maps.
 
 mod common;
 
 use aseprite::Canvas;
 use common::{CELL_HEIGHT, CELL_WIDTH, MAPPING, ROW_TOPS, alpha, cell_left, glyphs, grid, mapped, real_font, sheet_font, the_box};
-use pixel_font_tester::font::{CHARACTERS, Font};
+use gui_2::font::{CHARACTERS, Font};
 
 fn clear(canvas: &mut Canvas, x: u32, y: u32) {
     let index = (y * canvas.width + x) as usize;
@@ -56,7 +56,7 @@ fn every_character_without_a_cell_has_the_box() {
         assert_eq!(font.glyph(character), the_box, "{character}");
         assert!(!font.has_own_glyph(character), "{character}");
     }
-    // Bytes past ASCII, which the tester never has, get it too.
+    // Bytes past ASCII get it too.
     assert_eq!(font.glyph(200), the_box);
     assert!(!font.has_own_glyph(200));
 }

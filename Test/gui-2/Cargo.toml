@@ -1,0 +1,13 @@
+[package]
+name = "gui-2-tests"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+aseprite = { path = "../../Library/aseprite" }
+gui-2 = { path = "../../Library/gui-2" }
+
+[lints]
+workspace = true

@@ -192,6 +192,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "gui-2"
+version = "0.1.0"
+dependencies = [
+ "aseprite",
+]
+
+[[package]]
+name = "gui-2-tests"
+version = "0.1.0"
+dependencies = [
+ "aseprite",
+ "gui-2",
+]
+
+[[package]]
 name = "identify-displays"
 version = "0.1.0"
 dependencies = [
@@ -321,6 +336,7 @@ dependencies = [
  "aseprite",
  "displays",
  "graphics",
+ "gui-2",
  "shader-compiler",
  "windows-api-raw",
  "windows-core",
