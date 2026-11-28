@@ -1,5 +1,5 @@
 // PixelFontTester: a box to type ASCII into, which shows it in Library/gui-2's
-// pixel font, that its Font/glyphs.aseprite draws and Font/Glyphs.txt maps,
+// pixel font, that its Font/glyphs.aseprite draws and Font/glyphs.txt maps,
 // on the display's pixel grid, at 1 to 10 times its size. See README.md.
 //
 // It's built on Win32 and Direct3D 12 directly, with Library/graphics, not on

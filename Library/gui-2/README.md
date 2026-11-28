@@ -130,7 +130,7 @@ and widgets' memory between frames.
 ## The pixel font
 
 The font is what [Font/glyphs.aseprite](Font/glyphs.aseprite) draws and
-[Font/Glyphs.txt](Font/Glyphs.txt) maps, which programs read as they start, with
+[Font/glyphs.txt](Font/glyphs.txt) maps, which programs read as they start, with
 [Library/aseprite](../aseprite/README.md) (`src/font.rs`), and
 [PixelFontTester](../../Program/pixel-font-tester/README.md) shows at any size. It reads two of
 `glyphs.aseprite`'s layers, in its first frame, whether they're visible or not, and leaves out the
@@ -141,7 +141,7 @@ rest, like its background:
 | `grid`   | A cell for each glyph, which its outline marks, over the glyph's outer pixels |
 | `glyphs` | The glyphs, each in its cell                                                  |
 
-`Glyphs.txt`'s lines are the grid's rows of cells, top to bottom, and each line's characters are
+`glyphs.txt`'s lines are the grid's rows of cells, top to bottom, and each line's characters are
 its row's cells, left to right:
 
 | Row | Glyphs                                                   |
@@ -162,7 +162,7 @@ finds the cells in the grid, rather than at fixed places, so rows and cells can 
 - The cells are all the same size, which is a glyph's, so the font is monospaced. A glyph is every
   pixel of the `glyphs` layer in its cell, with its alpha as its coverage. The `glyphs` layer
   draws nothing outside the cells.
-- `Glyphs.txt` has as many lines as the grid has rows, each with as many characters as its row has
+- `glyphs.txt` has as many lines as the grid has rows, each with as many characters as its row has
   cells, and each character once, of ASCII's printable characters and tab.
 
 If any of that doesn't hold, a program doesn't open, and prints what's wrong. The gaps between the
@@ -641,7 +641,7 @@ gui-2 has none.
 | `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
 | `src/design/theme.rs`            | The light and dark themes, black and white                                 |
 | `src/design/tokens.rs`           | The spacing that every size comes from                                     |
-| `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/Glyphs.txt`          |
+| `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
 | `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
 | `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
 | `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |

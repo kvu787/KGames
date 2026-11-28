@@ -1,5 +1,5 @@
 // The pixel font: its glyphs, as Font/glyphs.aseprite, in this crate's
-// folder, draws them, and Font/Glyphs.txt, next to it, maps them to
+// folder, draws them, and Font/glyphs.txt, next to it, maps them to
 // characters. Every program on the library draws its text in it, and so does
 // PixelFontTester, which shows it at any size.
 //
@@ -21,7 +21,7 @@
 //   cells side by side, and a line by a glyph's height and the narrowest gap
 //   between two rows of cells.
 //
-// Glyphs.txt's lines are the grid's rows of cells, top to bottom, and each
+// glyphs.txt's lines are the grid's rows of cells, top to bottom, and each
 // line's characters are its row's cells, left to right. Space has a cell,
 // which is blank. Every character without one, like tab, has the box: the
 // outline of a glyph's whole cell.
@@ -42,9 +42,9 @@ pub fn glyphs_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("glyphs.aseprite")
 }
 
-// Glyphs.txt, which maps its cells to characters.
+// glyphs.txt, which maps its cells to characters.
 pub fn mapping_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("Glyphs.txt")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("glyphs.txt")
 }
 
 // Whether a character can be mapped to a cell, or be in text that the font

@@ -43,7 +43,7 @@ left.
 
 ## The font
 
-The tester reads gui-2's `Font/glyphs.aseprite` and `Font/Glyphs.txt` as it starts, so start it
+The tester reads gui-2's `Font/glyphs.aseprite` and `Font/glyphs.txt` as it starts, so start it
 again after saving either. [Library/gui-2's README](../../Library/gui-2/README.md#the-pixel-font)
 says how they make the font. If they don't, the tester doesn't open, and prints what's wrong. With
 the cells as they are, a glyph is 6 × 13 pixels, characters are 7 apart, and lines 14.

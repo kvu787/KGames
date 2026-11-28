@@ -1,6 +1,6 @@
 // What the tests share: a sheet of glyphs made up to test how the font finds
 // them, the font that Library/gui-2's Font/glyphs.aseprite draws and
-// Font/Glyphs.txt maps, and a button, which gui-2 doesn't have yet, for the
+// Font/glyphs.txt maps, and a button, which gui-2 doesn't have yet, for the
 // tests of what presses do.
 
 #![allow(dead_code)]
@@ -62,7 +62,7 @@ impl<M: Clone + 'static> Widget<M> for Button<M> {
 }
 
 // The made-up sheet's mapping: rows of cells of different lengths, like
-// Glyphs.txt's, with space's blank cell in the last.
+// glyphs.txt's, with space's blank cell in the last.
 pub const MAPPING: &str = "0123\nABCDEFGH\n i.!\n";
 
 // Its cells: 3 × 5 pixels, 2 apart, from x = 1, but those from the

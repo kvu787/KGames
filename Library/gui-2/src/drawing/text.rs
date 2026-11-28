@@ -12,7 +12,7 @@ pub struct Fonts {
 }
 
 impl Fonts {
-    // The pixel font, from Font/glyphs.aseprite and Font/Glyphs.txt.
+    // The pixel font, from Font/glyphs.aseprite and Font/glyphs.txt.
     pub fn new() -> Result<Fonts, String> {
         Ok(Fonts::with(Font::load(&glyphs_path(), &mapping_path())?))
     }

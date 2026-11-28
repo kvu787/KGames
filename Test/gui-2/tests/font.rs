@@ -1,6 +1,6 @@
 // How the pixel font finds its glyphs in the grid's cells, which characters
 // the mapping gives which, and the font that Font/glyphs.aseprite draws and
-// Font/Glyphs.txt maps.
+// Font/glyphs.txt maps.
 
 mod common;
 
@@ -115,7 +115,7 @@ fn a_sheet_it_can_t_read_says_why() {
 }
 
 // What these check holds however the glyphs in glyphs.aseprite are drawn,
-// as long as Glyphs.txt maps every one of ASCII's printable characters.
+// as long as glyphs.txt maps every one of ASCII's printable characters.
 #[test]
 fn glyphs_aseprite_has_a_glyph_for_every_printable_character() {
     let font = real_font();
