@@ -2,37 +2,36 @@
 // keeps Windows' cursor, hidden (see platform/cursor.rs), where the mice's
 // motion moved it (see input/events.rs): what cursor.aseprite, in this
 // crate's folder, draws, which every program reads as it starts. It's pixel
-// art, on the screen's pixel grid like everything else, each of the sprite's
-// pixels a pixel of the screen, in its own color in either theme, with the
-// canvas's top left pixel, its hot spot, at the pointer's pixel. Each pixel
-// is opaque or transparent, as nothing that the interface draws is blended.
-// gui-2's widgets ask for no other cursor yet, so every cursor's pointer is
-// that one.
+// art, each of the sprite's pixels as big as one of the screen's, in its own
+// color in either theme, with the canvas's top left corner, its hot spot, at
+// the pointer, wherever between the screen's pixels that is: nothing snaps it
+// to them. So it's antialiased: each pixel of the screen shows the sprite's
+// pixels that lie on it, each by how much of it they cover, over what's there,
+// all of it in linear light, so that the pointer is as bright wherever it is.
+// On a whole pixel, those are the sprite's own pixels. Each of the sprite's
+// pixels is opaque or transparent, so the only blending is from where the
+// pointer is. gui-2's widgets ask for no other cursor yet, so every cursor's
+// pointer is that one.
 
 use std::path::{Path, PathBuf};
 
 use aseprite::Canvas;
 
 use crate::drawing::geometry::{Color, Point};
-use crate::drawing::painter::Painter;
+use crate::drawing::painter::{DrawList, PixelRect};
 
 // cursor.aseprite, which draws the pointer.
 pub fn cursor_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("cursor.aseprite")
 }
 
-// Pixels of one color side by side in a row of the sprite, from its hot spot.
-#[derive(Clone, Copy, Debug)]
-struct Run {
-    x: i32,
-    y: i32,
-    width: i32,
-    color: Color,
-}
-
 #[derive(Clone, Debug)]
 pub struct PointerSprite {
-    runs: Vec<Run>,
+    width: i32,
+    height: i32,
+    // Each pixel's color in linear light, a row at a time from the top, or
+    // none where it's transparent.
+    pixels: Vec<Option<[f32; 3]>>,
 }
 
 impl PointerSprite {
@@ -46,34 +45,78 @@ impl PointerSprite {
     // The pointer that the canvas draws, which has to draw something, with
     // every pixel opaque or transparent.
     pub fn from_canvas(canvas: &Canvas) -> Result<PointerSprite, String> {
-        let mut runs: Vec<Run> = Vec::new();
+        let mut pixels = Vec::new();
         for y in 0..canvas.height {
             for x in 0..canvas.width {
                 let [red, green, blue, alpha] = canvas.pixel(x, y);
-                match alpha {
-                    0 => continue,
-                    255 => {}
+                pixels.push(match alpha {
+                    0 => None,
+                    255 => Some(Color::from_bytes([red, green, blue, alpha]).to_linear()),
                     _ => return Err(format!("The pixel at x = {x}, y = {y} is neither opaque nor transparent: its alpha is {alpha}.")),
-                }
-                let color = Color::from_bytes([red, green, blue, alpha]);
-                let (x, y) = (x as i32, y as i32);
-                match runs.last_mut() {
-                    Some(run) if run.y == y && run.x + run.width == x && run.color == color => run.width += 1,
-                    _ => runs.push(Run { x, y, width: 1, color }),
+                });
+            }
+        }
+        if pixels.iter().all(Option::is_none) {
+            return Err("Every pixel is transparent.".to_string());
+        }
+        Ok(PointerSprite {
+            width: canvas.width as i32,
+            height: canvas.height as i32,
+            pixels,
+        })
+    }
+
+    // The sprite's pixel there, in linear light, if it has an opaque one.
+    fn pixel(&self, x: i32, y: i32) -> Option<[f32; 3]> {
+        let inside = (0..self.width).contains(&x) && (0..self.height).contains(&y);
+        inside.then(|| self.pixels[(y * self.width + x) as usize]).flatten()
+    }
+
+    // What the screen's pixel `column` to the right of and `row` below the one
+    // that the pointer is in shows of the sprite, with the pointer `x` and `y`
+    // of a pixel inside that one: the color and alpha of a quad that blends in
+    // linear light. The sprite's pixels lie across the screen's, so up to four
+    // of them cover a part of it each.
+    fn shown(&self, column: i32, row: i32, x: f32, y: f32) -> [u8; 4] {
+        let mut sum = [0.0; 3];
+        let mut alpha = 0.0;
+        for (left, across) in [(column - 1, x), (column, 1.0 - x)] {
+            for (top, down) in [(row - 1, y), (row, 1.0 - y)] {
+                if let Some(color) = self.pixel(left, top) {
+                    let area = across * down;
+                    for (sum, channel) in sum.iter_mut().zip(color) {
+                        *sum += channel * area;
+                    }
+                    alpha += area;
                 }
             }
         }
-        if runs.is_empty() {
-            return Err("Every pixel is transparent.".to_string());
+        if alpha <= 0.0 {
+            return [0; 4];
         }
-        Ok(PointerSprite { runs })
+        let [red, green, blue] = sum.map(|sum| sum / alpha);
+        Color::from_linear(red, green, blue).with_alpha(alpha).to_bytes()
     }
 
-    // Draws the pointer with its hot spot at the pixel that the point is in.
-    pub(crate) fn draw(&self, painter: &mut Painter, at: Point) {
-        let (x, y) = (at.x.floor() as i32, at.y.floor() as i32);
-        for run in &self.runs {
-            painter.run(x + run.x, y + run.y, run.width, run.color);
+    // Draws the pointer with its top left corner, its hot spot, at the point.
+    pub(crate) fn draw(&self, list: &mut DrawList, at: Point) {
+        let (left, top) = (at.x.floor(), at.y.floor());
+        let (x, y) = (at.x - left, at.y - top);
+        let (left, top) = (left as i32, top as i32);
+        // A row and a column more than the sprite has, as it lies across the
+        // screen's pixels.
+        for row in 0..=self.height {
+            // Pixels side by side that show the same are one quad, which ends
+            // at the first that shows something else, like the one past them
+            // all, which shows nothing.
+            let (mut start, mut color) = (0, [0; 4]);
+            for column in 0..=self.width + 1 {
+                let next = self.shown(column, row, x, y);
+                if next != color {
+                    list.pointer_fill(PixelRect::new(left + start, top + row, left + column, top + row + 1), color);
+                    (start, color) = (column, next);
+                }
+            }
         }
     }
 }

@@ -230,8 +230,8 @@ fn cursor_aseprite_draws_a_pointer() {
     PointerSprite::load(&cursor_path()).unwrap();
 }
 
-// A sprite has to draw something, and nothing that the interface draws is
-// blended, so each of its pixels has to be opaque or transparent.
+// A sprite has to draw something, and it's pixel art, so each of its pixels
+// has to be opaque or transparent.
 #[test]
 fn a_sprite_that_can_t_be_the_pointer_says_why() {
     let mut canvas = Canvas::new(3, 2);

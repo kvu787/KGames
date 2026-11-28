@@ -25,9 +25,10 @@ KGames' second user interface library, for Win32 and Direct3D 12:
 [Library/gui-1](../gui-1/README.md)'s machinery, with far fewer widgets, in the exact pixel style
 that [gui.aseprite](gui.aseprite) draws. Everything is whole pixels
 of the screen, in one pixel font, pure black and white, with nothing antialiased, filtered or
-blended across pixels' edges. Like gui-1, it owns the window, reads the input, runs the main loop,
-draws the widgets on the GPU, and runs scripts and headless tests. Its widgets so far are the
-[PerfBar](#perfbar), cards of text, and a test program's card, which
+blended across pixels' edges, but for [the pointer](#the-pointers-sprite), which is anywhere between
+them. Like gui-1, it owns the window, reads the input, runs the main loop, draws the widgets on the
+GPU, and runs scripts and headless tests. Its widgets so far are the [PerfBar](#perfbar), cards of
+text, and a test program's card, which
 [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows.
 
 A program is its state, what each frame's input means to it, and a description of its interface
@@ -197,13 +198,18 @@ either theme and over a 3D view. Programs read it as they start, with
 [Library/aseprite](../aseprite/README.md) (`src/widgets/pointer.rs`): its first frame, with its
 visible layers flattened, whatever its size.
 
-- Each of its pixels is a pixel of the screen, in its own color in both themes.
-- Its hot spot, the pixel that clicks, is the canvas's top left pixel.
-- Each pixel is opaque or transparent, as nothing that the interface draws is blended, and at least
-  one is opaque.
+- Each of its pixels is as big as a pixel of the screen, in its own color in both themes.
+- Its hot spot, the point that clicks, is the canvas's top left corner.
+- Each pixel is opaque or transparent, as it's pixel art, and at least one is opaque.
 
 If the file can't be read, or any of that doesn't hold, a program doesn't open, and prints what's
 wrong.
+
+The canvas's top left corner is drawn at the pointer's position, which is anywhere between pixels:
+nothing snaps it to them. So the pointer is antialiased. Each pixel of the screen shows the sprite's
+pixels that lie on it, each by how much of it they cover, over what's there, all of it added up in
+linear light, so that the pointer is as bright wherever it is. On a whole pixel, those are the
+sprite's own pixels, and between pixels, its edges are spread over two.
 
 ## Drawing
 
@@ -211,12 +217,15 @@ What the interface draws is quads (`drawing/painter.rs`): rectangles of whole pi
 with a color, or with a glyph whose pixels are each a pixel of the screen. A widget draws with a
 `Painter`, in the window's pixels: `fill` and `outline` round a rectangle's edges to whole pixels,
 `text` starts at a whole pixel, and everything is cut to the clip that it's drawn in as its quads
-are made. The quads are in layers, as gui-1's shapes are: the page, dialogs, popups, and the
-pointer's over everything. The renderer (`drawing/renderer.rs`, `Shaders/Pixels.hlsl`) draws a
-frame's quads, every layer's in order, in one instanced draw call, over what the program drew, and
-its pixel shader finds the glyph's pixel under each of the screen's with integer math, from an atlas
-of the glyphs that goes to the GPU once. `DrawList::draw_on_cpu` draws the same quads on the CPU,
-which the tests check the GPU's frames against, pixel for pixel.
+are made. The quads are in layers, as gui-1's shapes are: the page, dialogs, popups and tooltips.
+Over all of them are the pointer's quads, which alone have an alpha: `widgets/pointer.rs` works out
+what each of the screen's pixels shows of [the pointer](#the-pointers-sprite). The renderer
+(`drawing/renderer.rs`, `Shaders/Pixels.hlsl`) draws a frame's quads, every layer's in order, in one
+instanced draw call, over what the program drew, and its pixel shader finds the glyph's pixel under
+each of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. A
+second draw call draws the pointer's, through the frame's sRGB view, which blends them in linear
+light. `DrawList::draw_on_cpu` draws the same quads on the CPU, which the tests check the GPU's
+frames against: pixel for pixel, but under the pointer to within a step of each channel.
 
 ## Input
 
@@ -270,9 +279,9 @@ before, but reports gamepads' whole state, their held buttons too.
   the foreground window, Windows' cursor is hidden over it and kept inside its client area, as far
   as it's on the screens, so that no click goes to a window beside it, and the interface draws the
   pointer over everything, in exactly the frames in which Windows' cursor is hidden. It's the pixel
-  art that [cursor.aseprite](#the-pointers-sprite) draws, with its top left pixel at the pixel that
-  the pointer is in, whatever `Widget::cursor` asks for, as gui-2's widgets ask for no other cursor
-  yet. A click on the window that gives it focus
+  art that [cursor.aseprite](#the-pointers-sprite) draws, antialiased, with its top left corner
+  where the pointer is, parts of a pixel and all, whatever `Widget::cursor` asks for, as gui-2's
+  widgets ask for no other cursor yet. A click on the window that gives it focus
   keeps the cursor as its button goes down, which Windows says with `WM_MOUSEACTIVATE`. A click
   that was going on elsewhere as the window got focus, like a drag in another program, or onto the
   window's taskbar button, which brings it to the front, puts that off until it's let go of, so
@@ -457,8 +466,8 @@ build the frame's interface, draw it and present it, so a frame's input is as fr
 The swap chain has a frame latency waitable object and a maximum frame latency of 1, and draws on
 the GPU that the window's monitor is an output of. The whole interface is one draw call of
 instanced quads of whole pixels, from an atlas of the pixel font's glyphs that goes to the GPU once,
-and text is laid out by counting its characters. Minimizing the window stops the loop
-drawing.
+and a second for the pointer, whose antialiasing is worked out on the CPU from its few pixels. Text
+is laid out by counting its characters. Minimizing the window stops the loop drawing.
 
 Programs start with vertical sync on or off as `VerticalSync` says, unless `--vsync` or
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
@@ -682,7 +691,8 @@ gui-2 has none.
 | `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
 | `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
 |                                  | with                                                                       |
-| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call                     |
+| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer in |
+|                                  | a second                                                                   |
 | `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
 | `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
 | `src/widgets/card.rs`            | Cards                                                                      |

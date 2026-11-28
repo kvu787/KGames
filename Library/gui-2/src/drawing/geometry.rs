@@ -398,7 +398,8 @@ impl Rect {
 }
 
 // A color in sRGB, from 0 to 1, with straight alpha. The theme's colors and
-// every control's are sRGB, and the interface blends in sRGB, as Windows does.
+// every control's are sRGB, and the interface blends in sRGB, as Windows does,
+// but for the pointer's edges, which blend in linear light.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Color {
     pub r: f32,

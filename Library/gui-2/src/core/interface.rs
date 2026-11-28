@@ -764,14 +764,8 @@ impl Interface {
         if self.draws_pointer
             && let Some(at) = self.input.pointer
         {
-            self.draw.set_layer(Layer::Tooltip);
             self.draw.push_clip(Rect::new(0.0, 0.0, self.size.width, self.size.height), true);
-            let mut painter = Painter {
-                list: &mut self.draw,
-                fonts: &self.fonts,
-                theme: &self.theme,
-            };
-            self.pointer_sprite.draw(&mut painter, at);
+            self.pointer_sprite.draw(&mut self.draw, at);
             self.draw.pop_clip();
         }
     }
@@ -1050,7 +1044,8 @@ impl Interface {
     }
 
     // How many quads the frame drew: each rectangle and glyph is one, which
-    // the renderer draws in one call. For benchmarks.
+    // the renderer draws in one call, and the pointer's in a second. For
+    // benchmarks.
     pub fn instance_count(&self) -> usize {
         self.draw.instance_count()
     }

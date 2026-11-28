@@ -1,18 +1,22 @@
 // What a frame draws: rectangles of whole pixels, each filled with a color,
 // or with a glyph of the pixel font, whose own pixels are each `scale` ×
-// `scale` of the screen's, on the screen's pixel grid. Nothing is
-// antialiased, filtered or blended across pixels' edges, so everything is
+// `scale` of the screen's, on the screen's pixel grid. Nothing in their layers
+// is antialiased, filtered or blended across pixels' edges, so everything is
 // exactly where its pixels say, like Aseprite's GUI, which the library's
 // gui.aseprite draws the interface in.
+//
+// Over every layer are the pointer's quads, which alone are antialiased, as
+// the pointer is anywhere between pixels (see widgets/pointer.rs): each is as
+// transparent as its alpha says, and blends in linear light.
 //
 // Widgets draw with a Painter, in the theme's colors. What they draw is in
 // the window's pixels: a rectangle's edges are rounded to whole pixels, and
 // so is where text starts, and everything is cut to the clip that it's
 // drawn in, as its quads are made, so that the renderer draws each quad as
-// it is, in one draw call.
+// it is.
 
 use crate::design::theme::Theme;
-use crate::drawing::geometry::{Color, Point, Rect, Size};
+use crate::drawing::geometry::{Color, Point, Rect, Size, decode_srgb, encode_srgb};
 use crate::drawing::text::Fonts;
 use crate::font::Font;
 
@@ -89,14 +93,14 @@ impl Quad {
     }
 }
 
-// A color as a quad has it, opaque: everything the interface draws is.
+// A color as a layer's quad has it, opaque, as everything in the layers is.
 pub fn pack(color: Color) -> u32 {
     let [r, g, b, _] = color.to_bytes();
     u32::from(r) | u32::from(g) << 8 | u32::from(b) << 16 | 0xFF << 24
 }
 
 // Layers draw in order: a dialog covers the page, a popup covers both, and
-// the tooltip's layer, which the pointer draws on, covers everything.
+// the tooltip's layer covers them all. Only the pointer draws over it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub enum Layer {
     #[default]
@@ -114,6 +118,8 @@ impl Layer {
 #[derive(Default)]
 pub struct DrawList {
     layers: [Vec<Quad>; 4],
+    // The pointer's quads, which draw over every layer.
+    pointer: Vec<Quad>,
     // The clips that are pushed, innermost last, under the frame's bounds.
     clips: Vec<PixelRect>,
     bounds: PixelRect,
@@ -126,6 +132,7 @@ impl DrawList {
         for layer in &mut self.layers {
             layer.clear();
         }
+        self.pointer.clear();
         self.clips.clear();
         self.bounds = PixelRect::new(0, 0, size.width.round() as i32, size.height.round() as i32);
         self.layer = Layer::Base;
@@ -135,13 +142,17 @@ impl DrawList {
         &self.layers[layer as usize]
     }
 
-    // Every quad, in the order they draw.
+    pub fn pointer_quads(&self) -> &[Quad] {
+        &self.pointer
+    }
+
+    // Every quad, in the order they draw: the layers', then the pointer's.
     pub fn quads(&self) -> impl Iterator<Item = &Quad> {
-        self.layers.iter().flatten()
+        self.layers.iter().flatten().chain(&self.pointer)
     }
 
     pub fn instance_count(&self) -> usize {
-        self.layers.iter().map(Vec::len).sum()
+        self.layers.iter().map(Vec::len).sum::<usize>() + self.pointer.len()
     }
 
     pub fn layer(&self) -> Layer {
@@ -223,13 +234,29 @@ impl DrawList {
         });
     }
 
+    // Draws one of the pointer's quads: as much of the area as is in the
+    // clip, over every layer, in the color, red, green, blue and alpha,
+    // blended in linear light, if it isn't wholly transparent.
+    pub(crate) fn pointer_fill(&mut self, area: PixelRect, color: [u8; 4]) {
+        let area = area.intersection(self.pixel_clip());
+        if !area.is_empty() && color[3] > 0 {
+            self.pointer.push(Quad {
+                area,
+                origin: [area.left, area.top],
+                scale: 1,
+                glyph: SOLID,
+                color: u32::from_le_bytes(color),
+            });
+        }
+    }
+
     // The frame that the quads draw over a background, on the CPU, as the
     // renderer draws it on the GPU: each pixel's red, green and blue, a row
     // at a time from the top. Tests check the GPU's frames against it.
     pub fn draw_on_cpu(&self, font: &Font, width: u32, height: u32, background: [u8; 3]) -> Vec<[u8; 3]> {
         let mut pixels = vec![background; (width * height) as usize];
         let frame = PixelRect::new(0, 0, width as i32, height as i32);
-        for quad in self.quads() {
+        for quad in self.layers.iter().flatten() {
             let color = quad.rgb();
             let area = quad.area.intersection(frame);
             for y in area.top..area.bottom {
@@ -245,6 +272,21 @@ impl DrawList {
                     for channel in 0..3 {
                         let blended = (u32::from(color[channel]) * coverage + u32::from(pixel[channel]) * (255 - coverage) + 127) / 255;
                         pixel[channel] = blended as u8;
+                    }
+                }
+            }
+        }
+        let linear = |byte: u8| decode_srgb(f32::from(byte) / 255.0);
+        for quad in &self.pointer {
+            let color = quad.rgb().map(linear);
+            let alpha = (quad.color >> 24) as f32 / 255.0;
+            let area = quad.area.intersection(frame);
+            for y in area.top..area.bottom {
+                for x in area.left..area.right {
+                    let pixel = &mut pixels[(y * width as i32 + x) as usize];
+                    for channel in 0..3 {
+                        let blended = color[channel] * alpha + linear(pixel[channel]) * (1.0 - alpha);
+                        pixel[channel] = (encode_srgb(blended) * 255.0).round() as u8;
                     }
                 }
             }
@@ -310,12 +352,6 @@ impl<'a> Painter<'a> {
         self.list.fill(PixelRect::new(area.left, inside.bottom, area.right, area.bottom), color);
         self.list.fill(PixelRect::new(area.left, inside.top, inside.left, inside.bottom), color);
         self.list.fill(PixelRect::new(inside.right, inside.top, area.right, inside.bottom), color);
-    }
-
-    // Fills the pixels at (x, y) and to their right, `width` pixels wide and
-    // a pixel tall, like a row of a bitmap.
-    pub fn run(&mut self, x: i32, y: i32, width: i32, color: Color) {
-        self.list.fill(PixelRect::new(x, y, x + width, y + 1), color);
     }
 
     // A line of text with its first glyph's top left pixel at the origin,

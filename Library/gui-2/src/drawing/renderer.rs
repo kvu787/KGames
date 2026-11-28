@@ -1,12 +1,13 @@
-// Draws a frame's quads (drawing/painter.rs), every layer's in order, with
-// Direct3D 12 in one draw call, over whatever the frame has already, like
-// the program's 3D view: the font's glyphs are in a texture of one row,
-// which goes to the GPU once, the frame's quads go into an upload buffer,
-// and one instanced draw of a 4-vertex strip draws them all. No sampler
-// reads the texture: the pixel shader loads each glyph's pixels by their
-// integer coordinates, so nothing is filtered.
+// Draws a frame's quads (drawing/painter.rs) with Direct3D 12, over whatever
+// the frame has already, like the program's 3D view: every layer's, in order,
+// in one instanced draw of a 4-vertex strip, and then the pointer's in a
+// second, through the frame's sRGB view, so that they blend in linear light.
+// The font's glyphs are in a texture of one row, which goes to the GPU once,
+// and the frame's quads go into an upload buffer. No sampler reads the
+// texture: the pixel shader loads each glyph's pixels by their integer
+// coordinates, so nothing is filtered.
 
-use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_texture, transition};
+use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer, bytecode, create_texture, transition};
 use windows_api_raw::*;
 use windows_core::Result;
 
@@ -18,7 +19,10 @@ const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsPixe
 
 pub struct Renderer {
     root_signature: ID3D12RootSignature,
+    // For the layers' quads, through the view that stores colors as they are.
     pipeline: ID3D12PipelineState,
+    // For the pointer's, through the view that encodes linear colors.
+    pointer_pipeline: ID3D12PipelineState,
     // Kept for the descriptor of it, which the heap has.
     _atlas: ID3D12Resource,
     descriptors: DescriptorHeap,
@@ -70,6 +74,8 @@ impl Renderer {
             };
             description.RTVFormats[0] = TARGET_FORMAT;
             let pipeline: ID3D12PipelineState = device.CreateGraphicsPipelineState(&description)?;
+            description.RTVFormats[0] = TARGET_SRGB_FORMAT;
+            let pointer_pipeline: ID3D12PipelineState = device.CreateGraphicsPipelineState(&description)?;
 
             let (width, height, pixels) = font.atlas();
             let atlas = create_texture(
@@ -99,6 +105,7 @@ impl Renderer {
             Ok(Self {
                 root_signature,
                 pipeline,
+                pointer_pipeline,
                 _atlas: atlas,
                 descriptors,
                 glyph_width: font.glyph_width,
@@ -109,9 +116,9 @@ impl Renderer {
     }
 
     // Records the list's quads into the frame, over what it has, layer by
-    // layer. The GPU must be done with the last frame that this renderer
-    // drew, whose quads the upload buffer has, which the main loop's pacing
-    // and Offscreen::finish make sure of.
+    // layer, then the pointer's. The GPU must be done with the last frame
+    // that this renderer drew, whose quads the upload buffer has, which the
+    // main loop's pacing and Offscreen::finish make sure of.
     pub fn draw(&mut self, gpu: &Gpu, frame: &Frame, list: &DrawList) -> Result<()> {
         self.quads.clear();
         self.quads.extend(list.quads());
@@ -127,18 +134,27 @@ impl Renderer {
         }
         let upload = self.upload.as_ref().unwrap();
         upload.write(0, &self.quads);
+        // The pointer's are the last ones.
+        let pointer = list.pointer_quads().len() as u32;
+        let layered = count - pointer;
         unsafe {
             let commands = &frame.list;
-            frame.bind(false, None);
-            commands.SetPipelineState(&self.pipeline);
             commands.SetGraphicsRootSignature(&self.root_signature);
             commands.SetDescriptorHeaps(&[Some(self.descriptors.heap.clone())]);
-            let constants = [(frame.width as f32).to_bits(), (frame.height as f32).to_bits(), self.glyph_width, 0];
-            commands.SetGraphicsRoot32BitConstants(0, 4, constants.as_ptr() as *const core::ffi::c_void, 0);
-            commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(0));
             commands.SetGraphicsRootDescriptorTable(2, self.descriptors.gpu(0));
             commands.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
-            commands.DrawInstanced(4, count, 0, 0);
+            for (srgb, pipeline, first, count) in [(false, &self.pipeline, 0, layered), (true, &self.pointer_pipeline, layered, pointer)] {
+                if count == 0 {
+                    continue;
+                }
+                frame.bind(srgb, None);
+                commands.SetPipelineState(pipeline);
+                let constants = [(frame.width as f32).to_bits(), (frame.height as f32).to_bits(), self.glyph_width, u32::from(srgb)];
+                commands.SetGraphicsRoot32BitConstants(0, 4, constants.as_ptr() as *const core::ffi::c_void, 0);
+                // From the draw's first quad, as its instances count from 0.
+                commands.SetGraphicsRootShaderResourceView(1, upload.gpu_address(first as usize * size_of::<Quad>()));
+                commands.DrawInstanced(4, count, 0, 0);
+            }
         }
         Ok(())
     }

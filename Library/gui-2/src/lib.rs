@@ -2,8 +2,8 @@
 // Library/gui-1's machinery, with far fewer widgets, in the exact pixel
 // style that its gui.aseprite draws, in which
 // everything is whole pixels of the screen, in one pixel font, black and
-// white, with nothing antialiased, filtered or blended across pixels' edges.
-// See README.md.
+// white, with nothing antialiased, filtered or blended across pixels' edges,
+// but for the pointer, which is anywhere between them. See README.md.
 //
 // - application: what a program is, its settings, the main loop, and its
 //   PerfBar's stats.
