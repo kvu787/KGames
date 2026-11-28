@@ -53,18 +53,12 @@ impl Fonts {
 
     // How big lines of text are, one under another.
     pub fn measure_lines<'a>(&self, lines: impl IntoIterator<Item = &'a str>) -> Size {
-        self.measure_lines_spaced(lines, LINE_SPACING)
-    }
-
-    // How big lines of text are, one under another with so many pixels
-    // between them.
-    pub fn measure_lines_spaced<'a>(&self, lines: impl IntoIterator<Item = &'a str>, spacing: f32) -> Size {
         let (mut width, mut count) = (0.0f32, 0);
         for line in lines {
             width = width.max(self.measure(line).width);
             count += 1;
         }
-        let height = if count == 0 { 0.0 } else { count as f32 * (self.glyph_height() + spacing) - spacing };
+        let height = if count == 0 { 0.0 } else { count as f32 * self.line_height() - LINE_SPACING };
         Size::new(width, height)
     }
 }

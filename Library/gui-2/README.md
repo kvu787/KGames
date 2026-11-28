@@ -43,7 +43,6 @@ themselves.
 ## A program
 
 ```rust
-use gui_2::tokens::LINE_SPACING;
 use gui_2::{Context, InfoCard, Key, Options, Program, Startup, Tree, Ui};
 
 #[derive(Clone)]
@@ -82,7 +81,6 @@ impl Program for Counter {
             description: "Counts the presses of Space",
             rows: &[("Presses", &count)],
             keys: &[("Space", "Count")],
-            line_spacing: LINE_SPACING,
         };
         tree.info_card(ui, &card);
         tree
@@ -115,11 +113,6 @@ its own size, in one style. So every size comes from the font's glyphs and these
 font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 14. A
 widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
-A test program's card is the one place where a program says how far apart lines of text are, with
-`InfoCard`'s `line_spacing`. `LINE_SPACING` is the 1 pixel above, and
-[SpinningCarTest2](../../Program/spinning-car-test-2/README.md) puts 2 pixels between its card's
-lines.
-
 ## Colors
 
 Everything is in gui.aseprite's two colors: white for surfaces, like the window's, the PerfBar's
@@ -139,9 +132,8 @@ tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
 | (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |
 |                                 | fields and keys as `<label> = <value>`, and what's wrong with      |
-|                                 | `Settings.json`, `line_spacing` pixels apart. It's as big as its   |
-|                                 | lines, 10 pixels from the window's bottom left corner, and `F2`    |
-|                                 | shows and hides it                                                 |
+|                                 | `Settings.json`. It's as big as its lines, 10 pixels from the      |
+|                                 | window's bottom left corner, and `F2` shows and hides it           |
 | The PerfBar, the error page and | The library's own (`widgets/shell.rs`, `widgets/pointer.rs`)       |
 | the pointer                     |                                                                    |
 

@@ -3,12 +3,11 @@
 // left corner, and F2, which shows and hides it. What holds here holds
 // however the font's glyphs are drawn.
 
-use gui_2::tokens::{CORNER_MARGIN, LINE, LINE_SPACING, PADDING};
+use gui_2::tokens::{CORNER_MARGIN, LINE, PADDING};
 use gui_2::{Card, Context, Headless, InfoCard, Key, Program, Size, Startup, Tree, Ui};
 
 struct Test {
     shown: bool,
-    line_spacing: f32,
 }
 
 impl Program for Test {
@@ -34,7 +33,6 @@ impl Program for Test {
                 description: "What it shows",
                 rows: &[("Row", "Value")],
                 keys: &[("S", "Something"), ("D", "Else")],
-                line_spacing: self.line_spacing,
             });
         }
         tree
@@ -54,7 +52,7 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
     // What's wrong with Settings.json, as the program starts.
     let mut startup = Startup::for_tests("{}", &std::env::temp_dir());
     startup.notify("Settings.json", "Sphere is wrong, so it's the default.");
-    let app = Headless::start(startup, |_| Ok(Test { shown: true, line_spacing: LINE_SPACING }));
+    let app = Headless::start(startup, |_| Ok(Test { shown: true }));
     let fonts = app.ui.fonts();
     let card = app.area(InfoCard::NAME);
     assert_eq!(app.label("Notice/0").as_deref(), Some("Settings.json: Sphere is wrong, so it's the default."));
@@ -82,24 +80,8 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
 }
 
 #[test]
-fn the_card_s_lines_are_as_far_apart_as_the_program_says() {
-    for line_spacing in [LINE_SPACING, 2.0] {
-        let app = Headless::new(Test { shown: true, line_spacing });
-        let card = app.area(InfoCard::NAME);
-        let step = app.ui.fonts().glyph_height() + line_spacing;
-        let count = lines(&app).len();
-        for index in 0..count {
-            let line = app.area(&format!("{}/{index}", InfoCard::NAME));
-            assert_eq!(line.y, card.y + Card::INSET + index as f32 * step);
-        }
-        // The card ends right under its last line, inside its inset.
-        assert_eq!(card.height, 2.0 * Card::INSET + count as f32 * step - line_spacing);
-    }
-}
-
-#[test]
 fn the_card_floats_10_pixels_from_the_bottom_left_corner_and_f2_hides_it() {
-    let mut app = Headless::new(Test { shown: true, line_spacing: LINE_SPACING });
+    let mut app = Headless::new(Test { shown: true });
     assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("A test"));
     let card = app.area(InfoCard::NAME);
     assert_eq!((card.x, card.bottom()), (CORNER_MARGIN, app.size().height - CORNER_MARGIN));

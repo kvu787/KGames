@@ -47,8 +47,8 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | `S`   | Keeps the car in the middle, facing +X, or lets it move |
 
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
-never crosses, and is as big as what it says, a line each, 2 pixels apart: the test's name and what
-the scene shows, the GPU, the display, whether the car moves, the keys, and what's wrong with
+never crosses, and is as big as what it says, a line each: the test's name and what the scene
+shows, the GPU, the display, whether the car moves, the keys, and what's wrong with
 `Settings.json`, if anything. Each key does what it does on the frame that presses it.
 
 ```text

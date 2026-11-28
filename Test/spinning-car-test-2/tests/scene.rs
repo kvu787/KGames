@@ -83,16 +83,6 @@ fn the_card_is_at_the_bottom_left_out_of_the_car_s_path() {
     assert!(gap(Rect::new(x - radius, y - radius, radius * 2.0, radius * 2.0), card) > 50.0);
 }
 
-#[test]
-fn the_card_s_lines_are_2_pixels_apart() {
-    let app = car();
-    let line = |index: usize| app.area(&format!("{}/{index}", InfoCard::NAME));
-    // Its seven lines, from the name to S's key.
-    for index in 1..7 {
-        assert_eq!(line(index).y - line(index - 1).bottom(), 2.0, "above line {index}");
-    }
-}
-
 fn close(a: [u8; 4], b: [u8; 4]) -> bool {
     a.iter().zip(b).take(3).all(|(a, b)| (*a as i32 - b as i32).abs() <= 2)
 }

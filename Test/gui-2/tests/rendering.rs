@@ -10,7 +10,7 @@
 // between pixels that is.
 
 use gui_2::graphics::{AdapterChoice, Gpu, Image};
-use gui_2::tokens::{LINE_SPACING, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::widgets::pointer::cursor_path;
 use gui_2::{Color, Context, Headless, InfoCard, Point, Program, Quad, Tree, Ui};
 
@@ -34,7 +34,6 @@ impl Program for Carded {
             description: &printable,
             rows: &[("Tab", "\t"), ("Past ASCII", "é")],
             keys: &[("S", "Something")],
-            line_spacing: LINE_SPACING,
         });
         tree
     }
