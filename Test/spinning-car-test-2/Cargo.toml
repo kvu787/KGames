@@ -1,0 +1,14 @@
+[package]
+name = "spinning-car-test-2-tests"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+graphics = { path = "../../Library/graphics" }
+gui-2 = { path = "../../Library/gui-2" }
+spinning-car-test-2 = { path = "../../Program/spinning-car-test-2" }
+
+[lints]
+workspace = true

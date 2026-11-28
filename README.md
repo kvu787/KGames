@@ -52,7 +52,7 @@ input without focus, including gamepads, and a click that gives a window focus d
 library's README has the details, and the one window setup that programs support.
 [Library/gui-2](Library/gui-2/README.md) is the start of its rewrite, in the exact pixel style that
 [gui.aseprite](Program/pixel-font-tester/gui.aseprite) draws: so far the PerfBar, the pixel font
-and cards of text.
+and cards of text, which [SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
 [AGENTS.md](AGENTS.md) has the rules for coding agents, like how to run programs without disrupting
 you.
 
@@ -87,23 +87,24 @@ it seems like clipcursor is a requirement even despite its unreliability
 
 ## Program
 
-| Program                                                  | What it is                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [Veehiicuul](Program/veehiicuul/README.md)               | A racing game seen from above, and the editors of its levels             |
-| [Platformer](Program/platformer/README.md)               | A 2D platformer that runs on events, with nothing a frame late           |
-| [GameInputDemo](Program/game-input-demo/README.md)       | Shows what gamepads, keyboards and mice send through GameInput           |
-| [SimplePaintDemo](Program/simple-paint-demo/README.md)   | Edits a SimplePaint material live on a UV sphere                         |
-| [MeshModeler](Program/mesh-modeler/README.md)            | Models polygon meshes, subdivides them, and paints them with SimplePaint |
-| [UiShowcase](Program/ui-showcase/README.md)              | Shows every widget of the UI framework, and what input does to it        |
-| [PixelFontTester](Program/pixel-font-tester/README.md)   | Shows what's typed in gui-2's pixel font, pixel perfect                  |
-| [WinUi3Sample](Program/WinUi3Sample/README.md)           | A real WinUI 3 app, in C# and XAML, to compare the UI framework with     |
-| [MinimalSceneTest](Program/minimal-scene-test/README.md) | A sphere moving over a ground plane, for checking smooth motion          |
-| [SpinningCarTest](Program/spinning-car-test/README.md)   | A car moving and spinning past a sphere, painted with SimplePaint        |
-| [IdentifyDisplays](Program/identify-displays/README.md)  | Prints each display's identifier, for the programs' `--display`          |
-| [RunInBackground](Program/RunInBackground/README.md)     | Runs a GUI program without taking focus, and screenshots it              |
-| [RunLightly](Program/RunLightly/README.md)               | Runs a command so that a game you're playing doesn't stutter             |
-| [FrameTimes](Program/frame-times/README.md)              | Measures another process's frame times, like a game's while a build runs |
-| [Benchmarks](Program/benchmarks/README.md)               | Times the hot paths: frames on the CPU and GPU, text, meshes, and more   |
+| Program                                                   | What it is                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels             |
+| [Platformer](Program/platformer/README.md)                | A 2D platformer that runs on events, with nothing a frame late           |
+| [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput           |
+| [SimplePaintDemo](Program/simple-paint-demo/README.md)    | Edits a SimplePaint material live on a UV sphere                         |
+| [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint |
+| [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it        |
+| [PixelFontTester](Program/pixel-font-tester/README.md)    | Shows what's typed in gui-2's pixel font, pixel perfect                  |
+| [WinUi3Sample](Program/WinUi3Sample/README.md)            | A real WinUI 3 app, in C# and XAML, to compare the UI framework with     |
+| [MinimalSceneTest](Program/minimal-scene-test/README.md)  | A sphere moving over a ground plane, for checking smooth motion          |
+| [SpinningCarTest](Program/spinning-car-test/README.md)    | A car moving and spinning past a sphere, painted with SimplePaint        |
+| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | SpinningCarTest on gui-2, in the exact pixel style                       |
+| [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`          |
+| [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it              |
+| [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter             |
+| [FrameTimes](Program/frame-times/README.md)               | Measures another process's frame times, like a game's while a build runs |
+| [Benchmarks](Program/benchmarks/README.md)                | Times the hot paths: frames on the CPU and GPU, text, meshes, and more   |
 
 ## Library
 

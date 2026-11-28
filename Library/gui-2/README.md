@@ -4,7 +4,8 @@ KGames' second user interface library, for Win32 and Direct3D 12, in the exact p
 [gui.aseprite](../../Program/pixel-font-tester/gui.aseprite) draws: everything is whole pixels of
 the screen, in one pixel font, pure black and white, with nothing antialiased, filtered or blended
 across pixels' edges. It's the start of a rewrite of [Library/gui-1](../gui-1/README.md), and so far
-it has the [PerfBar](#perfbar), the [pixel font](#the-pixel-font), and [cards](#cards) of text.
+it has the [PerfBar](#perfbar), the [pixel font](#the-pixel-font), and a [card](#cards) of text,
+which [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows.
 
 Like gui-1, it owns the window, reads the input, with GameInput, and runs the main loop, for the
 lowest input latency: each frame reads the newest input once the GPU and DXGI can take a frame,

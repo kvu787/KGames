@@ -1,0 +1,33 @@
+[package]
+name = "spinning-car-test-2"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+# The test's parts, which Test/spinning-car-test-2 tests without a window.
+[lib]
+# Every test is in Test.
+test = false
+doctest = false
+
+[[bin]]
+name = "spinning-car-test-2"
+# Every test is in Test.
+test = false
+
+[dependencies]
+graphics = { path = "../../Library/graphics" }
+gui-2 = { path = "../../Library/gui-2" }
+math = { path = "../../Library/math" }
+meshes = { path = "../../Library/meshes" }
+simple-paint = { path = "../../Library/simple-paint" }
+windows-api-raw = { path = "../../Library/windows-api-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[build-dependencies]
+shader-compiler = { path = "../../Library/shader-compiler" }
+
+[lints]
+workspace = true

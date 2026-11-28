@@ -1,0 +1,47 @@
+// What the scene draws with: the SimplePaint material of each part of the
+// car, in its mesh's order, then the sphere's, and the sphere's resolution.
+// They're SpinningCarTest's defaults, which its Settings.json has too:
+// Library/gui-2 has no Settings.json yet.
+
+use simple_paint::Parameters;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SceneSettings {
+    pub materials: [Parameters; 6],
+    // Vertices around each of the sphere's rings, and bands from pole to pole.
+    pub sphere_resolution: [u32; 2],
+}
+
+fn material(
+    base_color_srgb: [f64; 3],
+    brightness: f64,
+    shift: f64,
+    rotation_degrees: f64,
+    dark_point: f64,
+    light_point: f64,
+) -> Parameters {
+    Parameters {
+        base_color_srgb,
+        brightness,
+        shift,
+        rotation_degrees,
+        dark_point,
+        light_point,
+    }
+}
+
+impl Default for SceneSettings {
+    fn default() -> Self {
+        Self {
+            materials: [
+                material([0.2159017, 0.21590173, 0.2159017], 0.5, 0.0, 0.0, 0.0, 1.0),
+                material([0.103999995, 0.3592001, 0.8], 0.20996094, 0.4140625, 35.600586, 0.0, 1.0),
+                material([0.37600002, 0.5314668, 0.8], 0.26464844, 0.36132813, 28.935547, 0.2000000095, 1.0),
+                material([0.98, 0.74676, 0.15680003], 0.48242188, 0.6484375, 49.7666, 0.0, 0.8999766052025),
+                material([0.27022192, 0.27022192, 0.27022186], 0.41796875, 0.2841797, 224.49902, 0.12890625, 0.78222656),
+                material([0.107, 0.223, 0.578], 0.126, 0.0, 0.0, 0.0, 1.0),
+            ],
+            sphere_resolution: [64, 32],
+        }
+    }
+}
