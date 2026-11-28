@@ -1,4 +1,4 @@
-// Devices and readings from GameInput, as Library/user-interface reads them
+// Devices and readings from GameInput, as Library/gui-1 reads them
 // for every program: once a frame, right before the frame, with every reading
 // since the last one, in the order of GameInput's stream. The demo shows the
 // same readings that the interface makes its events from, and runs gamepads'
@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use game_input::Runtime;
 use game_input_raw::*;
-use user_interface::Devices;
+use gui_1::Devices;
 
 use crate::device_tree::Tree;
 use crate::devices::{Device, InputSource, Reading};
@@ -36,7 +36,7 @@ pub struct GameInputSource {
 // the devices connected now: the ones gone, which disconnected, and the
 // ones that connected, in the order they did. A device that went and came
 // back meanwhile is neither.
-pub fn missed_events(handed: &[usize], connected: &[user_interface::Device]) -> (Vec<usize>, Vec<user_interface::Device>) {
+pub fn missed_events(handed: &[usize], connected: &[gui_1::Device]) -> (Vec<usize>, Vec<gui_1::Device>) {
     let gone = handed.iter().copied().filter(|id| !connected.iter().any(|device| device.id == *id)).collect();
     let came = connected.iter().filter(|device| !handed.contains(&device.id)).cloned().collect();
     (gone, came)
@@ -63,7 +63,7 @@ impl GameInputSource {
     }
 
     // The demo's data for a device, with its node in the device tree.
-    fn describe(&mut self, device: &user_interface::Device, changed: bool) -> Device {
+    fn describe(&mut self, device: &gui_1::Device, changed: bool) -> Device {
         if changed {
             self.described.retain(|known| known.id != device.id);
         }

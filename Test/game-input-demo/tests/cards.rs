@@ -1,21 +1,21 @@
 // What the mouse and the window do to GameInputDemo's cards: the combo box
 // that picks which gamepad to listen to, what its list offers, the Devices
 // card's list, its rows and their tooltips, focus and F10, through the
-// cards' real layout, which Library/user-interface's Headless draws without a
+// cards' real layout, which Library/gui-1's Headless draws without a
 // window. And one frame drawn with the GPU, offscreen.
 
 use game_input_demo::cards::{DEVICE_ROWS, GAMEPAD_COLUMN, GAMEPAD_COMBO_BOX, STICK_GRAPH};
 use game_input_demo::demo::Demo;
 use game_input_demo::device_tree::{Node, Tree};
 use game_input_demo::input::{Input, Listen};
-use json::Value;
-use user_interface::controls::TOOLTIP_OFFSET;
-use user_interface::graphics::{AdapterChoice, Gpu, write_png};
-use user_interface::tokens::{
+use gui_1::controls::TOOLTIP_OFFSET;
+use gui_1::graphics::{AdapterChoice, Gpu, write_png};
+use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, PAGE_PADDING, PERF_BAR_HEIGHT, SPACE_S, STATUS_BAR_HEIGHT,
     WINDOW_HEIGHT, WINDOW_WIDTH,
 };
-use user_interface::{Event, Headless, Key, Point, Program, Rect, Theme, ThemeKind};
+use gui_1::{Event, Headless, Key, Point, Program, Rect, Theme, ThemeKind};
+use json::Value;
 
 // The demo, drawn once, with gamepads of these names connected, so that the
 // next frame's input has targets.
@@ -405,7 +405,7 @@ fn a_long_value_wraps_in_its_tooltip() {
     // The device's path, twice as long as a real one, wraps instead of
     // making the tooltip as wide, which is wider than WinUI's, so that every
     // detail fits in the window's height.
-    assert!(area.width > user_interface::controls::TOOLTIP_MAX_WIDTH && area.width <= game_input_demo::cards::DEVICE_TOOLTIP_WIDTH, "{area:?}");
+    assert!(area.width > gui_1::controls::TOOLTIP_MAX_WIDTH && area.width <= game_input_demo::cards::DEVICE_TOOLTIP_WIDTH, "{area:?}");
     assert!(area.bottom() <= WINDOW_HEIGHT, "{area:?}");
 }
 

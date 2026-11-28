@@ -2,9 +2,9 @@
 
 Edits a [SimplePaint](../../Library/simple-paint/README.md) material, and shows it live on a UV
 sphere. Like every KGames GUI program, it's built on
-[Library/user-interface](../../Library/user-interface/README.md), after Fluent 2, in its light
+[Library/gui-1](../../Library/gui-1/README.md), after Fluent 2, in its light
 theme, ignores input without focus, and supports the one
-[window setup](../../Library/user-interface/README.md#window-setup).
+[window setup](../../Library/gui-1/README.md#window-setup).
 
 ## What it shows
 
@@ -61,14 +61,14 @@ Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --all-scripts
 ```
 
 The tests in `Test/simple-paint-demo` drive the demo through the cards' real layout, which
-`user_interface::Headless` builds without a window or a GPU: presses, drags past a rail's ends,
+`gui_1::Headless` builds without a window or a GPU: presses, drags past a rail's ends,
 the wheel and its parts of a notch, the arrow keys, Ctrl+S, **Save**, **Reset**, a release that
 ends a drag, a bad `Paint.json`, and thousands of random inputs that must leave a valid material.
 They also check that the cards and their text fit the window, and draw frames offscreen with the
 GPU, where the sphere must fill the preview's view.
 
 The scripts in `Test/simple-paint-demo/Scripts` run the same kinds of input through the real
-window and GPU, as [Library/user-interface](../../Library/user-interface/README.md#testing)
+window and GPU, as [Library/gui-1](../../Library/gui-1/README.md#testing)
 describes. A scripted run starts from SimplePaint's default
 material, and saves `Paint.json` in its output folder, not in the demo's. The state that scripts
 save and check has the material's `Parameters`, the `Selected` setting, the one whose slider is
@@ -81,7 +81,7 @@ middle sets half its rail, like 180 degrees for Rotation.
 
 ## How it draws
 
-Each frame, Library/user-interface's main loop reads the window's input once the GPU can take
+Each frame, Library/gui-1's main loop reads the window's input once the GPU can take
 another frame, the demo does what it says and builds its cards, and the frame is drawn: the
 demo's `render` copies the sphere into the preview card's view, and then the interface draws
 over the rest in one draw call. The arrow keys move the selected slider, as no widget but a text
@@ -103,7 +103,7 @@ looks round and its normals interpolate smoothly.
 
 | Path             | Contents                                                                     |
 | ---------------- | ---------------------------------------------------------------------------- |
-| `src/main.rs`    | Runs the demo with Library/user-interface's main loop                        |
+| `src/main.rs`    | Runs the demo with Library/gui-1's main loop                                 |
 | `src/lib.rs`     | The demo's parts, as a library that `Test/simple-paint-demo` tests           |
 | `src/demo.rs`    | The demo as a program: the editor, its cards, and the sphere's preview       |
 | `src/editor.rs`  | The material, its settings, what the keys and the wheel do, and `Paint.json` |

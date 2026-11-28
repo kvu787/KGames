@@ -10,9 +10,9 @@
 // | Delete points  | Deletes the control point, if its curve has more than 3    |
 // | Move track     | Moves every curve, and the start                           |
 
+use gui_1::tokens::CONTROL_HEIGHT;
+use gui_1::{Button, Canvas, Card, ComboBox, Form, Icon, InfoBar, Rect, Segmented, Severity, Tree, Ui};
 use json::Value;
-use user_interface::tokens::CONTROL_HEIGHT;
-use user_interface::{Button, Canvas, Card, ComboBox, Form, Icon, InfoBar, Rect, Segmented, Severity, Tree, Ui};
 
 use crate::camera::Eye;
 use crate::curve::{self, FEWEST};

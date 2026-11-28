@@ -3,7 +3,7 @@
 // tests, readback of what was drawn, and the small helpers that every user of
 // the device needs, like buffers, textures and barriers.
 //
-// Library/user-interface draws its widgets with it, and programs draw their 3D
+// Library/gui-1 draws its widgets with it, and programs draw their 3D
 // views into the same frames, before the widgets go on top.
 
 mod depth;

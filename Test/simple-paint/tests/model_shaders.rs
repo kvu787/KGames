@@ -12,7 +12,7 @@ const SHADERS: [(&str, &str); 6] = [
     ("Library/simple-paint/Shaders/SimplePaint.hlsl", "3D models, painted with SimplePaint"),
     ("Library/simple-paint/Shaders/SimplePaintCore.hlsli", "SimplePaint's math, which SimplePaint.hlsl includes"),
     ("Library/simple-paint/Shaders/Unlit.hlsl", "3D models that aren't painted, unlit"),
-    ("Library/user-interface/Shaders/Interface.hlsl", "the interface's shapes and glyphs"),
+    ("Library/gui-1/Shaders/Interface.hlsl", "the interface's shapes and glyphs"),
     ("Program/mesh-modeler/Shaders/Overlay.hlsl", "the modeler's overlay of edges, dots, tints and grid over its mesh"),
     ("Program/pixel-font-tester/Shaders/PixelFont.hlsl", "PixelFontTester's pixel font glyphs and rectangles, in whole pixels"),
 ];

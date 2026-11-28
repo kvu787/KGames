@@ -6,9 +6,9 @@ are painted with [SimplePaint](../../Library/simple-paint/README.md), and the gr
 are each one color, unlit, as SimplePaint's
 [unlit shader](../../Library/simple-paint/Usage.md#unlit-models) draws them. Every frame draws
 all of it. Like every KGames GUI program, it's built on
-[Library/user-interface](../../Library/user-interface/README.md), with Win32 and Direct3D 12,
+[Library/gui-1](../../Library/gui-1/README.md), with Win32 and Direct3D 12,
 ignores input without focus, and supports the one
-[window setup](../../Library/user-interface/README.md#window-setup).
+[window setup](../../Library/gui-1/README.md#window-setup).
 
 ## Scene
 
@@ -27,7 +27,7 @@ ignores input without focus, and supports the one
 | Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every |
 |            | face, without lights. SimplePaint's unlit shader draws them                |
 | Background | #4c4c4c                                                                    |
-| Frames     | Through Library/user-interface's main loop, paced for the lowest latency.  |
+| Frames     | Through Library/gui-1's main loop, paced for the lowest latency.           |
 |            | Waiting for vertical sync or not, as `Settings.json` says, until `F10`     |
 |            | switches it                                                                |
 
@@ -89,7 +89,7 @@ stationary car, what S, F2 and the window's focus do, that the card stays out of
 path, the settings file, and frames drawn offscreen with the GPU. `Test/meshes`
 checks that the car mesh is what SimplePaint accepts. The scripts in
 `Test/spinning-car-test/Scripts` run the real test on a fixed clock, as
-[Library/user-interface](../../Library/user-interface/README.md#testing) describes, and check where
+[Library/gui-1](../../Library/gui-1/README.md#testing) describes, and check where
 the car is frame by frame, and what S, F2 and the window's focus do. The state that scripts
 save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and the interface's,
 whose targets have the card as `InfoCard`, of kind `Card`, and what's wrong with `Settings.json`
@@ -99,7 +99,7 @@ as `Notice/0`, `Notice/1` and so on.
 
 | Path                       | Contents                                                                 |
 | -------------------------- | ------------------------------------------------------------------------ |
-| `src/main.rs`              | Runs the test with Library/user-interface                                |
+| `src/main.rs`              | Runs the test with Library/gui-1                                         |
 | `src/lib.rs`               | The test's parts, as a library that `Test/spinning-car-test` tests       |
 | `src/spinning_car.rs`      | The test as a `Program`: where the car is, the keys, and the state       |
 | `src/controls.rs`          | What S does                                                              |

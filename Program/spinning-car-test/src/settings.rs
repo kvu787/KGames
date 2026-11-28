@@ -1,11 +1,11 @@
 // The test's own settings, after the ones every program has (see
-// Library/user-interface), in Settings.json next to Cargo.toml: the
+// Library/gui-1), in Settings.json next to Cargo.toml: the
 // SimplePaint material of each part of the car and of the sphere, in
 // Library/paint-settings' format, and the sphere's resolution.
 
+use gui_1::Settings;
 use json::Value;
 use simple_paint::Parameters;
-use user_interface::Settings;
 
 // The car's materials, in its mesh's order, then the sphere's.
 pub const MATERIAL_NAMES: [&str; 6] = [

@@ -1,7 +1,7 @@
-// What the test's own key does. The card handles F2, and Library/user-interface
+// What the test's own key does. The card handles F2, and Library/gui-1
 // F9 and F10.
 
-use user_interface::{Input, Key};
+use gui_1::{Input, Key};
 
 // Whether S went down in this step, which keeps the car in the middle, or
 // lets it move.

@@ -7,9 +7,9 @@ pub mod scene;
 pub mod settings;
 pub mod spinning_car;
 
-use user_interface::Options;
+use gui_1::Options;
 
-// How Library/user-interface runs the test.
+// How Library/gui-1 runs the test.
 pub fn options() -> Options {
     Options::new("SpinningCarTest", env!("CARGO_MANIFEST_DIR"))
 }

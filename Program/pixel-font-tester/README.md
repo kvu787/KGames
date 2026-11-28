@@ -5,7 +5,7 @@ draws and [Glyphs.txt](Glyphs.txt) maps, at 1 to 10 times its size. Its whole GU
 like Aseprite's, as a starting point for a GUI that's only that.
 
 It's built on Win32 and Direct3D 12 directly, with [Library/graphics](../../Library/graphics/README.md),
-not on [Library/user-interface](../../Library/user-interface/README.md), and draws its text with
+not on [Library/gui-1](../../Library/gui-1/README.md), and draws its text with
 the font alone, without DirectWrite. So it has none of that library's widgets, PerfBar, GameInput
 or scripts. Its window does what that library's does for every program, as far as the tester needs
 it: borderless fullscreen on its display, the error instead of the box in an unsupported setup,
@@ -121,6 +121,6 @@ Program\RunInBackground\RunInBackground.ps1 pixel-font-tester --arguments '--tex
 | `--text <text>`              | Starts with the text, typed: `\n` breaks the line, and `\\` is  |
 |                              | a backslash                                                     |
 
-It has no scripts, as they're Library/user-interface's. Its tests, in
+It has no scripts, as they're Library/gui-1's. Its tests, in
 [Test/pixel-font-tester](../../Test/pixel-font-tester), test what typing and the keys do, where
 everything is, and what the GPU draws, without a window.

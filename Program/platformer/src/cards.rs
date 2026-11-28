@@ -4,8 +4,8 @@
 // world's look is the level's own colors; everything else colors with the
 // theme's roles, as the design system says.
 
-use user_interface::tokens::{APP_BAR_HEIGHT, BODY, CARD_GAP, MONO, SPACE_L, SPACE_M, SPACE_S, SPACE_XS, STATUS_BAR_HEIGHT, SUBTITLE, TITLE};
-use user_interface::{
+use gui_1::tokens::{APP_BAR_HEIGHT, BODY, CARD_GAP, MONO, SPACE_L, SPACE_M, SPACE_S, SPACE_XS, STATUS_BAR_HEIGHT, SUBTITLE, TITLE};
+use gui_1::{
     Align, AppBar, Border, Button, Canvas, Card, Color, ComboBox, Draw, Field, Form, Icon, Insets, Painter, Point, Rect, Sense, Size,
     Status, Text, Tree, Ui, Widget,
 };

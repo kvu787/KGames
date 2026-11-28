@@ -1,10 +1,10 @@
 // Tests scripts: what they parse to, the input their steps make, and how
 // expectations match the state.
 
-use user_interface::json;
-use user_interface::testing::script::compare;
-use user_interface::input::events::moved_pointer;
-use user_interface::{Button, Context, Event, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Script, ScriptRunner, Shortcut, Tree, Ui};
+use gui_1::json;
+use gui_1::testing::script::compare;
+use gui_1::input::events::moved_pointer;
+use gui_1::{Button, Context, Event, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Script, ScriptRunner, Shortcut, Tree, Ui};
 
 struct Page;
 

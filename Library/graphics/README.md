@@ -2,7 +2,7 @@
 
 Direct3D 12 for KGames' programs: the GPU that draws, a swap chain paced for the lowest input
 latency, frames to draw into, offscreen targets for tests, readback of what was drawn, PNGs, and the
-helpers that every user of the device needs. [Library/user-interface](../user-interface/README.md)
+helpers that every user of the device needs. [Library/gui-1](../gui-1/README.md)
 draws its widgets with it, and programs draw their 3D views into the same frames, before the
 widgets go on top.
 

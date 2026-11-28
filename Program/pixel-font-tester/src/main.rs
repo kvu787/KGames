@@ -1,7 +1,7 @@
 // PixelFontTester: type ASCII into a box, and see it in the pixel font that
 // Glyphs.aseprite draws and Glyphs.txt maps. See README.md.
 //
-// The main loop is Library/user-interface's, for the lowest input latency:
+// The main loop is Library/gui-1's, for the lowest input latency:
 // it handles the window's messages, and hands their input to the tester,
 // until the presenter is ready for a frame, and only then draws the tester as
 // that input left it. So everything that a key does is in the next frame.

@@ -3,9 +3,9 @@
 // Ctrl and Alt type nothing, and that a key's press and its text are one
 // step.
 
-use user_interface::input::typing::{key_for, typed};
-use user_interface::testing::headless::Headless;
-use user_interface::{Context, Event, Input, Key, Program, Tree, Ui};
+use gui_1::input::typing::{key_for, typed};
+use gui_1::testing::headless::Headless;
+use gui_1::{Context, Event, Input, Key, Program, Tree, Ui};
 
 // Every printable ASCII character has a key that types it, with Shift or
 // without, and that key types it.
@@ -154,8 +154,8 @@ fn typing_keeps_a_held_shift() {
 #[test]
 fn a_script_types_with_a_held_shift() {
     let app = Headless::new(Typing::default());
-    let script = user_interface::Script::parse(r#"{ "Steps": [ { "Frame": 1, "Hold": ["Shift"] }, { "Frame": 2, "Type": "aB" } ] }"#).unwrap();
-    let mut runner = user_interface::ScriptRunner::new(script);
+    let script = gui_1::Script::parse(r#"{ "Steps": [ { "Frame": 1, "Hold": ["Shift"] }, { "Frame": 2, "Type": "aB" } ] }"#).unwrap();
+    let mut runner = gui_1::ScriptRunner::new(script);
     runner.frame(1, &app.ui).unwrap();
     let typed: Vec<Event> = runner.frame(2, &app.ui).unwrap().events.into_iter().filter(|event| !matches!(event, Event::Gamepad(_))).collect();
     assert_eq!(

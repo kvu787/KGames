@@ -16,7 +16,7 @@ name = "ui-showcase"
 test = false
 
 [dependencies]
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

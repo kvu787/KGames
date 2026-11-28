@@ -7,10 +7,10 @@
 // the focus changes and Windows' cursor's moves are made up, with times on
 // the performance counter.
 
-use user_interface::game_input_raw::*;
-use user_interface::input::reader::{Connections, InputReader, WindowState, connections};
-use user_interface::{CursorMode, CursorMove, FocusChange};
-use user_interface::{Event, GamepadButtons, Input, Key, MouseButton, Point, Reading};
+use gui_1::game_input_raw::*;
+use gui_1::input::reader::{Connections, InputReader, WindowState, connections};
+use gui_1::{CursorMode, CursorMove, FocusChange};
+use gui_1::{Event, GamepadButtons, Input, Key, MouseButton, Point, Reading};
 
 const KEYBOARD: usize = 1;
 const MOUSE: usize = 2;
@@ -238,7 +238,7 @@ fn a_held_key_does_not_repeat() {
     assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A)]);
     let frame = reader.read(&[], &[], &window(None));
     assert_eq!(keys(&frame.events), Vec::new());
-    let frame = reader.read(&[keyboard(10 + user_interface::clock::frequency() * 2, &[])], &[], &window(None));
+    let frame = reader.read(&[keyboard(10 + gui_1::clock::frequency() * 2, &[])], &[], &window(None));
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::A)]);
 }
 
@@ -612,7 +612,7 @@ fn in_windows_mode_windows_cursor_moves_the_pointer_and_the_mice_s_motion_doesn_
     );
     assert_eq!(frame.cursor_mode, CursorMode::Windows);
     let mut input = Input::default();
-    input.resize(user_interface::Size::new(2560.0, 1440.0));
+    input.resize(gui_1::Size::new(2560.0, 1440.0));
     let mut presses = Vec::new();
     for step in input.steps(&frame.events) {
         input.begin(0.0, step);
@@ -829,7 +829,7 @@ fn motions(events: &[Event]) -> Vec<(f64, f64)> {
 }
 
 // The reader gives each mouse's motion as GameInput counts it, which the
-// interface moves its pointer by (see Test/user-interface/tests/pointer.rs).
+// interface moves its pointer by (see Test/gui-1/tests/pointer.rs).
 // A mouse's first reading has no motion: its position adds up from wherever
 // GameInput started it.
 #[test]
@@ -1044,7 +1044,7 @@ impl Stream {
     }
 }
 
-impl user_interface::Stream for Stream {
+impl gui_1::Stream for Stream {
     type Reading = usize;
     type Device = u8;
 
@@ -1078,7 +1078,7 @@ impl user_interface::Stream for Stream {
 
 // A frame's walk, as each reading's device and value, and whether it lost
 // its place.
-fn walk(walker: &mut user_interface::Walker<Stream>, stream: &Stream, devices: &[u8]) -> (Vec<(u8, u32)>, bool) {
+fn walk(walker: &mut gui_1::Walker<Stream>, stream: &Stream, devices: &[u8]) -> (Vec<(u8, u32)>, bool) {
     let walked = walker.walk(stream, devices);
     (walked.readings.iter().map(|index| stream.readings[*index]).collect(), walked.restarted)
 }
@@ -1094,7 +1094,7 @@ const MICE: u8 = 3;
 #[test]
 fn a_frame_hands_out_every_reading_after_the_last_once_in_the_stream_s_order() {
     let mut stream = Stream { readings: vec![(PAD, 5)], kept: 100 };
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 5)], false));
     // Readings whose times go back, and two the same, keep their order.
     stream.readings.extend([(KEYS, 30), (PAD, 20), (PAD, 20), (KEYS, 40)]);
@@ -1113,7 +1113,7 @@ fn the_first_walk_hands_out_the_history() {
         readings: vec![(MICE, 1), (KEYS, 2), (PAD, 3), (KEYS, 4), (PAD, 5)],
         kept: 4,
     };
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     assert_eq!(
         walk(&mut walker, &stream, &[PAD, KEYS, MICE]),
         (vec![(MICE, 1), (KEYS, 2), (PAD, 3), (KEYS, 4), (PAD, 5)], false)
@@ -1129,7 +1129,7 @@ fn the_first_walk_hands_out_the_history() {
 #[test]
 fn a_frame_that_loses_its_place_starts_over_from_the_history_s_start() {
     let mut stream = Stream { readings: vec![(KEYS, 1)], kept: 3 };
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(KEYS, 1)], false));
     // The key let go of, then the gamepad's readings, which push it out.
     stream.readings.extend([(KEYS, 0), (PAD, 10), (PAD, 11), (PAD, 12), (PAD, 13), (PAD, 14)]);
@@ -1147,7 +1147,7 @@ fn a_frame_that_loses_its_place_starts_over_from_the_history_s_start() {
 #[test]
 fn a_tap_still_in_the_history_counts_after_losing_the_place() {
     let mut stream = Stream { readings: vec![(KEYS, 1)], kept: 4 };
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(KEYS, 1)], false));
     stream.readings.extend([(PAD, 10), (KEYS, 2), (KEYS, 3), (PAD, 11)]);
     assert_eq!(walk(&mut walker, &stream, &[PAD, KEYS]), (vec![(PAD, 10), (KEYS, 2), (KEYS, 3), (PAD, 11)], true));
@@ -1164,7 +1164,7 @@ fn the_walk_starts_from_the_state_at_rest_that_gameinput_gives_before_any_readin
     // until there are readings.
     struct Starting(Stream);
     const AT_REST: usize = 1000;
-    impl user_interface::Stream for Starting {
+    impl gui_1::Stream for Starting {
         type Reading = usize;
         type Device = u8;
         fn current(&self, device: Option<&u8>) -> Result<usize, windows_core::HRESULT> {
@@ -1181,7 +1181,7 @@ fn the_walk_starts_from_the_state_at_rest_that_gameinput_gives_before_any_readin
         }
     }
     let mut stream = Starting(Stream { readings: Vec::new(), kept: 100 });
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, [AT_REST + MICE as usize]);
     assert_eq!(walker.walk(&stream, &[KEYS, MICE]).readings, Vec::<usize>::new());
     // A key's tap and the mouse's motion, in one frame.
@@ -1200,7 +1200,7 @@ fn a_restart_in_the_history_hands_out_only_what_came_after_the_last_reading() {
     // A stream whose next readings fail, as GetNextReading may for other
     // reasons than age, while the readings are still in the history.
     struct Failing(Stream);
-    impl user_interface::Stream for Failing {
+    impl gui_1::Stream for Failing {
         type Reading = usize;
         type Device = u8;
         fn current(&self, device: Option<&u8>) -> Result<usize, windows_core::HRESULT> {
@@ -1217,7 +1217,7 @@ fn a_restart_in_the_history_hands_out_only_what_came_after_the_last_reading() {
         }
     }
     let mut stream = Failing(Stream { readings: vec![(KEYS, 1), (PAD, 2)], kept: 100 });
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     let walked = walker.walk(&stream, &[PAD, KEYS]);
     assert_eq!(walked.readings, [0, 1]);
     stream.0.readings.extend([(PAD, 3), (KEYS, 4), (PAD, 5)]);
@@ -1225,7 +1225,7 @@ fn a_restart_in_the_history_hands_out_only_what_came_after_the_last_reading() {
     assert_eq!((walked.readings, walked.restarted), (vec![2, 3, 4], true));
     // Without a newest reading at all, there's nothing to start from.
     let empty = Stream { readings: Vec::new(), kept: 100 };
-    let mut walker = user_interface::Walker::default();
+    let mut walker = gui_1::Walker::default();
     assert_eq!(walk(&mut walker, &empty, &[PAD]), (vec![], false));
 }
 
@@ -1260,7 +1260,7 @@ fn the_gamepad_goes_to_rest_as_focus_goes_and_says_nothing_without_it() {
     reader.read(&[gamepad(10, GameInputGamepadA)], &[], &window(None));
     let frame = reader.read(&[], &[], &window(Some((20, false))));
     let gamepads: Vec<&Event> = frame.events.iter().filter(|event| matches!(event, Event::Gamepad(_))).collect();
-    let at_rest = user_interface::Gamepad {
+    let at_rest = gui_1::Gamepad {
         connected: true,
         ..Default::default()
     };
@@ -1376,7 +1376,7 @@ fn a_gamepad_is_connected_from_when_it_connects() {
 // that connects isn't a gamepad.
 #[test]
 fn a_device_s_last_connection_in_a_frame_counts() {
-    let device = |id: usize, kind: GameInputKind| user_interface::Device {
+    let device = |id: usize, kind: GameInputKind| gui_1::Device {
         id,
         supported_input: kind,
         ..Default::default()
@@ -1406,7 +1406,7 @@ fn a_device_s_last_connection_in_a_frame_counts() {
 
 #[test]
 fn the_devices_start_read_frames_and_stop() {
-    let mut devices = user_interface::Devices::new().unwrap();
+    let mut devices = gui_1::Devices::new().unwrap();
     for _ in 0..3 {
         devices.read(&[]);
         std::thread::sleep(std::time::Duration::from_millis(5));

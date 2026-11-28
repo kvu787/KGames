@@ -10,10 +10,10 @@
 // the page for an unsupported setup, and the pointer that a window draws
 // while it has focus.
 
-use user_interface::controls::MENU_BAR_HEIGHT;
-use user_interface::graphics::{AdapterChoice, Gpu, Image, write_png};
-use user_interface::tokens::PERF_BAR_HEIGHT;
-use user_interface::{
+use gui_1::controls::MENU_BAR_HEIGHT;
+use gui_1::graphics::{AdapterChoice, Gpu, Image, write_png};
+use gui_1::tokens::PERF_BAR_HEIGHT;
+use gui_1::{
     Button, Canvas, Card, CheckBox, Color, ComboBox, Context, Cursor, Event, Headless, Icon, Interface, Key, ListView, MenuBar, MenuItem, MouseButton, Palette,
     Point, Program, RadioGroup, Rect, ScrollArea, Segmented, SelectorBar, Sense, Slider, Text, Theme, ThemeKind, ToggleSwitch, Tree, Ui, View, Widget, unsupported_setup,
 };
@@ -682,7 +682,7 @@ fn the_pointer_is_drawn_in_the_shape_that_the_widget_under_it_asks_for_while_the
                     }
                 }
             }
-            let outside: Vec<_> = changed.iter().filter(|(x, y)| !near.contains(user_interface::Point::new(*x as f32, *y as f32))).collect();
+            let outside: Vec<_> = changed.iter().filter(|(x, y)| !near.contains(gui_1::Point::new(*x as f32, *y as f32))).collect();
             let filled = changed.iter().any(|&(x, y)| close(with.pixel(x, y), fill));
             let outlined = changed.iter().any(|&(x, y)| close(with.pixel(x, y), outline));
             if changed.is_empty() || !outside.is_empty() || !filled || outlined {
@@ -713,7 +713,7 @@ fn the_pointer_is_drawn_where_it_is_in_parts_of_a_pixel() {
     let at = app.target("Shape0").center();
     app.move_point(at);
     let whole = app.render(&mut gpu).unwrap();
-    app.move_point(user_interface::Point::new(at.x + 0.5, at.y));
+    app.move_point(gui_1::Point::new(at.x + 0.5, at.y));
     let half = app.render(&mut gpu).unwrap();
     save(&crop(&half, Rect::new(at.x - 4.0, at.y - 4.0, 24.0, 24.0), 8), "PointerHalfPixel");
     let area = Rect::new(at.x - 4.0, at.y - 4.0, 24.0, 24.0);
@@ -727,7 +727,7 @@ fn the_pointer_is_drawn_where_it_is_in_parts_of_a_pixel() {
 #[test]
 fn an_unsupported_setup_says_what_is_wrong() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let mut app = Headless::with_size(Unsupported, ThemeKind::Light, user_interface::Size::new(1280.0, 720.0));
+    let mut app = Headless::with_size(Unsupported, ThemeKind::Light, gui_1::Size::new(1280.0, 720.0));
     let image = app.render(&mut gpu).unwrap();
     save(&image, "UnsupportedSetup");
     // The window's corner is the background, and the box's middle has the

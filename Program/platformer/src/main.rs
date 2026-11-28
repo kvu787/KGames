@@ -3,10 +3,10 @@
 
 use std::process::ExitCode;
 
+use gui_1::Options;
 use platformer::program::Platformer;
-use user_interface::Options;
 
 fn main() -> ExitCode {
     let options = Options::new(platformer::NAME, platformer::FOLDER).gamepad();
-    user_interface::run(options, |startup| Ok(Platformer::start(startup)))
+    gui_1::run(options, |startup| Ok(Platformer::start(startup)))
 }

@@ -9,7 +9,7 @@ publish = false
 paint-settings = { path = "../../Library/paint-settings" }
 simple-paint = { path = "../../Library/simple-paint" }
 simple-paint-demo = { path = "../../Program/simple-paint-demo" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [lints]

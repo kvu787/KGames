@@ -1,4 +1,4 @@
-// The platformer as a Program, which Library/user-interface's main loop runs.
+// The platformer as a Program, which Library/gui-1's main loop runs.
 // Each step of a frame's input is one message: the step's controls, which
 // the game turns into its one-off actions, a step by the time since the step
 // before, which only the frame's last step has, and events, drained to
@@ -6,8 +6,8 @@
 // The app bar goes between the unlocked levels and starts a run over, and
 // the cards show the run and the events as they happen.
 
+use gui_1::{Context, Program, Severity, Startup, Tree, Ui};
 use json::Value;
-use user_interface::{Context, Program, Severity, Startup, Tree, Ui};
 
 use crate::cards;
 use crate::controls::Controls;

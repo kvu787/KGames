@@ -1,12 +1,12 @@
 // Tests the showcase without a window: what each widget does with input, in
 // the cards' real layout, and in both themes.
 
+use gui_1::json::Value;
+use gui_1::controls::{INFO_BAR_MIN_HEIGHT, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
+use gui_1::graphics::{AdapterChoice, Gpu};
+use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, TOOLTIP_DELAY, WINDOW_HEIGHT};
+use gui_1::{Cursor, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Point, Rect, Startup, Theme, ThemeKind, slider_rail};
 use ui_showcase::showcase::Showcase;
-use user_interface::json::Value;
-use user_interface::controls::{INFO_BAR_MIN_HEIGHT, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
-use user_interface::graphics::{AdapterChoice, Gpu};
-use user_interface::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, TOOLTIP_DELAY, WINDOW_HEIGHT};
-use user_interface::{Cursor, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Point, Rect, Startup, Theme, ThemeKind, slider_rail};
 
 fn showcase() -> Headless<Showcase> {
     Headless::new(Showcase::default())
@@ -109,7 +109,7 @@ fn starting_in_the_dark_theme_logs_no_change_of_theme() {
 // drawn, in the theme it started in.
 #[test]
 fn two_theme_toggles_in_one_frame_cancel() {
-    use user_interface::Event;
+    use gui_1::Event;
     let mut app = showcase();
     assert_eq!(app.ui.theme().kind, ThemeKind::Light);
     // The button fires on its press, so its press frame also presses F9.
@@ -138,7 +138,7 @@ fn two_theme_toggles_in_one_frame_cancel() {
 // row shows Basalt, the first item with a "b", where it showed Aurora.
 #[test]
 fn a_press_after_a_letter_in_one_frame_lands_on_the_list_the_letter_filtered() {
-    use user_interface::{Event, Key};
+    use gui_1::{Event, Key};
     let mut app = showcase();
     app.click("Search");
     let center = app.target("Items/0").center();
@@ -519,7 +519,7 @@ fn benchmark_frame_time() {
     app.frames(100);
     let start = std::time::Instant::now();
     let frames = 1000;
-    let mut phases = user_interface::FramePhases::default();
+    let mut phases = gui_1::FramePhases::default();
     for _ in 0..frames {
         app.frame();
         let frame = app.ui.phases();

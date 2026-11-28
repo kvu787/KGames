@@ -4,9 +4,9 @@
 // on, as PresentMon's input latency does. The presents' fates are made up,
 // on the performance counter's clock, near now.
 
+use gui_1::clock;
+use gui_1::performance::{Frame, LatencyState, Performance};
 use present_timing::{Present, PresentMode};
-use user_interface::clock;
-use user_interface::performance::{Frame, LatencyState, Performance};
 
 fn ticks(milliseconds: f64) -> i64 {
     (milliseconds * clock::frequency() as f64 / 1000.0) as i64

@@ -1,10 +1,10 @@
-// The test, as a program that Library/user-interface runs: where the car is,
+// The test, as a program that Library/gui-1 runs: where the car is,
 // what S and F2 do, the card over the scene, and the scene, which fills the
 // window under the card. The car keeps time while the window is minimized.
 
 use graphics::{Frame, Gpu};
+use gui_1::{Context, InfoCard, Program, Startup, Tree, Ui};
 use json::Value;
-use user_interface::{Context, InfoCard, Program, Startup, Tree, Ui};
 
 use crate::controls;
 use crate::scene::{Scene, car_placement};

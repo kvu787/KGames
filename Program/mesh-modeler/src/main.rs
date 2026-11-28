@@ -3,9 +3,9 @@
 
 use std::process::ExitCode;
 
+use gui_1::Options;
 use mesh_modeler::modeler::Modeler;
-use user_interface::Options;
 
 fn main() -> ExitCode {
-    user_interface::run(Options::new("MeshModeler", env!("CARGO_MANIFEST_DIR")), |startup| Ok(Modeler::start(startup)))
+    gui_1::run(Options::new("MeshModeler", env!("CARGO_MANIFEST_DIR")), |startup| Ok(Modeler::start(startup)))
 }

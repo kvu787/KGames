@@ -7,9 +7,9 @@ with [SimplePaint](../../Library/simple-paint/README.md), or draws unlit, in the
 The mesh and its edits are [Library/polygon-mesh](../../Library/polygon-mesh/README.md)'s.
 
 Like every KGames GUI program, it's built on
-[Library/user-interface](../../Library/user-interface/README.md), after Fluent 2, in its light
+[Library/gui-1](../../Library/gui-1/README.md), after Fluent 2, in its light
 theme, ignores input without focus, and supports the one
-[window setup](../../Library/user-interface/README.md#window-setup).
+[window setup](../../Library/gui-1/README.md#window-setup).
 
 ## What it shows
 
@@ -120,14 +120,14 @@ Program\RunInBackground\RunInBackground.ps1 mesh-modeler --all-scripts
 ```
 
 The tests in `Test/mesh-modeler` drive the modeler through its real layout, which
-`user_interface::Headless` builds without a window or a GPU: clicks, Shift and Alt clicks and
+`gui_1::Headless` builds without a window or a GPU: clicks, Shift and Alt clicks and
 boxes in the view, the camera, modal moves, rotations with snapping, extrusions and insets and
 their cancelling, loop cuts, the Paint tool, creases, subdivision, the menus, the dialogs,
 saving, opening and exporting, and starting over with changes. They check that the cards fit the
 window, and draw frames offscreen with the GPU, with either shader, subdivided and selected.
 
 The scripts in `Test/mesh-modeler/Scripts` run the same kinds of input through the real window,
-as [Library/user-interface](../../Library/user-interface/README.md#testing) describes. A scripted
+as [Library/gui-1](../../Library/gui-1/README.md#testing) describes. A scripted
 run saves models in its output folder, not in the modeler's. The state that scripts save and
 check has the model's `Name`, whether it's `Dirty`, the `Mode` and `Tool`, the modal
 `Operation` with its `Kind`, `Axis` and `Amount`, what's under the pointer as `Hover`, the
@@ -154,7 +154,7 @@ much of the world the view's height shows.
 
 | Path                   | Contents                                                                  |
 | ---------------------- | ------------------------------------------------------------------------- |
-| `src/main.rs`          | Runs the modeler with Library/user-interface's main loop                  |
+| `src/main.rs`          | Runs the modeler with Library/gui-1's main loop                           |
 | `src/lib.rs`           | The modeler's parts, as a library that `Test/mesh-modeler` tests          |
 | `src/modeler.rs`       | The modeler as a program: its state, its commands, and the scene it draws |
 | `src/cards.rs`         | Lays out the app bar, the cards and the dialogs in fixed pixels           |

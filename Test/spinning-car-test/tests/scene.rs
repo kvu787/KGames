@@ -4,12 +4,12 @@
 
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 
+use gui_1::graphics::{AdapterChoice, Gpu, write_png};
+use gui_1::tokens::{PAGE_PADDING, PERF_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Headless, InfoCard, Rect, Theme};
 use spinning_car_test::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
 use spinning_car_test::settings::SceneSettings;
 use spinning_car_test::spinning_car::SpinningCar;
-use user_interface::graphics::{AdapterChoice, Gpu, write_png};
-use user_interface::tokens::{PAGE_PADDING, PERF_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{Headless, InfoCard, Rect, Theme};
 
 fn car() -> Headless<SpinningCar> {
     Headless::new(SpinningCar::new(SceneSettings::default()))

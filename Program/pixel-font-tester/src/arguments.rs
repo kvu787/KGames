@@ -1,5 +1,5 @@
 // The tester's command line. It takes the options that RunInBackground gives
-// every program, like Library/user-interface's programs do, and some of its
+// every program, like Library/gui-1's programs do, and some of its
 // own, for runs that can't type: the text to start with, the size, and the
 // spacing between characters.
 

@@ -1,4 +1,4 @@
-# UserInterface
+# Gui1
 
 KGames' user interface library, for Win32, Direct3D 12 and DirectWrite, after Microsoft's
 [Fluent 2](https://fluent2.microsoft.design) design system as WinUI 3 implements it on Windows 11,
@@ -25,7 +25,7 @@ the library keeps by the widget's name.
 ## A program
 
 ```rust
-use user_interface::{AppBar, Button, Card, Context, Icon, Options, Program, Slider, Startup, Status, Tree, Ui};
+use gui_1::{AppBar, Button, Card, Context, Icon, Options, Program, Slider, Startup, Status, Tree, Ui};
 
 struct Volume {
     level: f64,
@@ -65,7 +65,7 @@ impl Program for Volume {
 }
 
 fn main() -> std::process::ExitCode {
-    user_interface::run(Options::new("Volume", env!("CARGO_MANIFEST_DIR")), |_startup: &mut Startup| {
+    gui_1::run(Options::new("Volume", env!("CARGO_MANIFEST_DIR")), |_startup: &mut Startup| {
         Ok(Volume { level: 50.0 })
     })
 }
@@ -286,7 +286,7 @@ before, but reports gamepads' whole state, their held buttons too.
   left, unless the program that got focus has confined the cursor already, whose confinement the
   window leaves alone, or the window is minimized. The next bullet says how Windows' cursor mode
   differs. `platform/cursor.rs` decides all of it, on what Windows says as the main loop checks
-  focus on every pass, and `Test/user-interface/tests/cursor.rs` tests it. So the windows beside it
+  focus on every pass, and `Test/gui-1/tests/cursor.rs` tests it. So the windows beside it
   and the taskbar can't be reached with the mouse while the window has focus: Alt+Tab or the
   Windows key leave it. A window that's always on top over it, like Task Manager's can be, still
   gets the clicks under Windows' hidden cursor, which goes its own way inside the client area,
@@ -432,7 +432,7 @@ default, and a notice under the app bar says what's wrong. A file that's there b
 like one that isn't UTF-8, is never written over: every setting has its default, and a notice
 says why. `Headless::start` starts a program in
 the theme that its `Startup`'s settings say, as a run does. Every program's `Settings.json` lists
-every one of the settings that every program has, which `Test/user-interface` checks.
+every one of the settings that every program has, which `Test/gui-1` checks.
 
 | Setting        | Value                                                                    |
 | -------------- | ------------------------------------------------------------------------ |
@@ -643,7 +643,7 @@ The state is the program's, and the interface's as `Interface`: the `Theme`, `Si
 `Menu/File/Menu/Save`, and a dialog's buttons like `Question/Primary`. A scripted run reads and
 writes its files in its output folder, through `startup.data_folder`.
 
-`Test/user-interface` tests the library itself, with a GPU test that draws offscreen.
+`Test/gui-1` tests the library itself, with a GPU test that draws offscreen.
 
 ## Layout
 

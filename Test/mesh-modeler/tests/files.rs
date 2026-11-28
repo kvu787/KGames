@@ -4,11 +4,11 @@
 
 use std::path::{Path, PathBuf};
 
+use gui_1::{Event, Headless, Key, Modifiers};
 use mesh_modeler::document::{self, Document};
 use mesh_modeler::modeler::Modeler;
 use mesh_modeler::paint::{MAXIMUM_PAINTS, Paint};
 use polygon_mesh::{Edge, primitives};
-use user_interface::{Event, Headless, Key, Modifiers};
 
 fn folder(test: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("MeshModelerFiles").join(test);
@@ -23,7 +23,7 @@ fn a_document_keeps_its_mesh_creases_and_paints_through_json() {
     document.mesh = primitives::torus(1.0, 0.25, 12, 8);
     document.mesh.assign_material([3, 4], 2);
     document.mesh.set_crease(Edge::new(0, 1), 2.5);
-    document.paints[1].set_color(user_interface::Color::hex(0x336699));
+    document.paints[1].set_color(gui_1::Color::hex(0x336699));
     document.paints[1].parameters.shift = 0.25;
     document.paints[1].name = "Steel".to_string();
     let text = document.to_json();

@@ -10,7 +10,7 @@ game-input = { path = "../../Library/game-input" }
 game-input-raw = { path = "../../Library/game-input-raw" }
 game-input-demo = { path = "../../Program/game-input-demo" }
 json = { path = "../../Library/json" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 
 [dependencies.windows-core]
 workspace = true

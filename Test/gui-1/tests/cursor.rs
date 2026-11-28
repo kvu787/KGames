@@ -3,7 +3,7 @@
 // Windows, through whole sequences, without a window, as one with focus is
 // what the facts describe, and tests never take focus.
 
-use user_interface::{ClipHolder, CursorAction, CursorFacts, CursorKeeper, CursorMode, clip_holder, on_screens};
+use gui_1::{ClipHolder, CursorAction, CursorFacts, CursorKeeper, CursorMode, clip_holder, on_screens};
 use windows_api_raw::{POINT, RECT};
 
 use CursorAction::{Confine, Hide, Place, PlacePointer, Release, Show};

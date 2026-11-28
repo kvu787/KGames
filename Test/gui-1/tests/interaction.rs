@@ -3,17 +3,17 @@
 // focus, which only text fields take, popups, menus, dialogs, tooltips,
 // notices, editing, and palettes.
 
-use user_interface::json::Value;
-use user_interface::controls::{COMBO_BOX_ITEM_HEIGHT, COMBO_BOX_POPUP_MAX_ITEMS, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
-use user_interface::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, TOOLTIP_DELAY};
-use user_interface::{
+use gui_1::json::Value;
+use gui_1::controls::{COMBO_BOX_ITEM_HEIGHT, COMBO_BOX_POPUP_MAX_ITEMS, MENU_BAR_HEIGHT, MENU_BAR_ITEM_MARGIN, MENU_BAR_ITEM_PADDING};
+use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, TOOLTIP_DELAY};
+use gui_1::{
     AppBar, Button, Card, CheckBox, Color, ColorField, ComboBox, Context, Cover, Dialog, DialogResult, Element, Event, Form, Group, Headless, Icon,
     Key, ListView, MenuBar, MenuItem, Modifiers, MouseButton, NumberBox, Palette, Point, Program, Rect, ScrollArea, Segmented, Sense, Severity,
     Slider, Startup, Text, TextBox, ThemeKind, TooltipLine, Tree, Ui, View, ViewInput, WHEEL_SCROLL,
 };
 
 // Where the program's part of the window starts, under the PerfBar.
-const PERF_BAR: f32 = user_interface::tokens::PERF_BAR_HEIGHT;
+const PERF_BAR: f32 = gui_1::tokens::PERF_BAR_HEIGHT;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -398,8 +398,8 @@ fn a_focused_text_field_takes_the_keys_that_type() {
     assert_eq!((app.program.text.as_str(), app.program.shortcut), ("ab cd", 2));
     // A press puts the caret where it is.
     let field = app.target("Field");
-    let a = app.ui.fonts().measure("a", user_interface::tokens::BODY).width;
-    app.click_point(Point::new(field.x + user_interface::controls::TEXT_BOX_PADDING.left + a + 1.0, field.center().y)).type_text("x");
+    let a = app.ui.fonts().measure("a", gui_1::tokens::BODY).width;
+    app.click_point(Point::new(field.x + gui_1::controls::TEXT_BOX_PADDING.left + a + 1.0, field.center().y)).type_text("x");
     assert_eq!(app.program.text, "axb cd");
     // A press elsewhere takes focus away, and the keys are the program's
     // again.
@@ -581,7 +581,7 @@ fn toggles_sliders_and_number_boxes_change_their_values() {
     app.click("Check");
     assert!(app.program.checked);
     // The slider stays inside its allowed values, though its rail is wider.
-    let (left, _) = user_interface::slider_rail(app.target("Level"));
+    let (left, _) = gui_1::slider_rail(app.target("Level"));
     app.press_point(Point::new(left, app.target("Level").center().y)).release();
     assert!((app.program.level - 0.2).abs() < 1e-9, "{}", app.program.level);
     app.scroll("Level", 0.5).scroll("Level", 0.5);
@@ -780,7 +780,7 @@ impl Program for Alone {
 fn a_dialog_s_lone_button_takes_the_right_half_of_its_row() {
     let app = Headless::new(Alone);
     let (dialog, close) = (app.target("Alone"), app.target("Alone/Close"));
-    let (padding, gap) = (user_interface::controls::DIALOG_PADDING, user_interface::controls::DIALOG_BUTTON_GAP);
+    let (padding, gap) = (gui_1::controls::DIALOG_PADDING, gui_1::controls::DIALOG_BUTTON_GAP);
     let row = dialog.width - padding * 2.0;
     assert_eq!((close.right(), close.width), (dialog.right() - padding, ((row - gap) / 2.0).floor()));
 }
@@ -813,8 +813,8 @@ impl Program for Bare {
 fn a_dialog_s_content_without_a_message_has_its_padding_under_it() {
     let app = Headless::new(Bare);
     let (dialog, inside) = (app.target("Bare"), app.target("Inside"));
-    let padding = user_interface::controls::DIALOG_PADDING;
-    let commands = padding * 2.0 + user_interface::tokens::CONTROL_HEIGHT;
+    let padding = gui_1::controls::DIALOG_PADDING;
+    let commands = padding * 2.0 + gui_1::tokens::CONTROL_HEIGHT;
     assert_eq!(inside.bottom() + padding, dialog.bottom() - commands);
 }
 #[test]
@@ -1208,10 +1208,10 @@ fn the_wheel_moves_a_slider_whose_rail_runs_from_its_maximum() {
 fn headed_columns_sit_side_by_side_under_their_headers() {
     let mut form = Form::new(Rect::new(400.0, PERF_BAR + 10.0, 400.0, 200.0));
     let [left, right] = form.headed_columns(&mut Tree::<()>::new(), ["Left", "Right"], 32.0);
-    let header = user_interface::tokens::BODY.line_height + user_interface::controls::TEXT_BOX_HEADER_GAP;
+    let header = gui_1::tokens::BODY.line_height + gui_1::controls::TEXT_BOX_HEADER_GAP;
     assert_eq!(left.y, PERF_BAR + 10.0 + header);
     assert_eq!((left.height, right.y), (32.0, left.y));
-    assert_eq!(right.x - left.right(), user_interface::tokens::CARD_PADDING);
+    assert_eq!(right.x - left.right(), gui_1::tokens::CARD_PADDING);
     assert_eq!(right.right(), 800.0);
 }
 
@@ -1219,8 +1219,8 @@ fn headed_columns_sit_side_by_side_under_their_headers() {
 fn a_gamepad_s_combination_has_a_keycap_for_each_part() {
     let mut app = Headless::new(Ported::default());
     let fonts = app.ui.fonts();
-    let keys = user_interface::Keycaps::width(fonts, "RB+Left stick");
-    let parts = user_interface::Keycaps::key_width(fonts, "RB") + user_interface::Keycaps::key_width(fonts, "Left stick");
+    let keys = gui_1::Keycaps::width(fonts, "RB+Left stick");
+    let parts = gui_1::Keycaps::key_width(fonts, "RB") + gui_1::Keycaps::key_width(fonts, "Left stick");
     assert!(keys > parts && keys < parts + 16.0, "{keys} {parts}");
 }
 
@@ -1327,8 +1327,8 @@ fn a_caret_in_text_the_program_replaced_lands_on_a_character() {
     app.click("Field").type_text("abc");
     // The caret goes after the a.
     let field = app.target("Field");
-    let a = app.ui.fonts().measure("a", user_interface::tokens::BODY).width;
-    app.click_point(Point::new(field.x + user_interface::controls::TEXT_BOX_PADDING.left + a + 1.0, field.center().y));
+    let a = app.ui.fonts().measure("a", gui_1::tokens::BODY).width;
+    app.click_point(Point::new(field.x + gui_1::controls::TEXT_BOX_PADDING.left + a + 1.0, field.center().y));
     // The caret was inside the two-byte character's bytes.
     app.program.replace = true;
     app.frame().type_text("x");

@@ -1,8 +1,8 @@
 // The card that test programs float over their scenes: its name, where it
 // goes, and F2, which shows and hides it.
 
-use user_interface::tokens::PAGE_PADDING;
-use user_interface::{Context, Headless, InfoCard, Key, Program, Tree, Ui};
+use gui_1::tokens::PAGE_PADDING;
+use gui_1::{Context, Headless, InfoCard, Key, Program, Tree, Ui};
 
 struct Test {
     shown: bool,

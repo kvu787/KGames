@@ -8,9 +8,9 @@
 // follow the pointer from where they began until a click or Enter keeps them,
 // or a right-click or Esc takes them back.
 
+use gui_1::{Point, Rect};
 use math::{Matrix, Vector3, add, dot, length, normalize, scale, subtract};
 use polygon_mesh::{Edge, Hit, Mesh, SelectMode, Selection, SubdivisionSurface, Triangles, primitives};
-use user_interface::{Point, Rect};
 
 use crate::camera::Camera;
 use crate::document::{Document, Snapshot};

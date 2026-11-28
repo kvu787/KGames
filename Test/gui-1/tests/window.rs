@@ -2,7 +2,7 @@
 // Windows' cursor, and the cursor's mode. The window is made hidden and
 // never shown, so nothing opens on a display, and nothing takes focus.
 
-use user_interface::{Cursor, CursorMode, Theme, ThemeKind, Window};
+use gui_1::{Cursor, CursorMode, Theme, ThemeKind, Window};
 use windows_api_raw::*;
 
 // Until its first frame is presented, a window shows what it paints with GDI.

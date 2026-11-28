@@ -17,7 +17,7 @@ test = false
 
 [dependencies]
 json = { path = "../../Library/json" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

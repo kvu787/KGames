@@ -1,12 +1,12 @@
 // Play through its frames, as the main loop runs them, with input that the
-// tests make up, without a window, with Library/user-interface's Headless:
+// tests make up, without a window, with Library/gui-1's Headless:
 // driving with the gamepad and the keys, braking, crashing, the vehicles,
 // the scenes, the camera, the card, and settings that name what isn't
 // there. And the 3D view, drawn offscreen with the GPU.
 
-use user_interface::graphics::{AdapterChoice, Gpu, Image};
-use user_interface::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{Gamepad, GamepadButtons, Headless, Key, Modifiers, Point, Startup};
+use gui_1::graphics::{AdapterChoice, Gpu, Image};
+use gui_1::tokens::{APP_BAR_HEIGHT, PAGE_PADDING, PERF_BAR_HEIGHT, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Gamepad, GamepadButtons, Headless, Key, Modifiers, Point, Startup};
 use veehiicuul::camera::{self, to_ground};
 use veehiicuul::controls::Controls;
 use veehiicuul::game::PAUSE;

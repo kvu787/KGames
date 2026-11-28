@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use game_input_demo::game_input_source::{GameInputSource, missed_events};
 use game_input_demo::input::Input;
 
-fn device(id: usize, label: &str) -> user_interface::Device {
-    user_interface::Device {
+fn device(id: usize, label: &str) -> gui_1::Device {
+    gui_1::Device {
         id,
         label: label.to_string(),
         ..Default::default()
@@ -40,7 +40,7 @@ fn what_frames_that_the_demo_missed_did_to_the_devices() {
 // it reads no readings.
 #[test]
 fn the_demo_shows_the_devices_that_connected_in_frames_that_it_did_not_run() {
-    let devices = Rc::new(RefCell::new(user_interface::Devices::new().unwrap()));
+    let devices = Rc::new(RefCell::new(gui_1::Devices::new().unwrap()));
     // The frames of the error page, until GameInput has reported a device.
     let start = Instant::now();
     loop {

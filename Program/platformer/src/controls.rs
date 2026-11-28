@@ -12,7 +12,7 @@
 // Without the window's focus, the interface has no input at all, so the
 // controls are at rest.
 
-use user_interface::{GamepadButtons, Key, Ui};
+use gui_1::{GamepadButtons, Key, Ui};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Controls {

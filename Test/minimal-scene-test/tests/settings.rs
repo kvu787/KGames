@@ -3,11 +3,11 @@
 
 use std::path::Path;
 
+use gui_1::graphics::{AdapterChoice, Gpu, write_png};
+use gui_1::{CommonSettings, Headless, InfoCard, Point, Settings, Startup, Theme};
 use minimal_scene_test::moving_sphere::MovingSphere;
 use minimal_scene_test::settings::SceneSettings;
 use simple_paint::{Material, Parameters};
-use user_interface::graphics::{AdapterChoice, Gpu, write_png};
-use user_interface::{CommonSettings, Headless, InfoCard, Point, Settings, Startup, Theme};
 
 #[test]
 fn the_defaults_are_a_constant_color_sphere_and_materials_that_simple_paint_accepts() {

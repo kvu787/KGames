@@ -1,5 +1,5 @@
 // Describes the modeler's interface from its state, with
-// Library/user-interface's widgets: the app bar with its menu bar, the status
+// Library/gui-1's widgets: the app bar with its menu bar, the status
 // bar, and the cards, which have fixed places in pixels for the client area
 // that programs support, 2560 x 1440 in borderless fullscreen. The view and
 // the cards at the bottom of the side columns get what's left of its height.
@@ -10,15 +10,15 @@
 // the shader and subdivision, and Paints, with the paints and SimplePaint's
 // settings for the one picked.
 
-use simple_paint::{INTERIOR_MAXIMUM, MARGIN};
-use user_interface::tokens::{
+use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, CAPTION, CARD_GAP, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, CONTROL_HEIGHT, MONO, PAGE_PADDING, SPACE_M,
     SPACE_S, SPACE_XS, STATUS_BAR_HEIGHT,
 };
-use user_interface::{
+use gui_1::{
     AppBar, Border, Button, Canvas, Card, ColorField, ColorPicker, ComboBox, Cursor, Dialog, Field, Form, Icon, Insets, ListView, MenuBar,
     MenuItem, Rect, Segmented, Severity, Size, Slider, Status, Swatch, Text, TextBox, ToggleSwitch, Tree, Ui, View,
 };
+use simple_paint::{INTERIOR_MAXIMUM, MARGIN};
 
 use crate::camera::Viewpoint;
 use crate::editing::{Mode, Primitive, Tool};
@@ -429,7 +429,7 @@ fn paints_card(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>, rect: R
     let counts: Vec<usize> = (0..document.paints.len())
         .map(|paint| document.mesh.faces.iter().filter(|face| face.material as usize == paint).count())
         .collect();
-    let paints: Vec<(String, user_interface::Color)> = document.paints.iter().map(|paint| (paint.name.clone(), paint.color())).collect();
+    let paints: Vec<(String, gui_1::Color)> = document.paints.iter().map(|paint| (paint.name.clone(), paint.color())).collect();
     let index = modeler.editor.active_paint;
     let labels: Vec<String> = paints.iter().map(|(name, _)| name.clone()).collect();
     let list = ListView::new(paints.len(), ROW_HEIGHT)
@@ -529,7 +529,7 @@ fn prompt(modeler: &Modeler, ui: &mut Ui, tree: &mut Tree<Message>) {
                 let row = form.control(dialog, "Name");
                 dialog.add("SaveAs/Name", row, TextBox::new(&draft).max_length(64).placeholder("Name the model").on_change(Message::NameDraft));
                 if let Some(error) = &error {
-                    dialog.draw(form.rest(), Text::paragraph(error).style(CAPTION).color(user_interface::TextColor::Custom(ui.theme().critical)));
+                    dialog.draw(form.rest(), Text::paragraph(error).style(CAPTION).color(gui_1::TextColor::Custom(ui.theme().critical)));
                 }
             });
         }

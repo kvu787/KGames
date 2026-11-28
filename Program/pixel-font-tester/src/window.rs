@@ -1,4 +1,4 @@
-// The tester's Win32 window. It isn't built on Library/user-interface, so it
+// The tester's Win32 window. It isn't built on Library/gui-1, so it
 // does what that library's window does for every other program, as far as
 // the tester needs it:
 //
@@ -29,7 +29,7 @@ use crate::layout::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::tester::{Input, Key, Modifiers};
 
 // RunInBackground finds programs' windows by this class, which
-// Library/user-interface's windows have.
+// Library/gui-1's windows have.
 const CLASS: PCWSTR = w!("MainWindow");
 
 // What the window procedure shares with the window, by GWLP_USERDATA. Both

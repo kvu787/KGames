@@ -1,10 +1,10 @@
 // Describes the demo's cards in fixed pixels from what the demo read, with
-// Library/user-interface's widgets and canvases: the app bar, the status bar,
+// Library/gui-1's widgets and canvases: the app bar, the status bar,
 // and between them three columns of cards. The first has the Gamepad card
 // over the Keyboard and Mouse cards, the second the Latest input event card
 // over the Devices card, and the third the Event log. The demo supports one
 // window setup, borderless fullscreen on a 2560 × 1440 display (see
-// Library/user-interface's README), so the cards have fixed places in pixels.
+// Library/gui-1's README), so the cards have fixed places in pixels.
 // The bottom row of cards and the log get what's left of the height.
 //
 // The combo box and the Devices card's rows are the library's widgets, which
@@ -13,14 +13,14 @@
 // devices' readings.
 
 use game_input_raw::*;
-use user_interface::controls::{
+use gui_1::controls::{
     INFO_BADGE_HEIGHT, LIST_ITEM_BACKPLATE_MARGIN, LIST_ITEM_HEIGHT, SCROLL_BAR_SIZE, SELECTION_PILL_LENGTH, SELECTION_PILL_THICKNESS,
 };
-use user_interface::tokens::{
+use gui_1::tokens::{
     BODY, BODY_STRONG, CAPTION, CARD_GAP, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, CONTROL_HEIGHT, ICON, MONO, RADIUS_CONTROL,
     SPACE_L, SPACE_M, SPACE_S, SPACE_XS, SPACE_XXL,
 };
-use user_interface::{
+use gui_1::{
     Align, AppBar, Badge, Border, Canvas, Card, Color, ComboBox, Divider, Field, Icon, IconView, Insets, KEYCAP_HEIGHT, Keycaps, ListView,
     Painter, Point, Rect, ScrollArea, Severity, Size, Span, Status, StatusIcon, Text, TextColor, Theme, Tooltip, TooltipLine, Tree, Ui,
 };

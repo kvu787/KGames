@@ -1,11 +1,11 @@
 [package]
-name = "user-interface"
+name = "gui-1"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
 
 [lib]
-# Every test is in Test/user-interface.
+# Every test is in Test/gui-1.
 test = false
 doctest = false
 

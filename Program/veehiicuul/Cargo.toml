@@ -23,7 +23,7 @@ math = { path = "../../Library/math" }
 meshes = { path = "../../Library/meshes" }
 paint-settings = { path = "../../Library/paint-settings" }
 simple-paint = { path = "../../Library/simple-paint" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]

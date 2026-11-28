@@ -17,7 +17,7 @@
 // apply the pointer's input, as update runs them; and `hover` finds what's
 // under the pointer once the step's edits are done.
 
-use user_interface::{Key, MouseButton, Shortcut, Ui, ViewInput};
+use gui_1::{Key, MouseButton, Shortcut, Ui, ViewInput};
 
 use crate::editing::{Axis, Drawn, Element, Tool};
 use crate::modeler::{COMMANDS, Command, Message, Modeler};
@@ -177,7 +177,7 @@ pub fn hover(modeler: &mut Modeler) {
 }
 
 // The face of the mesh under the pointer, through what the view draws.
-fn face_at(modeler: &Modeler, point: user_interface::Point, drawn: Drawn) -> Option<usize> {
+fn face_at(modeler: &Modeler, point: gui_1::Point, drawn: Drawn) -> Option<usize> {
     let (origin, direction) = modeler.camera.ray(point, modeler.view);
     drawn.hit(origin, direction).map(|hit| hit.face)
 }

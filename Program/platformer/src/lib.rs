@@ -1,7 +1,7 @@
 // The platformer's parts, as a library, so that Test/platformer can test
 // them without a window: the levels, the physics, the events and the game
 // they drive, the progress that persists, and the program that
-// Library/user-interface runs. main.rs is the program.
+// Library/gui-1 runs. main.rs is the program.
 
 pub mod cards;
 pub mod controls;

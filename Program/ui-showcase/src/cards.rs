@@ -6,11 +6,11 @@
 // `view` describes the page from the showcase's state, and changes nothing:
 // each widget carries the message that the input on it sends.
 
-use user_interface::tokens::{
+use gui_1::tokens::{
     BODY, BODY_LARGE, BODY_STRONG, CAPTION, CARD_GAP, CONTROL_HEIGHT, DISPLAY, ICON,
     ICON_LARGE, MONO, MONO_CAPTION, RADIUS_CONTROL, RADIUS_OVERLAY, SPACE_L, SPACE_M, SPACE_S, SPACE_XS, SUBTITLE, TITLE, TITLE_LARGE,
 };
-use user_interface::{
+use gui_1::{
     Align, AppBar, Badge, Border, Brush, Button, Canvas, Card, CheckBox, Color, ColorField, ColorPicker, ComboBox, Corners, Cursor, CursorView,
     Dialog, Draw, Expander, ExpanderContent, Field, Form, HyperlinkButton, Icon, IconView, InfoBar, Insets, Interface, Keycaps, ListView, MenuBar,
     MenuItem, NumberBox, Palette, Point, ProgressBar, ProgressRing, RadioGroup, Rect, Run, Segmented, SelectorBar, Sense, Severity, Size,
@@ -326,7 +326,7 @@ fn type_ramp(tree: &mut Tree<Message>, mut area: Rect) {
         ("Title large · 40 on 52", TITLE_LARGE, "Fluent"),
         ("Display · 68 on 92", DISPLAY, "Fluent"),
         ("Mono · 13 on 20", MONO, "The quick brown fox jumps"),
-        ("Mono strong · 13 on 20", MONO.weight(user_interface::Weight::Semibold), "The quick brown fox jumps"),
+        ("Mono strong · 13 on 20", MONO.weight(gui_1::Weight::Semibold), "The quick brown fox jumps"),
         ("Mono caption · 12 on 16", MONO_CAPTION, "The quick brown fox jumps"),
     ];
     for (label, style, sample) in styles {
@@ -426,7 +426,7 @@ fn shapes(ui: &mut Ui, tree: &mut Tree<Message>, area: Rect) {
             let vertical = Rect::new(rest.x, rest.y + 168.0, 120.0, 80.0);
             painter.shape(vertical, Corners::top(16.0), Brush::vertical(vertical, theme.data.teal, theme.data.blue), None);
             let bordered = Rect::new(rest.x + 140.0, rest.y + 168.0, 120.0, 80.0);
-            painter.shape(bordered, RADIUS_CONTROL, theme.control_fill, Some(user_interface::Elevation::Control.border(&theme, bordered)));
+            painter.shape(bordered, RADIUS_CONTROL, theme.control_fill, Some(gui_1::Elevation::Control.border(&theme, bordered)));
             painter.text_in(bordered, "Elevation border", CAPTION, theme.text_secondary, Align::Center);
         }),
     );

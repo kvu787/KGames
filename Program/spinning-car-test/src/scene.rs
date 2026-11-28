@@ -5,12 +5,12 @@
 // of it.
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer};
+use gui_1::Rect;
 use math::Matrix;
 use meshes::car as car_mesh;
 use simple_paint::direct3d12::{Mesh, OBJECT_SIZE, Pipeline, Target, UnlitColor, materials_size, unlit_colors_size};
 use simple_paint::orthographic::{Projection, build_object_transforms, make_projection};
 use simple_paint::{GpuMaterial, Material};
-use user_interface::Rect;
 use windows_api_raw::*;
 use windows_core::{Error, Result};
 

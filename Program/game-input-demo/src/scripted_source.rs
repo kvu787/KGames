@@ -1,5 +1,5 @@
 // Devices and readings from a test, or from a script's "Program" steps (see
-// Library/user-interface's script.rs), instead of GameInput, so that the demo
+// Library/gui-1's script.rs), instead of GameInput, so that the demo
 // can be tested without a gamepad, and without the user's keyboard and mouse.
 // Its readings are snapshots of a device's whole state, like GameInput's,
 // and it keeps the rumble that the demo sends, for checking.
@@ -28,8 +28,8 @@
 // start, at the frame's time, as a script's focus has no time.
 
 use game_input_raw::*;
+use gui_1::Key;
 use json::Value;
-use user_interface::Key;
 use windows_api_raw::{MAPVK_VK_TO_VSC_EX, MapVirtualKeyW};
 use windows_core::GUID;
 

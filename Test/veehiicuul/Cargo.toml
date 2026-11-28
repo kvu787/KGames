@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 json = { path = "../../Library/json" }
 simple-paint = { path = "../../Library/simple-paint" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 veehiicuul = { path = "../../Program/veehiicuul" }
 
 [lints]

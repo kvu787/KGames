@@ -7,7 +7,7 @@
 // Ctrl+Shift+Alt+F11, which switches the cursor, and never reaches the
 // interface either.
 
-use user_interface::{Button, Context, Event, Headless, Key, Program, Rect, Tree, Ui};
+use gui_1::{Button, Context, Event, Headless, Key, Program, Rect, Tree, Ui};
 
 // A program that closes itself on Q, and counts the presses of A that no
 // widget takes, and the keys it was given.
@@ -147,13 +147,13 @@ fn a_script_can_t_press_ctrl_shift_alt_f12() {
     ];
     for steps in quits {
         let script = format!(r#"{{ "Steps": [ {steps} ] }}"#);
-        let error = user_interface::Script::parse(&script).unwrap_err();
+        let error = gui_1::Script::parse(&script).unwrap_err();
         assert!(error.contains("Ctrl+Shift+Alt+F12 is the platform's"), "{error}");
     }
     // The steps run by frame, whatever the script's order, and the error
     // names the step by its place in the script.
     let script = r#"{ "Steps": [ { "Frame": 2, "Key": "F12" }, { "Frame": 1, "Hold": ["Ctrl", "Shift", "Alt"] } ] }"#;
-    let error = user_interface::Script::parse(script).unwrap_err();
+    let error = gui_1::Script::parse(script).unwrap_err();
     assert!(error.starts_with("has step 0, whose Key presses Ctrl+Shift+Alt+F12 at frame 2"), "{error}");
 
     let allowed = [
@@ -167,7 +167,7 @@ fn a_script_can_t_press_ctrl_shift_alt_f12() {
     ];
     for steps in allowed {
         let script = format!(r#"{{ "Steps": [ {steps} ] }}"#);
-        assert!(user_interface::Script::parse(&script).is_ok(), "{steps}");
+        assert!(gui_1::Script::parse(&script).is_ok(), "{steps}");
     }
 }
 
@@ -203,13 +203,13 @@ fn a_script_can_t_press_ctrl_shift_alt_f11() {
     ];
     for steps in switches {
         let script = format!(r#"{{ "Steps": [ {steps} ] }}"#);
-        let error = user_interface::Script::parse(&script).unwrap_err();
+        let error = gui_1::Script::parse(&script).unwrap_err();
         assert!(error.contains("presses Ctrl+Shift+Alt+F11 at frame"), "{error}");
         assert!(error.contains("Ctrl+Shift+Alt+F11 is the platform's, which switches the cursor, and which a script can't press"), "{error}");
     }
     let allowed = [r#"{ "Frame": 1, "Key": "F11" }"#, r#"{ "Frame": 1, "Key": "Ctrl+Alt+F11" }"#, r#"{ "Frame": 1, "Hold": ["F11", "Ctrl", "Shift", "Alt"] }"#];
     for steps in allowed {
         let script = format!(r#"{{ "Steps": [ {steps} ] }}"#);
-        assert!(user_interface::Script::parse(&script).is_ok(), "{steps}");
+        assert!(gui_1::Script::parse(&script).is_ok(), "{steps}");
     }
 }

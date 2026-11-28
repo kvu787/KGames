@@ -1,4 +1,4 @@
-// The game as a Program, which Library/user-interface's main loop runs. Tabs
+// The game as a Program, which Library/gui-1's main loop runs. Tabs
 // in the app bar go between playing and the editors, which make the game's
 // scenes and vehicles:
 //
@@ -27,15 +27,15 @@
 
 use std::path::{Path, PathBuf};
 
-use json::Value;
-use user_interface::graphics::{Frame, Gpu};
-use user_interface::tokens::{
+use gui_1::graphics::{Frame, Gpu};
+use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, BODY_STRONG, CAPTION, CARD_PADDING, SPACE_L, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS, SPACE_XXL,
 };
-use user_interface::{
+use gui_1::{
     AppBar, Button, Card, CheckBox, ComboBox, Context, Divider, Field, Icon, InfoBar, Insets, KEYCAP_HEIGHT, Key, Keycaps, Modifiers,
     MouseButton, Point, Program, Rect, SelectorBar, Severity, Startup, Status, Text, Tree, Ui, View, ViewInput,
 };
+use json::Value;
 
 use crate::camera::Eye;
 use crate::controls::Controls;

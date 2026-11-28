@@ -3,11 +3,11 @@
 // and a drag moves, and sets the scene's background, its fixed camera, and
 // the paint of a decoration's model, which every use of the model shares.
 
+use gui_1::controls::LIST_ITEM_HEIGHT;
+use gui_1::tokens::CONTROL_HEIGHT;
+use gui_1::{Button, Canvas, Card, ComboBox, Form, Icon, ListView, Rect, Text, Tree, Ui};
 use json::Value;
 use simple_paint::Parameters;
-use user_interface::controls::LIST_ITEM_HEIGHT;
-use user_interface::tokens::CONTROL_HEIGHT;
-use user_interface::{Button, Canvas, Card, ComboBox, Form, Icon, ListView, Rect, Text, Tree, Ui};
 
 use crate::camera;
 use crate::collision::Footprint;

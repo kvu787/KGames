@@ -1,6 +1,6 @@
 // What the demo reads, as plain data: the devices, and readings of their
 // state. input.rs works on this data only, from an InputSource: GameInput, as
-// Library/user-interface reads it (game_input_source.rs), or a script or a test
+// Library/gui-1 reads it (game_input_source.rs), or a script or a test
 // (scripted_source.rs), so that tests can give the demo any readings, like a
 // gamepad's, without one.
 
@@ -60,7 +60,7 @@ const BUILT_IN_CONTAINER: GUID = GUID::from_u128(0x00000000_0000_0000_ffff_fffff
 impl Device {
     // A device as the library reads it from GameInput, with its node in
     // Windows' device tree.
-    pub fn from_game_input(device: &user_interface::Device, tree: Tree) -> Device {
+    pub fn from_game_input(device: &gui_1::Device, tree: Tree) -> Device {
         Device {
             id: device.id,
             label: device.label.clone(),
@@ -354,7 +354,7 @@ fn gamepad_info(info: &GameInputGamepadInfo) -> String {
 
 // A snapshot of one device's whole state, at a time: the library's, which
 // it reads from GameInput, and which a script makes up too.
-pub use user_interface::Reading;
+pub use gui_1::Reading;
 
 // Where devices and readings come from.
 pub trait InputSource {

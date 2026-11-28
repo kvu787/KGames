@@ -1,6 +1,6 @@
 // The editors through their frames, as the main loop runs them, with
 // presses and drags that the tests make up, in their cards' and views' real
-// layout, which Library/user-interface's Headless lays out without a window
+// layout, which Library/gui-1's Headless lays out without a window
 // or a GPU: the tabs, what fits in the cards, which controls keep keyboard
 // focus, color fields, painting the terrain, panning and zooming the view,
 // building the track, the vehicles' footprints, arranging the scene, undo,
@@ -8,9 +8,9 @@
 
 use std::path::PathBuf;
 
-use user_interface::json::Value;
-use user_interface::tokens::{APP_BAR_HEIGHT, CARD_PADDING, PAGE_PADDING, PERF_BAR_HEIGHT, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{Event, Headless, Key, Modifiers, Point, Startup};
+use gui_1::json::Value;
+use gui_1::tokens::{APP_BAR_HEIGHT, CARD_PADDING, PAGE_PADDING, PERF_BAR_HEIGHT, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Event, Headless, Key, Modifiers, Point, Startup};
 use veehiicuul::{camera, curve};
 use veehiicuul::program::{Message, PLAY, SCENE, TERRAIN, TRACK, VEHICLES, Veehiicuul};
 use veehiicuul::scene_editor::Picked;

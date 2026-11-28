@@ -7,5 +7,5 @@ use spinning_car_test::options;
 use spinning_car_test::spinning_car::SpinningCar;
 
 fn main() -> ExitCode {
-    user_interface::run(options(), |startup| Ok(SpinningCar::start(startup)))
+    gui_1::run(options(), |startup| Ok(SpinningCar::start(startup)))
 }

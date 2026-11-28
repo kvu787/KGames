@@ -10,12 +10,12 @@
 // drawing is safe.
 
 use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer, bytecode};
+use gui_1::Rect;
 use math::Matrix;
 use polygon_mesh::Triangles;
 use simple_paint::GpuMaterial;
 use simple_paint::direct3d12::{OBJECT_SIZE, Pipeline, Target, UnlitColor, materials_size, unlit_colors_size};
 use simple_paint::orthographic::ObjectTransforms;
-use user_interface::Rect;
 use windows_api_raw::*;
 use windows_core::Result;
 

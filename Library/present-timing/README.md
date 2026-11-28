@@ -1,7 +1,7 @@
 # PresentTiming
 
 When each of a process's presents reached the screen: the time that the display took the frame,
-which [Library/user-interface](../user-interface/README.md#input-latency) measures input latency to.
+which [Library/gui-1](../gui-1/README.md#input-latency) measures input latency to.
 It's KGames' own code, which follows the rules that
 [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 follows, so its times are the same as
 PresentMon's: its "screen time", which PresentMon's `MsUntilDisplayed`, `DisplayLatency` and

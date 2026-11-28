@@ -1,18 +1,18 @@
 // What input does to MeshModeler's model, through the cards' and the view's
-// real layout, which user_interface::Headless builds without a window or a
+// real layout, which gui_1::Headless builds without a window or a
 // GPU: picking as a press goes down and box selection, modal moves and
 // extrusions, loop cuts, painting, creases, subdivision, undo, and where the
 // cards go in the supported window.
 
 use std::path::{Path, PathBuf};
 
+use gui_1::tokens::{PAGE_PADDING, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Event, Headless, Key, Modifiers, MouseButton, Point, ThemeKind};
 use json::Value;
 use math::{Vector3, dot};
 use mesh_modeler::camera::Viewpoint;
 use mesh_modeler::modeler::{Command, Message, Modeler, PaintEdit};
 use polygon_mesh::Edge;
-use user_interface::tokens::{PAGE_PADDING, STATUS_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{Event, Headless, Key, Modifiers, MouseButton, Point, ThemeKind};
 
 fn folder(test: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("MeshModeler").join(test);

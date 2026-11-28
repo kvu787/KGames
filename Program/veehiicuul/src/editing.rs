@@ -2,11 +2,11 @@
 // ground that they pan and zoom, where points on the ground are on the screen
 // for what they draw over the view, and the controls that change the
 // document: sliders of its numbers, fields of its colors, and the controls
-// that paint a model's slots with SimplePaint. They're Library/user-interface's
+// that paint a model's slots with SimplePaint. They're Library/gui-1's
 // widgets, laid out with its Form, with colors from the theme's roles and
 // sizes from its tokens.
 //
-// Programs only support one window setup (see Library/user-interface's
+// Programs only support one window setup (see Library/gui-1's
 // README), so the editors' cards have fixed places in pixels: the app bar at
 // the top, with the tabs, a card at the top of the page's left side, as tall
 // as what's in it, and in the vehicle editor, another at the top of its right
@@ -14,13 +14,13 @@
 // which fills the window. The cards float over the view, so it takes input
 // only where they don't cover it.
 
-use simple_paint::Parameters;
-use user_interface::controls::TEXT_BOX_HEADER_GAP;
-use user_interface::tokens::{APP_BAR_HEIGHT, BODY, CONTROL_HEIGHT, PAGE_PADDING, SPACE_S, STATUS_BAR_HEIGHT};
-use user_interface::{
+use gui_1::controls::TEXT_BOX_HEADER_GAP;
+use gui_1::tokens::{APP_BAR_HEIGHT, BODY, CONTROL_HEIGHT, PAGE_PADDING, SPACE_S, STATUS_BAR_HEIGHT};
+use gui_1::{
     Color, ColorField, ComboBox, Cursor, Dispatch, Form, Interaction, Interface, Key, MouseButton, Painter, Point, Rect, Sense, Slider, Swatch,
     Text, Tree, Ui, ViewInput, Widget,
 };
+use simple_paint::Parameters;
 
 use crate::camera::{self, Eye};
 use crate::files::Color as FileColor;

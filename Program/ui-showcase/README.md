@@ -1,10 +1,10 @@
 # UiShowcase
 
-Shows every widget of [Library/user-interface](../../Library/user-interface/README.md), the Fluent 2
+Shows every widget of [Library/gui-1](../../Library/gui-1/README.md), the Fluent 2
 user interface library of every KGames GUI program, and what the input does to each, in the light
 theme or the dark one. Like every KGames GUI program, it ignores input without focus, and supports
 the one window setup in
-[Library/user-interface](../../Library/user-interface/README.md#window-setup).
+[Library/gui-1](../../Library/gui-1/README.md#window-setup).
 
 ## What it shows
 
@@ -86,7 +86,7 @@ Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
 The tests in `Test/ui-showcase` drive the showcase through its cards' real layout, with
-`user_interface::Headless`, which lays them out without a window or a GPU: presses on each kind of
+`gui_1::Headless`, which lays them out without a window or a GPU: presses on each kind of
 widget, a press that slides off a button, drags past a slider's ends, the wheel, the combo
 boxes' lists and what closes them, typing and deleting, the search and its clear button, number
 boxes, the menu bar's menus and submenus, the drop-down button's menu, the context menu, the dialog,
@@ -104,7 +104,7 @@ like `Volume` and `Selected`, the `Log`'s newest lines, and the interface's, as 
 
 | Path              | Contents                                                             |
 | ----------------- | -------------------------------------------------------------------- |
-| `src/main.rs`     | Runs the showcase with Library/user-interface's main loop            |
+| `src/main.rs`     | Runs the showcase with Library/gui-1's main loop                     |
 | `src/lib.rs`      | The showcase's parts, as a library that `Test/ui-showcase` tests     |
 | `src/showcase.rs` | What each widget shows, the list's items, the log, and the shortcuts |
 | `src/cards.rs`    | Lays out the cards in fixed pixels, and draws their widgets          |

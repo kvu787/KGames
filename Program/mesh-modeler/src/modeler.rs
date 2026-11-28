@@ -1,4 +1,4 @@
-// The modeler, as a program that Library/user-interface runs: the document,
+// The modeler, as a program that Library/gui-1 runs: the document,
 // the editor, the camera and how the view shades the mesh, and the commands
 // that the menus, the cards' buttons and the keys all go through. cards.rs
 // lays out and draws the interface; render draws the mesh into the view's
@@ -7,11 +7,11 @@
 use std::path::PathBuf;
 
 use graphics::{Frame, Gpu};
+use gui_1::{Color, Context, DialogResult, Program, Rect, Severity, Startup, Theme, Tree, Ui, ViewInput};
 use json::Value;
 use math::Vector3;
 use polygon_mesh::{Selection, Shading, SubdivisionSurface};
 use simple_paint::orthographic::build_object_transforms;
-use user_interface::{Color, Context, DialogResult, Program, Rect, Severity, Startup, Theme, Tree, Ui, ViewInput};
 use windows_core::Result;
 
 use crate::camera::{Camera, Viewpoint};

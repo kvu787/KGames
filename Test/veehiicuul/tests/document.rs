@@ -4,8 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use gui_1::Settings;
 use simple_paint::Material;
-use user_interface::Settings;
 use veehiicuul::document::Document;
 use veehiicuul::driving::{Acceleration, DeadZone};
 use veehiicuul::files;

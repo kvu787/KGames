@@ -121,7 +121,7 @@ GetKeyNameTextW
 MapVirtualKeyW
 MAPVK_VK_TO_VSC_EX
 
-// Program/pixel-font-tester, which isn't built on Library/user-interface and
+// Program/pixel-font-tester, which isn't built on Library/gui-1 and
 // doesn't read GameInput: its keys and typed text, from its window's keyboard
 // messages, with the keyboard layout's characters from TranslateMessage
 TranslateMessage
@@ -296,7 +296,7 @@ DEVPKEY_Device_Service
 DEVPROP_TYPE_STRING
 DEVPROP_TYPE_STRING_LIST
 
-// Library/user-interface: its window, input, cursors and text layout with
+// Library/gui-1: its window, input, cursors and text layout with
 // DirectWrite, and Library/graphics: adapters, swap chains and copies
 D3D12_DSV_DIMENSION
 D3D12_DSV_FLAGS
@@ -429,9 +429,9 @@ DXGI_MEMORY_SEGMENT_GROUP
 GetProcessMemoryInfo
 PROCESS_MEMORY_COUNTERS_EX
 
-// A window's background before its first frame: Library/user-interface fills
+// A window's background before its first frame: Library/gui-1 fills
 // it with GDI when Windows asks the window to paint, which shows until the
-// first present of the window's flip-model swap chain, and Test/user-interface
+// first present of the window's flip-model swap chain, and Test/gui-1
 // has the window print it into a bitmap to check it
 BeginPaint
 DC_BRUSH

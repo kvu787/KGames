@@ -1,11 +1,11 @@
 // The game's own settings, after the ones every program has (see
-// Library/user-interface's README), in Settings.json next to Cargo.toml: the
+// Library/gui-1's README), in Settings.json next to Cargo.toml: the
 // scene and the vehicle to start with, the camera, and the push's dead
 // zones. Each one that's wrong keeps its default, and a notice under the app
 // bar says what's wrong with it.
 
+use gui_1::Settings;
 use json::Value;
-use user_interface::Settings;
 
 use crate::driving::{DeadZone, DeadZones};
 

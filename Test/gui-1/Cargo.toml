@@ -1,5 +1,5 @@
 [package]
-name = "user-interface-tests"
+name = "gui-1-tests"
 version = "0.1.0"
 edition = "2024"
 license.workspace = true
@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 present-timing = { path = "../../Library/present-timing" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 
 [dependencies.windows-core]

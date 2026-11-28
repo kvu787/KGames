@@ -3,9 +3,9 @@
 // paints' base colors. A document has up to MAXIMUM_PAINTS, which is how many
 // the shaders are compiled for.
 
+use gui_1::Color;
 use json::Value;
 use simple_paint::{GpuMaterial, INTERIOR_MAXIMUM, MARGIN, Material, Parameters};
-use user_interface::Color;
 
 pub const MAXIMUM_PAINTS: usize = 16;
 

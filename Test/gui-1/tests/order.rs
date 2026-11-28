@@ -7,7 +7,7 @@
 // test puts all of its input in one frame, and checks everything it caused
 // on that frame.
 
-use user_interface::{
+use gui_1::{
     Button, ComboBox, Context, Cursor, Dialog, DialogResult, Event, FrameInput, Gamepad, GamepadButtons, Headless, Key, MenuItem, Modifiers, MouseButton, NumberBox, Point,
     Program, Rect, TextBox, Tree, Ui,
 };
@@ -190,7 +190,7 @@ fn a_dialog_that_a_click_opened_takes_the_next_click_in_the_frame() {
     app.frame();
     assert!(app.program.dialog);
     assert_eq!(app.program.clicks, 0);
-    assert_eq!(app.ui.state().get("Dialog"), Some(&user_interface::json::Value::Bool(true)));
+    assert_eq!(app.ui.state().get("Dialog"), Some(&gui_1::json::Value::Bool(true)));
 }
 
 // A shortcut is its key's press with the modifiers held as the key went down,
@@ -330,7 +330,7 @@ fn a_press_in_a_field_lands_on_the_text_as_the_typing_before_it_scrolled_it() {
     let mut apart = Headless::new(Order::default());
     apart.click("Field").send(&typed(60));
     let field = apart.target("Field");
-    let near_left = Point::new(field.x + user_interface::controls::TEXT_BOX_PADDING.left + 3.0, field.center().y);
+    let near_left = Point::new(field.x + gui_1::controls::TEXT_BOX_PADDING.left + 3.0, field.center().y);
     apart.send(&typed(10)).click_point(near_left).type_text("Z");
     let mut together = Headless::new(Order::default());
     together.click("Field").send(&typed(60));

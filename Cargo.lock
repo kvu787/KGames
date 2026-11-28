@@ -20,6 +20,7 @@ dependencies = [
  "game-input-demo",
  "gltf",
  "graphics",
+ "gui-1",
  "json",
  "math",
  "mesh-modeler",
@@ -30,7 +31,6 @@ dependencies = [
  "simple-paint-demo",
  "spinning-car-test",
  "ui-showcase",
- "user-interface",
  "veehiicuul",
  "windows-api-raw",
 ]
@@ -97,8 +97,8 @@ version = "0.1.0"
 dependencies = [
  "game-input",
  "game-input-raw",
+ "gui-1",
  "json",
- "user-interface",
  "windows-api-raw",
  "windows-core",
 ]
@@ -110,8 +110,8 @@ dependencies = [
  "game-input",
  "game-input-demo",
  "game-input-raw",
+ "gui-1",
  "json",
- "user-interface",
  "windows-core",
 ]
 
@@ -167,6 +167,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "gui-1"
+version = "0.1.0"
+dependencies = [
+ "displays",
+ "game-input",
+ "game-input-raw",
+ "graphics",
+ "json",
+ "present-timing",
+ "shader-compiler",
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
+name = "gui-1-tests"
+version = "0.1.0"
+dependencies = [
+ "gui-1",
+ "present-timing",
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
 name = "identify-displays"
 version = "0.1.0"
 dependencies = [
@@ -209,13 +234,13 @@ name = "mesh-modeler"
 version = "0.1.0"
 dependencies = [
  "graphics",
+ "gui-1",
  "json",
  "math",
  "paint-settings",
  "polygon-mesh",
  "shader-compiler",
  "simple-paint",
- "user-interface",
  "windows-api-raw",
  "windows-core",
 ]
@@ -224,11 +249,11 @@ dependencies = [
 name = "mesh-modeler-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "json",
  "math",
  "mesh-modeler",
  "polygon-mesh",
- "user-interface",
 ]
 
 [[package]]
@@ -252,13 +277,13 @@ name = "minimal-scene-test"
 version = "0.1.0"
 dependencies = [
  "graphics",
+ "gui-1",
  "json",
  "math",
  "meshes",
  "paint-settings",
  "shader-compiler",
  "simple-paint",
- "user-interface",
  "windows-api-raw",
  "windows-core",
 ]
@@ -267,9 +292,9 @@ dependencies = [
 name = "minimal-scene-test-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "minimal-scene-test",
  "simple-paint",
- "user-interface",
 ]
 
 [[package]]
@@ -315,17 +340,17 @@ dependencies = [
 name = "platformer"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "json",
- "user-interface",
 ]
 
 [[package]]
 name = "platformer-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "json",
  "platformer",
- "user-interface",
 ]
 
 [[package]]
@@ -404,13 +429,13 @@ name = "simple-paint-demo"
 version = "0.1.0"
 dependencies = [
  "graphics",
+ "gui-1",
  "json",
  "math",
  "meshes",
  "paint-settings",
  "shader-compiler",
  "simple-paint",
- "user-interface",
  "windows-api-raw",
  "windows-core",
 ]
@@ -419,10 +444,10 @@ dependencies = [
 name = "simple-paint-demo-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "paint-settings",
  "simple-paint",
  "simple-paint-demo",
- "user-interface",
  "windows-api-raw",
 ]
 
@@ -445,13 +470,13 @@ name = "spinning-car-test"
 version = "0.1.0"
 dependencies = [
  "graphics",
+ "gui-1",
  "json",
  "math",
  "meshes",
  "paint-settings",
  "shader-compiler",
  "simple-paint",
- "user-interface",
  "windows-api-raw",
  "windows-core",
 ]
@@ -460,24 +485,24 @@ dependencies = [
 name = "spinning-car-test-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "simple-paint",
  "spinning-car-test",
- "user-interface",
 ]
 
 [[package]]
 name = "ui-showcase"
 version = "0.1.0"
 dependencies = [
- "user-interface",
+ "gui-1",
 ]
 
 [[package]]
 name = "ui-showcase-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "ui-showcase",
- "user-interface",
 ]
 
 [[package]]
@@ -487,43 +512,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
-name = "user-interface"
-version = "0.1.0"
-dependencies = [
- "displays",
- "game-input",
- "game-input-raw",
- "graphics",
- "json",
- "present-timing",
- "shader-compiler",
- "windows-api-raw",
- "windows-core",
-]
-
-[[package]]
-name = "user-interface-tests"
-version = "0.1.0"
-dependencies = [
- "present-timing",
- "user-interface",
- "windows-api-raw",
- "windows-core",
-]
-
-[[package]]
 name = "veehiicuul"
 version = "0.1.0"
 dependencies = [
  "gltf",
  "graphics",
+ "gui-1",
  "json",
  "math",
  "meshes",
  "paint-settings",
  "shader-compiler",
  "simple-paint",
- "user-interface",
  "windows-api-raw",
  "windows-core",
 ]
@@ -532,9 +532,9 @@ dependencies = [
 name = "veehiicuul-tests"
 version = "0.1.0"
 dependencies = [
+ "gui-1",
  "json",
  "simple-paint",
- "user-interface",
  "veehiicuul",
 ]
 

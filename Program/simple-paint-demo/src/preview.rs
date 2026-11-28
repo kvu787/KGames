@@ -18,11 +18,11 @@
 // like in a smaller frame, shows its middle.
 
 use graphics::{DescriptorHeap, Frame, Gpu, UploadBuffer, create_texture, transition};
+use gui_1::{Color, Rect};
 use math::Matrix;
 use simple_paint::GpuMaterial;
 use simple_paint::direct3d12::{Mesh, OBJECT_SIZE, Pipeline, Target, materials_size};
 use simple_paint::orthographic::{build_object_transforms, make_projection};
-use user_interface::{Color, Rect};
 use windows_api_raw::*;
 use windows_core::Result;
 

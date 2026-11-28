@@ -4,8 +4,8 @@
 
 use std::collections::VecDeque;
 
-use user_interface::json::Value;
-use user_interface::{Color, Context, DialogResult, Key, Modifiers, Program, Startup, ThemeKind, Tree, Ui};
+use gui_1::json::Value;
+use gui_1::{Color, Context, DialogResult, Key, Modifiers, Program, Startup, ThemeKind, Tree, Ui};
 
 use crate::cards;
 

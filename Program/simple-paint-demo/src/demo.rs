@@ -1,4 +1,4 @@
-// The demo, as a program that Library/user-interface runs: the editor, its
+// The demo, as a program that Library/gui-1 runs: the editor, its
 // cards, and the sphere's preview, which render draws into the preview
 // card's view before the interface draws over the rest of the frame.
 
@@ -6,9 +6,9 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 
 use graphics::{Frame, Gpu};
+use gui_1::{Color, Context, Program, Rect, Severity, Startup, Tree, Ui};
 use json::Value;
 use simple_paint::Parameters;
-use user_interface::{Color, Context, Program, Rect, Severity, Startup, Tree, Ui};
 use windows_core::Result;
 
 use crate::cards;

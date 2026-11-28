@@ -1,12 +1,12 @@
 // MinimalSceneTest without a window: the sphere's motion, the card out of its
 // path, and frames drawn offscreen with the GPU.
 
+use gui_1::graphics::{AdapterChoice, Gpu, write_png};
+use gui_1::tokens::{PAGE_PADDING, PERF_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Headless, InfoCard, Rect, Theme};
 use minimal_scene_test::moving_sphere::MovingSphere;
 use minimal_scene_test::scene::{BACKGROUND, Motion, SPHERE_RADIUS, TRAVEL_DISTANCE, VIEW_HEIGHT, sphere_center, to_screen};
 use minimal_scene_test::settings::SceneSettings;
-use user_interface::graphics::{AdapterChoice, Gpu, write_png};
-use user_interface::tokens::{PAGE_PADDING, PERF_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{Headless, InfoCard, Rect, Theme};
 
 fn sphere() -> Headless<MovingSphere> {
     Headless::new(MovingSphere::new(SceneSettings::default()))

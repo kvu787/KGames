@@ -3,9 +3,9 @@
 A scene for checking how smoothly frames reach the screen: a sphere moves back and forth at 8
 units per second, between the top left and bottom right corners of the screen, above a ground
 plane and past a cube, seen by an orthographic camera. Like every KGames GUI program, it's built
-on [Library/user-interface](../../Library/user-interface/README.md), with Win32 and Direct3D 12,
+on [Library/gui-1](../../Library/gui-1/README.md), with Win32 and Direct3D 12,
 ignores input without focus, and supports the one
-[window setup](../../Library/user-interface/README.md#window-setup).
+[window setup](../../Library/gui-1/README.md#window-setup).
 
 ## Scene
 
@@ -28,7 +28,7 @@ ignores input without focus, and supports the one
 |            | switches it. Without antialiasing                                           |
 
 The scene fills the window, with its own depth buffer, and the card goes over it.
-Library/user-interface's main loop reads the input and the time right before it draws a frame, and
+Library/gui-1's main loop reads the input and the time right before it draws a frame, and
 presents as soon as the GPU and DXGI can take one, so the sphere's position is as fresh as it can
 be.
 
@@ -70,7 +70,7 @@ The tests in `Test/minimal-scene-test` check, without a window, the sphere's mot
 the window's focus do, that the card stays out of the sphere's path, the settings file, and
 frames drawn offscreen with the GPU. The scripts in
 `Test/minimal-scene-test/Scripts` run the real test on a fixed clock, as
-[Library/user-interface](../../Library/user-interface/README.md#testing) describes, and check where
+[Library/gui-1](../../Library/gui-1/README.md#testing) describes, and check where
 the sphere is frame by frame, that a long frame counts a tenth of a second, and what F2 and the
 window's focus do. The state that scripts save and check has `SpherePosition`,
 `SphereDirection` and `TextShown`, and the interface's, whose targets have the card as
@@ -81,7 +81,7 @@ so on.
 
 | Path                   | Contents                                                                 |
 | ---------------------- | ------------------------------------------------------------------------ |
-| `src/main.rs`          | Runs the test with Library/user-interface                                |
+| `src/main.rs`          | Runs the test with Library/gui-1                                         |
 | `src/lib.rs`           | The test's parts, as a library that `Test/minimal-scene-test` tests      |
 | `src/moving_sphere.rs` | The test as a `Program`: the sphere's motion, the keys, and the state    |
 | `src/scene.rs`         | The camera, the objects, and the sphere's motion, drawn with SimplePaint |

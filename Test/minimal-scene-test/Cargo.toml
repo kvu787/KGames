@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 minimal-scene-test = { path = "../../Program/minimal-scene-test" }
 simple-paint = { path = "../../Library/simple-paint" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

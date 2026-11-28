@@ -1,5 +1,5 @@
 // Describes the demo's cards from the editor's state, with
-// Library/user-interface's widgets, and what the input on each one means.
+// Library/gui-1's widgets, and what the input on each one means.
 // Programs support one client area, 2560 x 1440 in borderless fullscreen,
 // so the cards have fixed places in pixels. The preview and the GPU
 // constants card get what's left of the height, as each is at the bottom of
@@ -8,11 +8,11 @@
 // The preview card has a view in it, which the demo's render fills with the
 // sphere before the interface draws over the rest of the frame.
 
-use user_interface::controls::{LIST_ITEM_BACKPLATE_MARGIN, LIST_ITEM_HEIGHT, LIST_ITEM_RADIUS, SELECTION_PILL_LENGTH, SELECTION_PILL_THICKNESS};
-use user_interface::tokens::{
+use gui_1::controls::{LIST_ITEM_BACKPLATE_MARGIN, LIST_ITEM_HEIGHT, LIST_ITEM_RADIUS, SELECTION_PILL_LENGTH, SELECTION_PILL_THICKNESS};
+use gui_1::tokens::{
     BODY, CARD_GAP, CARD_PADDING, CONTROL_HEIGHT, ICON, MONO, RADIUS_CONTROL, SPACE_L, SPACE_M, SPACE_S, SPACE_XXL,
 };
-use user_interface::{
+use gui_1::{
     AppBar, Border, Button, Canvas, Card, Color, Dispatch, Draw, Icon, Interaction, Point, Rect, Run, Sense, Severity, Size, Slider, Spans,
     Status, StatusIcon, Text, TextColor, Tree, Ui, Widget,
 };

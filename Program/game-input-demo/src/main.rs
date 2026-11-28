@@ -4,7 +4,7 @@
 use std::process::ExitCode;
 
 use game_input_demo::demo::Demo;
-use user_interface::Options;
+use gui_1::Options;
 
 fn main() -> ExitCode {
     // The demo shows every gamepad's readings, from the library's devices,
@@ -13,5 +13,5 @@ fn main() -> ExitCode {
         gamepad: true,
         ..Options::new("GameInputDemo", env!("CARGO_MANIFEST_DIR"))
     };
-    user_interface::run(options, |startup| Ok(Demo::new(startup)))
+    gui_1::run(options, |startup| Ok(Demo::new(startup)))
 }

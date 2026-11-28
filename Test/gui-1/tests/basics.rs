@@ -2,10 +2,10 @@
 // the design system's values, keys, how a frame's events come in steps and
 // fold into each step's input, settings, the command line, and text layout.
 
-use user_interface::controls::{PROGRESS_BAR_CURVE, PROGRESS_RING_CURVE};
-use user_interface::tokens::{BODY, Curve};
-use user_interface::json::{self, Value};
-use user_interface::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Insets, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup, Theme, ThemeKind};
+use gui_1::controls::{PROGRESS_BAR_CURVE, PROGRESS_RING_CURVE};
+use gui_1::tokens::{BODY, Curve};
+use gui_1::json::{self, Value};
+use gui_1::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Insets, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup, Theme, ThemeKind};
 
 #[test]
 fn rectangles_cut_into_strips_and_columns() {
@@ -129,7 +129,7 @@ fn events_fold_into_a_frame_of_input() {
 // and moves of only the gamepad's sticks are the last step's.
 #[test]
 fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
-    use user_interface::{Gamepad, GamepadButtons};
+    use gui_1::{Gamepad, GamepadButtons};
     let stick = Gamepad {
         connected: true,
         left_stick: Point::new(0.5, 0.0),
@@ -179,7 +179,7 @@ fn settings_keep_their_defaults_when_missing_or_wrong() {
 
 #[test]
 fn a_missing_settings_file_is_written_with_the_defaults() {
-    let folder = std::env::temp_dir().join(format!("UserInterfaceTests{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("Gui1Tests{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let _ = std::fs::remove_file(&path);
@@ -197,7 +197,7 @@ fn a_missing_settings_file_is_written_with_the_defaults() {
 // every setting has its default, which a notice tells of.
 #[test]
 fn a_settings_file_that_can_t_be_read_is_kept() {
-    let folder = std::env::temp_dir().join(format!("UserInterfaceUnreadableSettings{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("Gui1UnreadableSettings{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let utf16: Vec<u8> = [0xFEFF_u16].into_iter().chain("{ \"Theme\": \"Dark\" }".encode_utf16()).flat_map(u16::to_le_bytes).collect();
@@ -257,7 +257,7 @@ fn the_settings_every_program_has_start_its_display_theme_vertical_sync_and_curs
 
 #[test]
 fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
-    let folder = std::env::temp_dir().join(format!("UserInterfaceCommonSettings{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("Gui1CommonSettings{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
     let _ = std::fs::remove_file(&path);
@@ -348,12 +348,12 @@ fn text_lays_out_with_directwrite() {
     assert!((end - one.width).abs() < 0.5);
     assert_eq!(layout.hit(Point::new(end + 20.0, 5.0)), 5);
     assert_eq!(layout.hit(Point::new(-5.0, 5.0)), 0);
-    assert_eq!(fonts.family(user_interface::Font::Text), "Segoe UI Variable Text");
+    assert_eq!(fonts.family(gui_1::Font::Text), "Segoe UI Variable Text");
 }
 
 // The README's example program, which must keep working as it says.
 mod readme {
-    use user_interface::{AppBar, Button, Card, Context, Headless, Icon, Key, Program, Slider, Status, Tree, Ui};
+    use gui_1::{AppBar, Button, Card, Context, Headless, Icon, Key, Program, Slider, Status, Tree, Ui};
 
     #[derive(Clone)]
     enum Message {
@@ -411,7 +411,7 @@ mod readme {
 #[test]
 fn the_quick_hasher_spreads_keys_that_are_close() {
     use std::hash::{BuildHasher, BuildHasherDefault};
-    use user_interface::drawing::hashing::QuickHasher;
+    use gui_1::drawing::hashing::QuickHasher;
 
     let build = BuildHasherDefault::<QuickHasher>::default();
     let buckets = 1024;

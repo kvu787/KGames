@@ -5,11 +5,11 @@
 // footprint can fit the model's own rectangle. The paint has a card of its
 // own, down the right side, and the vehicle is between the two.
 
+use gui_1::controls::LIST_ITEM_HEIGHT;
+use gui_1::tokens::CONTROL_HEIGHT;
+use gui_1::{Button, Canvas, Card, ComboBox, Form, Icon, InfoBar, ListView, Point, Rect, Severity, Text, TextBox, Tree, Ui};
 use json::Value;
 use simple_paint::Parameters;
-use user_interface::controls::LIST_ITEM_HEIGHT;
-use user_interface::tokens::CONTROL_HEIGHT;
-use user_interface::{Button, Canvas, Card, ComboBox, Form, Icon, InfoBar, ListView, Point, Rect, Severity, Text, TextBox, Tree, Ui};
 
 use crate::collision::Footprint;
 use crate::document::Document;

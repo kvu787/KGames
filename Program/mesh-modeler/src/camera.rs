@@ -4,9 +4,9 @@
 // also maps between the world and the view's pixels, for drawing overlays and
 // picking.
 
+use gui_1::{Point, Rect};
 use math::{Matrix, Vector3, add, cross, dot, normalize, scale, subtract};
 use simple_paint::orthographic::{Projection, make_projection};
-use user_interface::{Point, Rect};
 
 // How far the eye is from the target. Orthographic views don't change with
 // it, but it puts the near and far planes around the scene.

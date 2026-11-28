@@ -1,5 +1,5 @@
 // The demo's own setting, after the ones every program has (see
-// Library/user-interface's settings.rs), in Settings.json next to Cargo.toml:
+// Library/gui-1's settings.rs), in Settings.json next to Cargo.toml:
 //
 //     {
 //       "Display": "Primary",
@@ -9,7 +9,7 @@
 //       "RumbleTestInnerDeadZone": 0.1
 //     }
 
-use user_interface::Settings;
+use gui_1::Settings;
 
 pub struct DemoSettings {
     // How far a stick must be from its center, as a fraction of full
@@ -18,7 +18,7 @@ pub struct DemoSettings {
 }
 
 impl DemoSettings {
-    // Reads the demo's setting, or its default. Library/user-interface shows a
+    // Reads the demo's setting, or its default. Library/gui-1 shows a
     // notice under the app bar for a setting that's wrong.
     pub fn read(settings: &mut Settings) -> DemoSettings {
         // Less than 1, because the strength grows from the dead zone's edge

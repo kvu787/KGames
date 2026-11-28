@@ -1,7 +1,7 @@
-// The demo, as a Program that Library/user-interface's main loop runs: what
+// The demo, as a Program that Library/gui-1's main loop runs: what
 // it does each frame, before cards.rs describes what it read.
 //
-// The demo reads its input from the devices that Library/user-interface reads
+// The demo reads its input from the devices that Library/gui-1 reads
 // with GameInput, or from a script's Program steps in a scripted run, its
 // shortcuts F2 and F3 too. F9 and F10 are the library's, from the same
 // readings, and Ctrl+Shift+Alt+F11 and Ctrl+Shift+Alt+F12 the platform's,
@@ -9,9 +9,9 @@
 // opens, and the library's notice under the app bar says why there's no
 // input.
 
+use gui_1::testing::script::DEFAULT_FRAME_TIME;
+use gui_1::{Context, Program, Startup, Tree, Ui};
 use json::Value;
-use user_interface::testing::script::DEFAULT_FRAME_TIME;
-use user_interface::{Context, Program, Startup, Tree, Ui};
 
 use crate::NAME;
 use crate::cards;

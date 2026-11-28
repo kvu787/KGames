@@ -8,9 +8,9 @@
 // | Fill  | Paints the hexel and those joined to it that are its color, nearby  |
 // | Pick  | Makes the hexel's color the palette's color                         |
 
+use gui_1::tokens::{BODY, CONTROL_HEIGHT};
+use gui_1::{Button, Canvas, Card, Color, Field, Form, Icon, Palette, Rect, Segmented, Tree, Ui};
 use json::Value;
-use user_interface::tokens::{BODY, CONTROL_HEIGHT};
-use user_interface::{Button, Canvas, Card, Color, Field, Form, Icon, Palette, Rect, Segmented, Tree, Ui};
 
 use crate::editing::{self, GroundInput, Projection, SliderRange, Viewport, interface_color};
 use crate::files;

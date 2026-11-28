@@ -4,8 +4,8 @@
 // event. And the motion that tests and scripts make to point at a place,
 // which lands on it exactly, and the pointer that follows Windows' cursor.
 
-use user_interface::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
-use user_interface::{Context, Event, Headless, Input, Key, MouseButton, Point, Program, Size, Tree, Ui};
+use gui_1::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
+use gui_1::{Context, Event, Headless, Input, Key, MouseButton, Point, Program, Size, Tree, Ui};
 
 const SIZE: Size = Size::new(2560.0, 1440.0);
 const MIDDLE: Point = Point::new(1280.0, 720.0);
@@ -146,7 +146,7 @@ impl Program for Pointing {
 
     fn view(&self, _ui: &mut Ui) -> Tree<()> {
         let mut tree = Tree::new();
-        tree.add("Button", user_interface::Rect::new(100.0, 100.0, 200.0, 32.0), user_interface::Button::new("Button").on_press(()));
+        tree.add("Button", gui_1::Rect::new(100.0, 100.0, 200.0, 32.0), gui_1::Button::new("Button").on_press(()));
         tree
     }
 }

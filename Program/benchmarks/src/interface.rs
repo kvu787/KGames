@@ -1,4 +1,4 @@
-// The programs' frames, as Library/user-interface runs them: what a frame's
+// The programs' frames, as Library/gui-1 runs them: what a frame's
 // update costs the CPU, without a window, through Headless, steady and with
 // the pointer moving; what recording the frame's drawing costs the CPU; and
 // what drawing it costs the GPU, timed with timestamp queries, into a target
@@ -9,11 +9,11 @@
 use std::path::PathBuf;
 
 use graphics::{AdapterChoice, Gpu, GpuTimer, Offscreen};
-use user_interface::game_input_raw::{GameInputKeyState, GameInputKindKeyboard, GameInputKindMouse, GameInputMouseRelativePosition, GameInputMouseState};
-use user_interface::input::reader::{InputReader, WindowState};
-use user_interface::performance::{Frame, Performance};
-use user_interface::tokens::{BODY, CAPTION, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{FocusChange, Font, Fonts, Headless, Point, Program, Reading, Startup, TextStyle, Weight, clock};
+use gui_1::game_input_raw::{GameInputKeyState, GameInputKindKeyboard, GameInputKindMouse, GameInputMouseRelativePosition, GameInputMouseState};
+use gui_1::input::reader::{InputReader, WindowState};
+use gui_1::performance::{Frame, Performance};
+use gui_1::tokens::{BODY, CAPTION, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{FocusChange, Font, Fonts, Headless, Point, Program, Reading, Startup, TextStyle, Weight, clock};
 
 use crate::harness::{Budget, Measurement, measure, measure_timed};
 

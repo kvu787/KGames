@@ -1,9 +1,9 @@
 // MinimalSceneTest's keys, through its interface without a window: F2 shows
 // and hides the card, and holding it down doesn't do it again.
 
+use gui_1::{Event, Headless, InfoCard, Input, Key, Modifiers};
 use minimal_scene_test::moving_sphere::MovingSphere;
 use minimal_scene_test::settings::SceneSettings;
-use user_interface::{Event, Headless, InfoCard, Input, Key, Modifiers};
 
 fn sphere() -> Headless<MovingSphere> {
     Headless::new(MovingSphere::new(SceneSettings::default()))

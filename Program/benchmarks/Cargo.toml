@@ -29,7 +29,7 @@ simple-paint = { path = "../../Library/simple-paint" }
 simple-paint-demo = { path = "../simple-paint-demo" }
 spinning-car-test = { path = "../spinning-car-test" }
 ui-showcase = { path = "../ui-showcase" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 veehiicuul = { path = "../veehiicuul" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }
 

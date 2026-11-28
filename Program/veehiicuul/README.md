@@ -4,9 +4,9 @@ Veehiicuul is a racing game seen from above: drive a car around a track as fast 
 without touching the road's edges. It's also where its levels are made: tabs in the app bar go
 between playing and the editors that make the game's scenes and vehicles. Like every KGames GUI
 program, it's built from the [Library](../../Library) crates on Win32 and Direct3D 12, with
-[Library/user-interface](../../Library/user-interface/README.md)'s main loop, widgets and design
+[Library/gui-1](../../Library/gui-1/README.md)'s main loop, widgets and design
 system, after Fluent 2, ignores input without focus, and supports the one window setup in
-[Library/user-interface](../../Library/user-interface/README.md#window-setup).
+[Library/gui-1](../../Library/gui-1/README.md#window-setup).
 
 Everything happens on flat ground, along X and Z: driving, the edges that the car touches, and
 the camera's view of them. The car is the only thing that moves. The ground is flat colors, drawn
@@ -187,7 +187,7 @@ line goes across the road from edge to edge, 4.25 units ahead of the car's start
 ## Settings
 
 `Settings.json` has the settings that every program has (see
-[Library/user-interface](../../Library/user-interface/README.md#settings-and-the-command-line)),
+[Library/gui-1](../../Library/gui-1/README.md#settings-and-the-command-line)),
 then the game's own. The game writes it with the defaults if it's missing. A setting that's wrong
 keeps its default, and one that names a scene or a vehicle that isn't there starts the game in the
 first, and a notice under the app bar says so.
@@ -222,7 +222,7 @@ Program\RunInBackground\RunInBackground.ps1 veehiicuul --all-scripts
 The tests in `Test/veehiicuul` check, without a window: driving; what touches; curves, tracks'
 shapes and what's wrong with them, cutting the road's islands out, and the ground's meshes;
 hexels, brushes and fills; the models from Blender, the vehicles, the settings, and that the
-files write back as they were; Play through its frames, with Library/user-interface's `Headless`,
+files write back as they were; Play through its frames, with Library/gui-1's `Headless`,
 and its card, which fits the page, under notices about the settings; the editors through their
 frames, with presses and drags in their real layout: the tabs, that every editor's controls fit
 in its cards, that only text fields keep keyboard focus, color fields, painting hexels, panning
@@ -231,7 +231,7 @@ footprint's side, renaming a vehicle, picking and moving a decoration, undo, and
 with the GPU, offscreen, that the 3D view draws the scene under the interface.
 
 The scripts in `Test/veehiicuul/Scripts` run the real game on a fixed clock, as
-[Library/user-interface](../../Library/user-interface/README.md#testing) describes. Their `Gamepad`
+[Library/gui-1](../../Library/gui-1/README.md#testing) describes. Their `Gamepad`
 steps put the gamepad's sticks, triggers and buttons where they need them, `Hold` steps hold
 keys down, and `Scroll` steps turn the wheel. They press the tabs and the editors' controls by
 name, like `"Mode/Terrain"`, and the middle of a view, like `"Terrain/View"`, and a point on the
@@ -251,7 +251,7 @@ and how editing feels with a real mouse.
 
 | Path                    | Contents                                                               |
 | ----------------------- | ---------------------------------------------------------------------- |
-| `src/main.rs`           | Runs the game with Library/user-interface's main loop                  |
+| `src/main.rs`           | Runs the game with Library/gui-1's main loop                           |
 | `src/lib.rs`            | The game's parts, as a library that `Test/veehiicuul` tests            |
 | `src/program.rs`        | The game as a `Program`: the bars, undo, saving, and Play's card       |
 | `src/game.rs`           | The document, the models, the car, the camera, and Play                |

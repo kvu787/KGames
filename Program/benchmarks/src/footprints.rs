@@ -12,9 +12,9 @@
 use std::path::Path;
 
 use graphics::{AdapterChoice, Gpu, Offscreen};
+use gui_1::tokens::{BODY, WINDOW_HEIGHT, WINDOW_WIDTH};
+use gui_1::{Draw, Font, Fonts, Headless, Point, Program, Rect, TextStyle, Tree, Ui, Weight, Widget};
 use polygon_mesh::{Mesh, Shading, primitives};
-use user_interface::tokens::{BODY, WINDOW_HEIGHT, WINDOW_WIDTH};
-use user_interface::{Draw, Font, Fonts, Headless, Point, Program, Rect, TextStyle, Tree, Ui, Weight, Widget};
 
 use crate::harness::Budget;
 use crate::interface::{Car, GameInput, Modeler, Racing, Showcase, SimplePaint, Sphere, Subject};
@@ -114,7 +114,7 @@ impl Program for Churner {
         vec![()]
     }
 
-    fn update(&mut self, _message: (), _ui: &mut user_interface::Context<()>) {
+    fn update(&mut self, _message: (), _ui: &mut gui_1::Context<()>) {
         self.frame += 1;
     }
 

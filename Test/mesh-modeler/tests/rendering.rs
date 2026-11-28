@@ -4,10 +4,10 @@
 
 use std::path::Path;
 
+use gui_1::graphics::{AdapterChoice, Gpu, Image};
+use gui_1::{Headless, Key, Modifiers, Point};
 use mesh_modeler::modeler::Modeler;
 use mesh_modeler::viewport::Shader;
-use user_interface::graphics::{AdapterChoice, Gpu, Image};
-use user_interface::{Headless, Key, Modifiers, Point};
 
 fn pixel(image: &Image, point: Point) -> [u8; 3] {
     let [r, g, b, _] = image.pixel(point.x as u32, point.y as u32);

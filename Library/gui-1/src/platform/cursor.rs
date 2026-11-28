@@ -2,7 +2,7 @@
 // do. What the window does with it is decided here, from facts that
 // platform/window.rs gathers from Windows, as actions that it carries out,
 // so that every transition is tested without a window that has focus
-// (Test/user-interface/tests/cursor.rs).
+// (Test/gui-1/tests/cursor.rs).
 //
 // The cursor has two modes, which Ctrl+Shift+Alt+F11 switches between (see
 // input/reader.rs), whether the window keeps the cursor or not:

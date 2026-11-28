@@ -5,9 +5,9 @@
 // selected, as Fluent marks selection, and its data colors for the axes and
 // creases.
 
+use gui_1::{Color, Theme};
 use math::Vector3;
 use polygon_mesh::{Edge, INFINITELY_SHARP, SubdivisionSurface, Triangles};
-use user_interface::{Color, Theme};
 
 use crate::document::Document;
 use crate::editing::{Editor, Element, Mode, Tool};

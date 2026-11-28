@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 ui-showcase = { path = "../../Program/ui-showcase" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

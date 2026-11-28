@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
+use gui_1::json::Value;
+use gui_1::{Headless, Key, Startup};
 use platformer::physics::HALF;
 use platformer::program::Platformer;
-use user_interface::json::Value;
-use user_interface::{Headless, Key, Startup};
 
 fn save_folder(test: &str) -> PathBuf {
     std::env::temp_dir().join("PlatformerGameTests").join(test)
@@ -43,7 +43,7 @@ fn a_jump_press_rises_on_its_own_frame() {
 // frame.
 #[test]
 fn the_game_moves_once_a_frame_however_many_steps_it_has() {
-    use user_interface::Event;
+    use gui_1::Event;
     let mut plain = start("StepsPlain");
     let mut stepped = start("StepsStepped");
     plain.send(&[Event::KeyPressed(Key::F)]);

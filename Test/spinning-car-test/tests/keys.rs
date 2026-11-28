@@ -4,11 +4,11 @@
 
 use std::f32::consts::FRAC_PI_2;
 
+use gui_1::{Event, Headless, InfoCard, Input, Key, Modifiers};
 use spinning_car_test::controls::toggles_stationary;
 use spinning_car_test::scene::car_placement;
 use spinning_car_test::settings::SceneSettings;
 use spinning_car_test::spinning_car::SpinningCar;
-use user_interface::{Event, Headless, InfoCard, Input, Key, Modifiers};
 
 fn car() -> Headless<SpinningCar> {
     Headless::new(SpinningCar::new(SceneSettings::default()))

@@ -6,7 +6,7 @@ API, and shows what it reads in a Win32 window drawn with Direct3D 12.
 
 It uses no outside frameworks: Microsoft's [`windows-core`](https://crates.io/crates/windows-core)
 crate is the only dependency besides the repo's own [Library](../../Library) crates. Like every
-KGames GUI program, it's built on [Library/user-interface](../../Library/user-interface/README.md),
+KGames GUI program, it's built on [Library/gui-1](../../Library/gui-1/README.md),
 whose main loop runs it, and whose widgets draw its app bar, status bar, cards, combo box, list,
 scroll bars, keycaps, badges, status icons and tooltips, after Microsoft's Fluent 2 design system.
 
@@ -14,7 +14,7 @@ scroll bars, keycaps, badges, status icons and tooltips, after Microsoft's Fluen
 
 The demo supports exactly the one window setup that every KGames program does: borderless
 fullscreen on a 2560 × 1440 monitor at 100% scaling, with a 2560 × 1440 client area (see
-[Library/user-interface](../../Library/user-interface/README.md#window-setup)). The cards have fixed
+[Library/gui-1](../../Library/gui-1/README.md#window-setup)). The cards have fixed
 places in pixels, and the bottom row of cards and the event log get what's left of the height. In
 any other setup, the window shows what's wrong instead of the cards.
 
@@ -67,7 +67,7 @@ Shortcuts, while the demo's window has focus:
 | `Ctrl+Shift+Alt+F12` | Quits, as in every KGames program                                      |
 
 The demo reads `F2` and `F3` from GameInput's readings, like any other key. `F9` and `F10` are
-Library/user-interface's, which reads them from the same readings, as in every KGames program, so
+Library/gui-1's, which reads them from the same readings, as in every KGames program, so
 the demo doesn't also switch on them, which would switch them back. `Ctrl+Shift+Alt+F11` and
 `Ctrl+Shift+Alt+F12` are too, and the demo's cards show their keys as GameInput read them, like
 any keys, but do nothing with them.
@@ -96,7 +96,7 @@ the demo applies a dead zone.
 
 Click the combo box after the Gamepad card's title for a list of choices, and click one to pick it.
 A click anywhere else in the window, or the pointer going away, as the window loses focus, like
-when it's minimized, closes the list. The combo box never takes keyboard focus, as no widget of Library/user-interface but a
+when it's minimized, closes the list. The combo box never takes keyboard focus, as no widget of Library/gui-1 but a
 text field does, so the keys that you press to try the Keyboard card leave it alone.
 
 | Choice    | What the demo listens to                                                        |
@@ -153,7 +153,7 @@ own does that for each device as it connects, instead of the main loop. The tool
 found. Long values, like the PnP path, wrap, in a tooltip up to 720 pixels wide, wider than
 WinUI's 320, so that a device deep in Windows' device tree, behind hubs, still fits in the window.
 The pointer is the library's, like the combo box's, so the tooltip only shows while the window has
-focus. Library/user-interface places it above the pointer, or under it if there isn't room, and
+focus. Library/gui-1 places it above the pointer, or under it if there isn't room, and
 always inside the window.
 
 ## Requirements
@@ -236,7 +236,7 @@ it doesn't exist, the demo writes it with the defaults:
 | `RumbleTestInnerDeadZone` | The [rumble test](#rumble-test)'s stick dead zone, from 0 to less than 1    |
 
 The first four are the settings that every KGames program has, which
-[Library/user-interface](../../Library/user-interface/README.md#settings-and-the-command-line)
+[Library/gui-1](../../Library/gui-1/README.md#settings-and-the-command-line)
 reads, and the last is the demo's own.
 
 - If `Display` names a display that isn't connected, the demo opens on the primary display, and a
@@ -263,7 +263,7 @@ that GameInput isn't available.
 ## How it reads input
 
 GameInput's input isn't presses and releases. It keeps a short history of *readings*, where each
-reading is a timestamped snapshot of one device's whole state. Library/user-interface reads every program's input
+reading is a timestamped snapshot of one device's whole state. Library/gui-1 reads every program's input
 with GameInput, once a frame, right before the frame, and the demo shows the same readings that the
 library makes its events from, from `startup.devices`. Every frame, the library:
 
@@ -300,12 +300,12 @@ demo doesn't run in the frames that show the error page of a wrong window setup,
 frames it takes what the library's devices connected now say happened instead: the devices that
 connected meanwhile, like the ones that were connected as it started, connect, and those that
 disconnected, disconnect. Its `Options::gamepad` is on, so that gamepads' readings count as input that
-its frames take, for the [input latency](../../Library/user-interface/README.md) that every program
+its frames take, for the [input latency](../../Library/gui-1/README.md) that every program
 measures.
 
 Like every KGames program, the demo only handles input while its window has focus, and the app bar
 says whether it has focus. The library leaves GameInput's background input off (see
-[Library/user-interface](../../Library/user-interface/README.md#input)), so GameInput gives the demo
+[Library/gui-1](../../Library/gui-1/README.md#input)), so GameInput gives the demo
 no readings while its window doesn't have focus: as the window loses focus, a reading of each
 device at rest, and nothing after that until focus comes back. The demo also drops what comes
 without focus itself, by the window's own focus changes, which the library's devices give on the
@@ -348,8 +348,8 @@ The demo is built to show input on screen as soon as it can. Its part of the lat
 from a reading reaching GameInput to a frame that shows it reaching the screen. The rest, like the
 device's own polling, its connection, and the monitor's scanout and response, is outside the demo.
 
-Library/user-interface's main loop does most of it (see its
-[README](../../Library/user-interface/README.md#input-latency)): only one frame is on the GPU at a
+Library/gui-1's main loop does most of it (see its
+[README](../../Library/gui-1/README.md#input-latency)): only one frame is on the GPU at a
 time, the loop waits until the GPU and DXGI can take another, and only then reads GameInput,
 whose readings the demo's `update` takes, so no readings age during the wait. The demo starts with vertical
 sync on, as its settings say, so its frames wait for the screen's refresh, and never tear. With
@@ -396,11 +396,11 @@ Program\RunInBackground\RunInBackground.ps1 game-input-demo --all-scripts
 ```
 
 The tests in `Test/game-input-demo` feed the demo's input directly, and press and move the mouse in its
-cards' real layout, which Library/user-interface's `Headless` draws without a window: the combo box
+cards' real layout, which Library/gui-1's `Headless` draws without a window: the combo box
 and its list, the Devices card's list, its rows and their tooltips, and what scrolls when it doesn't
 fit. One draws a frame with the GPU, offscreen, and checks where the sticks' dots are. The scripts in
 `Test/game-input-demo/Scripts` run the real demo, in its window, as
-[Library/user-interface](../../Library/user-interface/README.md#testing) describes. Their `Program`
+[Library/gui-1](../../Library/gui-1/README.md#testing) describes. Their `Program`
 steps, which the demo's `Program::script` does, connect and disconnect devices, and give their
 readings:
 
@@ -499,7 +499,7 @@ Its README says how to bind more.
 
 | Path                       | Contents                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------ |
-| `src/main.rs`              | Runs the demo with Library/user-interface's main loop                          |
+| `src/main.rs`              | Runs the demo with Library/gui-1's main loop                                   |
 | `src/lib.rs`               | The demo's parts, as a library that `Test/game-input-demo` tests               |
 | `src/demo.rs`              | The demo as a `Program`: its input source, and what it does each frame         |
 | `src/settings.rs`          | The demo's own setting, `RumbleTestInnerDeadZone`                              |
@@ -508,7 +508,7 @@ Its README says how to bind more.
 | `src/game_input_source.rs` | Takes the devices and readings that the library reads with GameInput           |
 | `src/scripted_source.rs`   | Devices and readings from tests and scripts, instead of GameInput              |
 | `src/input.rs`             | Keeps what the cards show, from the devices and readings                       |
-| `src/cards.rs`             | Lays out the cards in fixed pixels, and draws them with Library/user-interface |
+| `src/cards.rs`             | Lays out the cards in fixed pixels, and draws them with Library/gui-1          |
 | `HumanRun.ps1`             | Builds the demo and runs it on the primary display, for people to use it       |
 | `HumanRun.cmd`             | Runs `HumanRun.ps1`, for double-clicking in File Explorer                      |
 | `Settings.json`            | The [settings file](#settings-file), which the demo writes if it's missing     |

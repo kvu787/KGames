@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
+use gui_1::{Headless, InfoCard, Settings, Startup};
 use simple_paint::Material;
 use spinning_car_test::settings::SceneSettings;
 use spinning_car_test::spinning_car::SpinningCar;
-use user_interface::{Headless, InfoCard, Settings, Startup};
 
 #[test]
 fn the_defaults_are_materials_that_simple_paint_accepts() {

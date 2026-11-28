@@ -1,10 +1,10 @@
-// The test, as a program that Library/user-interface runs: the sphere's
+// The test, as a program that Library/gui-1 runs: the sphere's
 // motion, the card over the scene that F2 shows and hides, and the scene,
 // which fills the window under the card.
 
 use graphics::{Frame, Gpu};
+use gui_1::{Context, InfoCard, Program, Startup, Tree, Ui};
 use json::Value;
-use user_interface::{Context, InfoCard, Program, Startup, Tree, Ui};
 
 use crate::scene::{Motion, Scene};
 use crate::settings::SceneSettings;

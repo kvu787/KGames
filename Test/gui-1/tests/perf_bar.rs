@@ -4,10 +4,10 @@
 // immediate flips or not, and numbers that aren't known yet are dashes, and
 // it goes on measuring over the error page of a setup that isn't supported.
 
+use gui_1::clock;
+use gui_1::performance::{Frame, Performance, Run, Summary};
+use gui_1::{Context, Headless, Program, Tree, Ui};
 use present_timing::{Present, PresentMode};
-use user_interface::clock;
-use user_interface::performance::{Frame, Performance, Run, Summary};
-use user_interface::{Context, Headless, Program, Tree, Ui};
 
 fn ticks(milliseconds: f64) -> i64 {
     (milliseconds * clock::frequency() as f64 / 1000.0) as i64

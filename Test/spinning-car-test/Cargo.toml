@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 simple-paint = { path = "../../Library/simple-paint" }
 spinning-car-test = { path = "../../Program/spinning-car-test" }
-user-interface = { path = "../../Library/user-interface" }
+gui-1 = { path = "../../Library/gui-1" }
 
 [lints]
 workspace = true

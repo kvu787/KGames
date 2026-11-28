@@ -3,7 +3,7 @@
 // grid, at 1 to 10 times its size. See README.md.
 //
 // It's built on Win32 and Direct3D 12 directly, with Library/graphics, not on
-// Library/user-interface, and its text is the font's alone, without
+// Library/gui-1, and its text is the font's alone, without
 // DirectWrite. Its parts are here, which Test/pixel-font-tester tests without
 // a window; main.rs runs them.
 
