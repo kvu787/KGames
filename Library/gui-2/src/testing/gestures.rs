@@ -12,7 +12,6 @@
 use crate::drawing::geometry::{Point, Size};
 use crate::input::devices::{Key, Modifiers, MouseButton};
 use crate::input::events::{Event, motion_to, moved_pointer};
-use crate::input::typing::key_for;
 
 // Input as a test or a script makes it: events, and moves of the pointer to
 // places.
@@ -63,14 +62,6 @@ pub(crate) fn click(at: Point, button: MouseButton) -> Frames {
     frames
 }
 
-// Two clicks of the left button, a frame apart.
-pub(crate) fn double_click(at: Point) -> Frames {
-    let click = [Event::ButtonPressed(MouseButton::Left), Event::ButtonReleased(MouseButton::Left)];
-    let mut first = vec![Made::PointTo(at)];
-    first.extend(made(&click));
-    vec![first, made(&click)]
-}
-
 // A press at one point, a move a frame toward the other over `steps`
 // frames, and the release there the frame after.
 pub(crate) fn drag(from: Point, to: Point, steps: usize, button: MouseButton) -> Frames {
@@ -100,28 +91,4 @@ pub(crate) fn key(modifiers: Modifiers, key: Key, held: &[Key]) -> Frames {
         keys.iter().map(|key| Made::Event(Event::KeyPressed(*key))).collect(),
         keys.iter().rev().map(|key| Made::Event(Event::KeyReleased(*key))).collect(),
     ]
-}
-
-// The keys that type the text, all in one frame: each character's key,
-// pressed and let go of, with Shift down for those that need it and up for
-// those that don't, and as `shift_held` says it was once the text is typed,
-// so that a Shift that a test or a script holds stays held. The text is what
-// the keys type on a US keyboard (see input/typing.rs), so a character that
-// none of them types is an error, which says which.
-pub(crate) fn type_text(text: &str, shift_held: bool) -> Result<Vec<Event>, String> {
-    let shift = |down: bool| if down { Event::KeyPressed(Key::SHIFT) } else { Event::KeyReleased(Key::SHIFT) };
-    let mut events = Vec::new();
-    let mut shift_down = shift_held;
-    for character in text.chars() {
-        let (key, needs_shift) = key_for(character).ok_or_else(|| format!("can't type {character:?}, which no key of a US keyboard types"))?;
-        if needs_shift != shift_down {
-            events.push(shift(needs_shift));
-            shift_down = needs_shift;
-        }
-        events.extend([Event::KeyPressed(key), Event::KeyReleased(key)]);
-    }
-    if shift_down != shift_held {
-        events.push(shift(shift_held));
-    }
-    Ok(events)
 }

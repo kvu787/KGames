@@ -241,8 +241,8 @@ impl Window {
                 if message.message == WM_QUIT as u32 {
                     return false;
                 }
-                // No TranslateMessage: typed text comes from GameInput's keys
-                // (see input/typing.rs), not from WM_CHAR.
+                // No TranslateMessage, whose WM_CHARs nothing reads: keys come
+                // from GameInput.
                 DispatchMessageW(&message);
             }
         }

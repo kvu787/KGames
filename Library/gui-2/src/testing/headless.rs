@@ -346,11 +346,6 @@ impl<P: Program> Headless<P> {
         self.play(gestures::click(point, MouseButton::Right))
     }
 
-    pub fn double_click(&mut self, name: &str) -> &mut Self {
-        let point = self.target(name).center();
-        self.play(gestures::double_click(point))
-    }
-
     // Presses at one point, moves to the other over `steps` frames, and lets
     // go there.
     pub fn drag(&mut self, from: Point, to: Point, steps: usize) -> &mut Self {
@@ -402,15 +397,6 @@ impl<P: Program> Headless<P> {
     pub fn queue(&mut self, events: &[Event]) -> &mut Self {
         self.pending.extend_from_slice(events);
         self
-    }
-
-    // Types the text, all in one frame, with the keys that type it on a US
-    // keyboard: each character's key, with Shift if it needs it, and a Shift
-    // that the test holds still held after. A character that no key types
-    // fails the test.
-    pub fn type_text(&mut self, text: &str) -> &mut Self {
-        let typed = gestures::type_text(text, self.ui.input().key_down(Key::SHIFT)).unwrap_or_else(|error| panic!("{error}"));
-        self.send(&typed)
     }
 
     pub fn set_gamepad(&mut self, gamepad: Gamepad) -> &mut Self {

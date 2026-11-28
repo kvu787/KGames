@@ -82,12 +82,9 @@ fn events_fold_into_a_frame_of_input() {
     input.resize(Size::new(100.0, 100.0));
     input.begin(0.0, &[Event::MouseMoved { x: 5.0, y: 5.0 }, Event::ButtonPressed(MouseButton::Left)]);
     assert!(input.button_pressed(MouseButton::Left) && input.button_down(MouseButton::Left));
-    assert_eq!(input.clicks(MouseButton::Left), 1);
     input.begin(0.1, &[Event::ButtonReleased(MouseButton::Left)]);
     assert!(input.button_released(MouseButton::Left) && !input.button_down(MouseButton::Left));
-    // A second press, soon and close by, is a double-click.
     input.begin(0.2, &[Event::ButtonPressed(MouseButton::Left)]);
-    assert_eq!(input.clicks(MouseButton::Left), 2);
     // A release of what isn't held, which the reader never gives, changes
     // nothing.
     input.begin(0.3, &[Event::ButtonReleased(MouseButton::Left), Event::KeyReleased(Key::ALT)]);
@@ -102,9 +99,7 @@ fn events_fold_into_a_frame_of_input() {
 
 // A frame's events come in steps, which the interface handles one at a time,
 // each on the state the steps before it left. A step ends with an event that
-// does something, and the moves before it are its own. A key's press and the
-// text it types are two steps, as Win32's WM_KEYDOWN and WM_CHAR are. Moves
-// of the pointer after the frame's last such event are a step of their own,
+// does something, and the moves before it are its own. Moves of the pointer after the frame's last such event are a step of their own,
 // and moves of only the gamepad's sticks are the last step's.
 #[test]
 fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {

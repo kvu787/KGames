@@ -258,11 +258,6 @@ before, but reports gamepads' whole state, their held buttons too.
 - Keys are the keys that keyboards hold down. Shift, Ctrl and Alt are the same keys on the left
   and the right. A held key doesn't repeat: GameInput's readings don't, and KGames doesn't make
   repeats of its own.
-- Typed text is ASCII, which the interface makes from the keys with a fixed table of a US keyboard,
-  in `input/typing.rs`, whatever Windows' keyboard layout is: the letters, the digits, space and the
-  punctuation, each with its form under Shift, and the numpad's digits and operators. It has no
-  Caps Lock, no accents and no IME, and a key held with Ctrl or Alt types nothing. A key's press
-  and the text it types are one step.
 - The mouse's buttons, wheels and motion come from mice, the motion as `Event::MouseMoved`, in
   GameInput's counts. The pointer is the interface's, as SDL's relative mode keeps one: it starts
   in the middle of the window with the mice's first event, and carries on from where it is after
@@ -577,9 +572,9 @@ no input latency.
 **Headless.** `Headless` runs a program's frames without a window or a GPU, with input that the test
 makes up, on a fixed clock, through the same interface as a real run, so presses land on the cards'
 real layout, at 60 frames a second. `move_to`, `press`, `release`, `scroll`, `hold`, `release_key`,
-`send`, `type_text`, `set_gamepad` and `send_message` each run one frame with their input, so a test
+`send`, `set_gamepad` and `send_message` each run one frame with their input, so a test
 that asserts after one asserts on exactly what that input made, on its frame. A gesture runs a
-frame for each of its frames: `click`, `right_click`, `double_click`, `key` and `key_with` run two,
+frame for each of its frames: `click`, `right_click`, `key` and `key_with` run two,
 the second with the releases, and `drag` one for its press, one for each of its steps, and one for
 its release. A test that asserts after a gesture sees its last frame, so it can't tell an effect of
 the press from one that came a frame late: a test of the law of the frame presses with `press` or
@@ -627,12 +622,10 @@ last step, so that nothing is left held.
 | `Press`       | A point, or `{ "At": point, "Button": "Right" }`                                 |
 | `Release`     | `true` for the left button, or a button's name                                   |
 | `Click`       | A point: a press, released the next frame                                        |
-| `DoubleClick` | A point: two clicks, a frame apart                                               |
 | `Drag`        | `{ "From", "To", "Frames", "Button" }`: a press, a move a frame, and a release   |
 | `Scroll`      | `{ "At": point, "Notches": n }`, up for more than 0                              |
 | `Key`         | A key, like `"F2"` or `"Ctrl+S"`: pressed, and let go of the next frame          |
 | `Hold`        | The keys to hold from now on, like `["W", "Shift"]`; `[]` lets go of them        |
-| `Type`        | Text, typed with the keys that type it on a US keyboard, Shift and all           |
 | `Gamepad`     | The gamepad from now on: `LeftStick`, `RightStick`, `LeftTrigger`,               |
 |               | `RightTrigger`, and `Buttons`                                                    |
 | `Capture`     | A name: saves the frame as `<name>.png` and the state as `<name>.json`           |

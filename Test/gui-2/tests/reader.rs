@@ -170,26 +170,15 @@ fn keys(events: &[Event]) -> Vec<Event> {
         .collect()
 }
 
-// The reader gives keys, and no text: the interface makes the text from
-// them, with Shift as it's held, whatever Windows' keyboard layout is.
+// The reader gives the keys that keyboards hold down, with the left and
+// right Shift as one.
 #[test]
-fn a_key_press_is_its_key_and_the_interface_types_its_text() {
+fn a_key_press_is_its_key() {
     let mut reader = focused();
-    let mut input = Input::default();
-    let mut typed = String::new();
-    let mut type_frame = |events: &[Event]| {
-        for step in input.steps(events) {
-            input.begin(0.0, step);
-            typed.push_str(&input.text);
-        }
-    };
     let frame = reader.read(&[keyboard(10, &[A])], &[], &window(None));
     assert_eq!(keys(&frame.events), vec![Event::KeyPressed(Key::A)]);
-    type_frame(&frame.events);
     let frame = reader.read(&[keyboard(20, &[]), keyboard(30, &[LEFT_SHIFT]), keyboard(40, &[LEFT_SHIFT, A])], &[], &window(None));
     assert_eq!(keys(&frame.events), vec![Event::KeyReleased(Key::A), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::A)]);
-    type_frame(&frame.events);
-    assert_eq!(typed, "aA");
 }
 
 // Keys that one reading has go down after Shift, Ctrl and Alt, and come up

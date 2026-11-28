@@ -163,8 +163,6 @@ pub struct Hit {
     // Its left press ended in this step, wherever the pointer was, which ends
     // a drag, like a slider's, even if another button went down on it since.
     pub released: bool,
-    // Its press was the second of a double-click.
-    pub double_clicked: bool,
     // The right button went down on it, which opens its context menu.
     pub secondary_pressed: bool,
     // The middle button went down on it.

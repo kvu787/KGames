@@ -39,8 +39,8 @@ use crate::testing::gestures::{self, Frames, Made};
 
 pub const DEFAULT_FRAME_TIME: f64 = 1.0 / 60.0;
 
-const ACTIONS: [&str; 14] = [
-    "Move", "Press", "Release", "Click", "DoubleClick", "Drag", "Scroll", "Key", "Hold", "Type", "Gamepad", "Capture", "Expect", "Program",
+const ACTIONS: [&str; 12] = [
+    "Move", "Press", "Release", "Click", "Drag", "Scroll", "Key", "Hold", "Gamepad", "Capture", "Expect", "Program",
 ];
 
 // Where a step points: a target's middle, by its name; a place in the
@@ -61,15 +61,12 @@ enum Action {
     Press(Place, MouseButton),
     Release(MouseButton),
     Click(Place),
-    DoubleClick(Place),
     Drag { from: Place, to: Place, frames: usize, button: MouseButton },
     Scroll(Place, f32),
     // Keys as a keyboard's reading gives them to the interface: LeftCtrl,
     // RightShift and the like are Ctrl, Shift and Alt (see Key::merged).
     Key(Shortcut),
     Hold(Vec<Key>),
-    // Text that the keys type, which the script was read with.
-    Type(String),
     Gamepad(Gamepad),
     Capture(String),
     Expect(Value),
@@ -164,7 +161,6 @@ fn action(name: &str, value: &Value) -> Result<Action, String> {
             other => button_of(Some(other))?,
         }),
         "Click" => Action::Click(place(value)?),
-        "DoubleClick" => Action::DoubleClick(place(value)?),
         "Drag" => Action::Drag {
             from: place(member("From")?)?,
             to: place(member("To")?)?,
@@ -200,13 +196,6 @@ fn action(name: &str, value: &Value) -> Result<Action, String> {
             }
             Action::Hold(held)
         }
-        "Type" => match value {
-            Value::String(text) => {
-                gestures::type_text(text, false)?;
-                Action::Type(text.clone())
-            }
-            _ => return Err("needs text".to_string()),
-        },
         "Gamepad" => Action::Gamepad(parse_gamepad(value)?),
         "Capture" => match value {
             Value::String(name) => Action::Capture(name.clone()),
@@ -265,10 +254,9 @@ impl ScriptRunner {
                 Action::Press(place, button) => gestures::press(at(&place)?, button),
                 Action::Release(button) => vec![gestures::made(&[Event::ButtonReleased(button)])],
                 Action::Click(place) => gestures::click(at(&place)?, MouseButton::Left),
-                Action::DoubleClick(place) => gestures::double_click(at(&place)?),
                 Action::Drag { from, to, frames, button } => gestures::drag(at(&from)?, at(&to)?, frames, button),
                 Action::Scroll(place, notches) => gestures::scroll(at(&place)?, notches),
-                Action::Key(_) | Action::Type(_) => keys_gesture(&step.action, &self.held)?,
+                Action::Key(_) => keys_gesture(&step.action, &self.held)?,
                 Action::Hold(ref keys) => {
                     let gesture = keys_gesture(&step.action, &self.held)?;
                     self.held = keys.clone();
@@ -378,9 +366,9 @@ fn point(place: &Place, ui: &Interface) -> Result<Point, String> {
     }
 }
 
-// The keys that a Key, Hold or Type step presses and lets go of, in each
-// frame from its own, with the keys that Hold steps held before it. Nothing
-// for other steps.
+// The keys that a Key or Hold step presses and lets go of, in each frame
+// from its own, with the keys that Hold steps held before it. Nothing for
+// other steps.
 fn keys_gesture(action: &Action, held: &[Key]) -> Result<Frames, String> {
     Ok(match action {
         Action::Key(shortcut) => gestures::key(shortcut.modifiers, shortcut.key, held),
@@ -391,7 +379,6 @@ fn keys_gesture(action: &Action, held: &[Key]) -> Result<Frames, String> {
             let events: Vec<Event> = released.chain(pressed).collect();
             vec![gestures::made(&events)]
         }
-        Action::Type(text) => vec![gestures::made(&gestures::type_text(text, held.contains(&Key::SHIFT))?)],
         _ => Vec::new(),
     })
 }

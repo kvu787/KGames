@@ -8,8 +8,7 @@
 // - Keys come from keyboards' readings, which are the keys held down. Shift,
 //   Ctrl and Alt are the same keys on the left and the right. A held key
 //   doesn't repeat: GameInput's readings don't, and the reader doesn't make
-//   repeats of its own. Typed text isn't the reader's: the interface makes
-//   it from the keys (see input/typing.rs).
+//   repeats of its own.
 // - The mouse's buttons, wheels and motion come from mice's readings, in
 //   the stream's order, the motion in GameInput's counts, which move the
 //   interface's pointer (see input/events.rs) in GameInput's cursor mode,

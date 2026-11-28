@@ -28,7 +28,6 @@
 
 use crate::drawing::geometry::{Point, Size};
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
-use crate::input::typing::typed;
 
 // How far the pointer moves for each count of the mice's motion, in pixels.
 pub const MOUSE_SENSITIVITY: f64 = 0.8;
@@ -97,20 +96,11 @@ impl Event {
     }
 }
 
-// How close in time and place a press must be to the last one to make a
-// double-click: Windows' defaults.
-pub const DOUBLE_CLICK_TIME: f64 = 0.5;
-pub const DOUBLE_CLICK_DISTANCE: f32 = 4.0;
-
 #[derive(Clone, Copy, Debug, Default)]
 struct ButtonState {
     down: bool,
     pressed: bool,
     released: bool,
-    // Presses in a row, close in time and place: 2 for a double-click.
-    clicks: u32,
-    press_time: f64,
-    press_position: Point,
 }
 
 #[derive(Clone, Debug)]
@@ -129,9 +119,6 @@ pub struct Input {
     pub pointer_delta: Point,
     // Notches of the wheel in this step.
     pub wheel: Point,
-    // What was typed in this step: the ASCII that its key types (see
-    // input/typing.rs).
-    pub text: String,
     pub gamepad: Gamepad,
     // The gamepad as the step before left it.
     pub previous_gamepad: Gamepad,
@@ -155,7 +142,6 @@ impl Default for Input {
             pointer: None,
             pointer_delta: Point::ZERO,
             wheel: Point::ZERO,
-            text: String::new(),
             gamepad: Gamepad::default(),
             previous_gamepad: Gamepad::default(),
             buttons: [ButtonState::default(); 3],
@@ -173,9 +159,7 @@ impl Input {
     // left, so that each event sees what the events before it did. Each
     // event that does something is the end of a step: a press or a release
     // of a button or a key, the wheel, or a change of the gamepad's
-    // buttons. A key's press and the text it types are one
-    // step, as the text is made from the key. The events before it that only
-    // move or place something, the
+    // buttons. The events before it that only move or place something, the
     // pointer or the gamepad's sticks, are its step's too, so that it
     // happens where they left the pointer. Those after the frame's last such
     // event are a step of their own if they move the pointer, so that the
@@ -221,7 +205,6 @@ impl Input {
             button.released = false;
         }
         self.wheel = Point::ZERO;
-        self.text.clear();
         self.keys_pressed.clear();
         self.keys_released.clear();
         self.previous_gamepad = self.gamepad;
@@ -250,17 +233,9 @@ impl Input {
             Event::MouseMoved { x, y } => self.pointer = Some(moved_pointer(self.pointer, *x, *y, self.size)),
             Event::PointerPlaced(at) | Event::PointerMoved(at) => self.pointer = Some(moved_pointer(Some(*at), 0.0, 0.0, self.size)),
             Event::ButtonPressed(button) => {
-                let time = self.time;
-                let position = self.pointer.unwrap_or_default();
                 let state = &mut self.buttons[button.index()];
-                let again = state.clicks > 0
-                    && time - state.press_time <= DOUBLE_CLICK_TIME
-                    && position.distance(state.press_position) <= DOUBLE_CLICK_DISTANCE;
-                state.clicks = if again { state.clicks + 1 } else { 1 };
                 state.down = true;
                 state.pressed = true;
-                state.press_time = time;
-                state.press_position = position;
             }
             Event::ButtonReleased(button) => {
                 let state = &mut self.buttons[button.index()];
@@ -273,13 +248,6 @@ impl Input {
             Event::KeyPressed(key) => {
                 self.keys_down[key.0 as usize] = true;
                 self.keys_pressed.push(*key);
-                let modifiers = self.modifiers();
-                if !modifiers.control
-                    && !modifiers.alt
-                    && let Some(character) = typed(*key, modifiers.shift)
-                {
-                    self.text.push(character);
-                }
             }
             Event::KeyReleased(key) => {
                 let index = key.0 as usize;
@@ -311,16 +279,6 @@ impl Input {
 
     pub fn button_released(&self, button: MouseButton) -> bool {
         self.buttons[button.index()].released
-    }
-
-    // 1 for this step's press if it's a click, 2 for a double-click, and on.
-    pub fn clicks(&self, button: MouseButton) -> u32 {
-        self.buttons[button.index()].clicks
-    }
-
-    // Where the button last went down.
-    pub fn press_position(&self, button: MouseButton) -> Point {
-        self.buttons[button.index()].press_position
     }
 
     pub fn any_button_down(&self) -> bool {

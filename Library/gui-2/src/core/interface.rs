@@ -550,7 +550,6 @@ impl Interface {
             match button {
                 MouseButton::Left => {
                     hit.pressed = true;
-                    hit.double_clicked = self.input.clicks(MouseButton::Left) >= 2;
                     if sense.text {
                         self.focused = Some(id);
                     }
