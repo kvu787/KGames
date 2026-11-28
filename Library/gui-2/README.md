@@ -1,3 +1,24 @@
+# gui.aseprite
+
+- Background = #ffffff
+- Everything else = #ffffff and #000000
+- Spacing
+  - 1 px between character on the same line
+  - 1 px between lines of text
+  - Minimum 2 px between the edge of the screen and anything else
+- Widgets
+  - Cursor
+  - Card
+  - Perfbar
+  - Select box
+    - This is still WIP and shouldn't be implemented
+  - Menu bar
+    - This is still WIP and shouldn't be implemented
+- Top-right corner icons
+  - Cursor button = Switch between Windows OS cursor and GameInput cursor
+  - V button = Toggle vsync on/off
+  - X button = Close program
+
 # Gui2
 
 KGames' second user interface library, for Win32 and Direct3D 12:
