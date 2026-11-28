@@ -23,6 +23,7 @@ use crate::drawing::painter::{DrawList, Painter};
 use crate::drawing::text::Fonts;
 use crate::input::devices::{Gamepad, Key, Modifiers};
 use crate::input::events::{Event, FrameInput, Input};
+use crate::widgets::buttons::{BarButton, ButtonSprites};
 use crate::widgets::pointer::PointerSprite;
 
 // What the program runs on, for its bars and its title.
@@ -70,6 +71,8 @@ pub struct Interface {
     pub(crate) fonts: Fonts,
     // What the pointer looks like, from cursor.aseprite.
     pointer_sprite: PointerSprite,
+    // What the PerfBar's buttons look like, from their .aseprite files.
+    pub(crate) button_sprites: ButtonSprites,
     pub(crate) draw: DrawList,
     pub(crate) input: Input,
     size: Size,
@@ -95,10 +98,11 @@ pub struct Interface {
 }
 
 impl Interface {
-    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite) -> Self {
+    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite, button_sprites: ButtonSprites) -> Self {
         Self {
             fonts,
             pointer_sprite,
+            button_sprites,
             draw: DrawList::default(),
             input: Input::default(),
             size: Size::default(),
@@ -189,6 +193,9 @@ impl Interface {
         let bounds = self.bounds();
         self.shown.clear();
         self.list(&tree.elements, bounds);
+        if self.performance.is_some() {
+            self.list_bar_buttons();
+        }
         self.draw.clear(self.size);
         self.draw.push_clip(bounds);
         self.draw_elements(&tree.elements);
@@ -215,6 +222,19 @@ impl Interface {
                 });
             }
             self.list(&element.children, bounds);
+        }
+    }
+
+    // Lists the PerfBar's buttons, which are the library's, after the
+    // program's widgets, as they draw over them.
+    fn list_bar_buttons(&mut self) {
+        for button in BarButton::ALL {
+            self.shown.push(Shown {
+                name: button.name().to_string(),
+                kind: "BarButton",
+                area: button.rect(&self.fonts, self.size.width),
+                label: None,
+            });
         }
     }
 

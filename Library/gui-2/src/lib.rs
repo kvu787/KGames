@@ -15,8 +15,8 @@
 //   and the GPU renderer.
 // - core: a frame, in steps, with its messages, and the tree of widgets that
 //   the program shows after them.
-// - widgets: the PerfBar, cards, text, a test program's card, and the
-//   pointer.
+// - widgets: the PerfBar and its buttons, cards, text, a test program's card,
+//   and the pointer.
 // - testing: scripts, and running a program without a window.
 
 mod application {
@@ -57,6 +57,7 @@ mod core {
 }
 
 pub mod widgets {
+    pub mod buttons;
     pub mod card;
     pub mod info_card;
     pub mod pointer;

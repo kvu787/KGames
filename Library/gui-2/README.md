@@ -134,8 +134,8 @@ tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-
 |                                 | fields and keys as `<label> = <value>`, and what's wrong with      |
 |                                 | `Settings.json`. It's as big as its lines, 10 pixels from the      |
 |                                 | window's bottom left corner, and `F2` shows and hides it           |
-| The PerfBar, the error page and | The library's own (`widgets/shell.rs`, `widgets/pointer.rs`)       |
-| the pointer                     |                                                                    |
+| The PerfBar, its buttons, the   | The library's own (`widgets/shell.rs`, `widgets/buttons.rs`,       |
+| error page and the pointer      | `widgets/pointer.rs`)                                              |
 
 A program can make widgets of its own.
 
@@ -477,11 +477,9 @@ end, after `VSync`, as in `| Input latency = none without input`, so that the st
 in place when it comes and goes. It changes what it says 10 times a second, but `VSync` on the
 frame that `F10` switches it.
 
-The bar's right end is the place of the window's icons, for its cursor mode, vertical sync and
-closing, as gui.aseprite draws them: three squares as tall as the text, 2 pixels apart, the last 2
-pixels from the window's right edge. gui-2 doesn't draw them yet. The text stops 2 pixels before
-them, at the last whole character that fits, 358 of them with 6-pixel glyphs: what doesn't fit
-isn't drawn, and no character is cut.
+The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
+the last whole character that fits, 358 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
+and no character is cut.
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
 PresentMon's `AllowsTearing`, not whether the program lets frames tear. Without a variable refresh
@@ -525,6 +523,25 @@ Reading Windows' events about presents needs an elevated administrator, or the
 **Performance Log Users** group (see [Library/present-timing](../present-timing/README.md#privileges)).
 Without either, the PerfBar says that input latency needs the group. A scripted run, or a test, has
 no input latency.
+
+## Buttons
+
+Every program's window has three buttons at the PerfBar's right end (`widgets/buttons.rs`), as
+gui.aseprite draws them: squares as tall as the text, 2 pixels apart and 2 pixels from the window's
+top, the last 2 pixels from its right edge. Each is what its file in [sprites](sprites) draws, from
+left to right:
+
+| Button         | Its sprite                                                 | For               |
+| -------------- | ---------------------------------------------------------- | ----------------- |
+| `CursorButton` | [cursor_button.aseprite](sprites/cursor_button.aseprite)   | The cursor's mode |
+| `VSyncButton`  | [vsync_button.aseprite](sprites/vsync_button.aseprite)     | Vertical sync     |
+| `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)     | Closing           |
+
+Programs read them as they start, with [Library/aseprite](../aseprite/README.md): each file's first
+frame, with its visible layers flattened. Each has to be a square as tall as the text, 13 × 13
+pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and at least one
+opaque. If a file can't be read, or any of that doesn't hold, a program doesn't open, and prints
+what's wrong.
 
 ## Testing
 
@@ -599,8 +616,9 @@ Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `
 The state is the program's, and the interface's as `Interface`: the `Size`, `VerticalSync`, the
 `Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by name.
 A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
-says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. A
-scripted run reads and writes its files in its output folder, through `startup.data_folder`.
+says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The
+PerfBar's [buttons](#buttons) are `CursorButton`, `VSyncButton` and `CloseButton`. A scripted run
+reads and writes its files in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU.
@@ -637,6 +655,7 @@ against the same frame drawn on the CPU.
 |                                  | a second                                                                   |
 | `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
 | `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
+| `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                   |
 | `src/widgets/card.rs`            | Cards                                                                      |
 | `src/widgets/text.rs`            | Text                                                                       |
 | `src/widgets/info_card.rs`       | A test program's card                                                      |
@@ -648,4 +667,5 @@ against the same frame drawn on the CPU.
 | `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
 | `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
+| `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |
 | `gui.aseprite`                   | The interface's design, which the library follows                          |

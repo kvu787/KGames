@@ -3,14 +3,16 @@
 // each value padded on its left to its longest's width, numbers that aren't
 // known yet are dashes, the bar's text is 2 pixels inside it, a pixel
 // between characters, over a line a pixel tall, and stops in whole
-// characters 2 pixels before the window's icons. It goes on measuring over
+// characters 2 pixels before the window's buttons. It goes on measuring over
 // the error page of a setup that isn't supported, and says VSync from the
 // frame that F10 switches it. What holds here holds however the font's
 // glyphs are drawn.
 
+use gui_2::drawing::painter::SOLID;
 use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
-use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, icons_left, perf_bar_text};
+use gui_2::widgets::buttons::buttons_left;
+use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, perf_bar_text};
 use gui_2::{Color, Context, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
 use present_timing::PresentMode;
 
@@ -130,6 +132,12 @@ fn bar_quads(app: &Headless<Empty>) -> Vec<Quad> {
     app.ui.draw_list().quads().filter(|quad| quad.area.top < bottom).copied().collect()
 }
 
+// Those of its text, which are glyphs, unlike the bar's, its line's and its
+// buttons'.
+fn text_quads(app: &Headless<Empty>) -> Vec<Quad> {
+    bar_quads(app).into_iter().filter(|quad| quad.glyph != SOLID).collect()
+}
+
 fn rgb(color: Color) -> [u8; 3] {
     let [r, g, b, _] = color.to_bytes();
     [r, g, b]
@@ -157,26 +165,26 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
         .filter(|(_, character)| *character != b' ')
         .map(|(column, character)| (u32::from(character), [PADDING as i32 + column as i32 * advance, PADDING as i32]))
         .collect();
-    let glyphs: Vec<(u32, [i32; 2])> = quads[2..].iter().map(|quad| (quad.glyph, quad.origin)).collect();
+    let glyphs: Vec<(u32, [i32; 2])> = text_quads(&app).iter().map(|quad| (quad.glyph, quad.origin)).collect();
     assert_eq!(glyphs, expected, "{text}");
-    assert!(quads[2..].iter().all(|quad| quad.scale == 1 && quad.rgb() == rgb(Color::BLACK)));
+    assert!(text_quads(&app).iter().all(|quad| quad.scale == 1 && quad.rgb() == rgb(Color::BLACK)));
 }
 
-// The window's icons go at the bar's right end: three squares as tall as the
-// text, 2 pixels apart, the last 2 pixels from the window's right edge. Text
-// that runs into them stops 2 pixels before them, at the last whole
+// The window's buttons go at the bar's right end: three squares as tall as
+// the text, 2 pixels apart, the last 2 pixels from the window's right edge.
+// Text that runs into them stops 2 pixels before them, at the last whole
 // character that fits, and none is cut.
 #[test]
-fn the_text_stops_in_whole_characters_2_pixels_before_the_icons() {
+fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
     let fonts = Fonts::new().unwrap();
     let height = fonts.glyph_height();
-    assert_eq!(icons_left(&fonts, WINDOW_WIDTH), WINDOW_WIDTH - 2.0 - 3.0 * height - 2.0 * 2.0);
+    assert_eq!(buttons_left(&fonts, WINDOW_WIDTH), WINDOW_WIDTH - 2.0 - 3.0 * height - 2.0 * 2.0);
     let advance = fonts.advance();
     let spacing = advance - fonts.font().glyph_width as f32;
     // The room for so many characters, from the bar's left edge to the
-    // icons', and a pixel more or less.
+    // buttons', and a pixel more or less.
     let room = |count: f32| PADDING + count * advance - spacing + PADDING;
-    let width = |room: f32| room + WINDOW_WIDTH - icons_left(&fonts, WINDOW_WIDTH);
+    let width = |room: f32| room + WINDOW_WIDTH - buttons_left(&fonts, WINDOW_WIDTH);
     assert_eq!(columns(&fonts, width(room(10.0))), 10);
     assert_eq!(columns(&fonts, width(room(10.0) + 1.0)), 10);
     assert_eq!(columns(&fonts, width(room(10.0) - 1.0)), 9);
@@ -184,10 +192,9 @@ fn the_text_stops_in_whole_characters_2_pixels_before_the_icons() {
     // A bar whose text runs past them, in a frame.
     let mut app = Headless::new(Empty);
     app.set_performance(Performance::without_latency(&"W".repeat(1000))).frame();
-    let quads = bar_quads(&app);
-    let glyphs = &quads[2..];
+    let glyphs = text_quads(&app);
     let last = glyphs.last().unwrap().area;
-    let stop = icons_left(&fonts, WINDOW_WIDTH) - PADDING;
+    let stop = buttons_left(&fonts, WINDOW_WIDTH) - PADDING;
     assert!(glyphs.iter().all(|quad| quad.area.width() == fonts.font().glyph_width as i32), "a glyph is cut");
     assert!(last.right as f32 <= stop && last.right as f32 + advance > stop, "{last:?} doesn't stop at {stop}");
     let shown = app.ui.perf_bar_text().unwrap().bytes().take(columns(&fonts, WINDOW_WIDTH)).filter(|character| *character != b' ').count();

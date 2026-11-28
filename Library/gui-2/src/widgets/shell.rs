@@ -20,11 +20,10 @@
 // goes. What it says changes 10 times a second (application/performance.rs),
 // but VSync, which F10 switches, from the frame that switches it.
 //
-// Its right end is the place of the window's icons, for its cursor mode,
-// vertical sync and closing, which gui-2 doesn't draw yet: three squares as
-// tall as the text, 2 pixels apart, the last 2 pixels from the window's right
-// edge. The text stops 2 pixels before them, at the last whole character
-// that fits: what doesn't fit isn't drawn, and no character is cut.
+// Its right end has the window's buttons, for its cursor mode, vertical sync
+// and closing (widgets/buttons.rs). The text stops 2 pixels before them, at
+// the last whole character that fits: what doesn't fit isn't drawn, and no
+// character is cut.
 
 use present_timing::PresentMode;
 
@@ -33,7 +32,9 @@ use crate::core::interface::Interface;
 use crate::core::tree::{Draw, Tree, Widget};
 use crate::design::tokens::{LINE, PADDING};
 use crate::drawing::geometry::{Color, Point, Rect};
+use crate::drawing::painter::Painter;
 use crate::drawing::text::Fonts;
+use crate::widgets::buttons::buttons_left;
 
 // The bar's height, above its line: its text's, and the padding above and
 // below it.
@@ -46,18 +47,10 @@ pub fn content_top(fonts: &Fonts) -> f32 {
     bar_height(fonts) + LINE
 }
 
-// The window's icons at the bar's right end.
-pub const ICONS: f32 = 3.0;
-
-// Where the icons start, in a window `width` pixels wide.
-pub fn icons_left(fonts: &Fonts, width: f32) -> f32 {
-    width - PADDING - ICONS * fonts.glyph_height() - (ICONS - 1.0) * PADDING
-}
-
 // How many whole characters of text fit between the bar's left edge and the
-// icons, 2 pixels from each.
+// buttons, 2 pixels from each.
 pub fn columns(fonts: &Fonts, width: f32) -> usize {
-    let room = icons_left(fonts, width) - PADDING - PADDING;
+    let room = buttons_left(fonts, width) - PADDING - PADDING;
     // The last character needs no spacing after it.
     let spacing = fonts.advance() - fonts.font().glyph_width as f32;
     ((room + spacing) / fonts.advance()).floor().max(0.0) as usize
@@ -163,12 +156,17 @@ impl Interface {
         let height = bar_height(&self.fonts);
         let shown: String = text.chars().take(columns(&self.fonts, width)).collect();
         self.draw.push_clip(Rect::new(0.0, 0.0, width, height + LINE));
-        let mut painter = self.painter();
+        // Not self.painter(), which would borrow the buttons' sprites too.
+        let mut painter = Painter {
+            list: &mut self.draw,
+            fonts: &self.fonts,
+        };
         painter.fill(Rect::new(0.0, 0.0, width, height), Color::WHITE);
         painter.fill(Rect::new(0.0, height, width, LINE), Color::BLACK);
-        painter.push_clip(Rect::new(PADDING, PADDING, icons_left(painter.fonts(), width) - PADDING * 2.0, height - PADDING * 2.0));
+        painter.push_clip(Rect::new(PADDING, PADDING, buttons_left(painter.fonts(), width) - PADDING * 2.0, height - PADDING * 2.0));
         painter.text(Point::new(PADDING, PADDING), &shown, Color::BLACK);
         painter.pop_clip();
+        self.button_sprites.draw(&mut painter, width);
         self.draw.pop_clip();
     }
 }

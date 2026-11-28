@@ -5,6 +5,9 @@
 
 use aseprite::Canvas;
 
+use crate::drawing::geometry::{Color, Point, Rect};
+use crate::drawing::painter::Painter;
+
 #[derive(Clone, Debug)]
 pub struct Sprite {
     width: i32,
@@ -49,5 +52,22 @@ impl Sprite {
     // Every pixel, a row at a time from the top.
     pub fn pixels(&self) -> &[Option<[u8; 3]>] {
         &self.pixels
+    }
+
+    // Draws its opaque pixels, each as big as one of the screen's, in its own
+    // color, with the sprite's top left corner at the point, which is a whole
+    // pixel.
+    pub fn draw(&self, painter: &mut Painter, at: Point) {
+        for (row, pixels) in self.pixels.chunks(self.width as usize).enumerate() {
+            // Pixels side by side in one color are one rectangle.
+            let mut column = 0;
+            for run in pixels.chunk_by(|left, right| left == right) {
+                if let Some([red, green, blue]) = run[0] {
+                    let rect = Rect::new(at.x + column as f32, at.y + row as f32, run.len() as f32, 1.0);
+                    painter.fill(rect, Color::from_bytes([red, green, blue, 255]));
+                }
+                column += run.len();
+            }
+        }
     }
 }

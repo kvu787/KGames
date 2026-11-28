@@ -53,6 +53,7 @@ use crate::platform::cursor::CursorMode;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
+use crate::widgets::buttons::ButtonSprites;
 use crate::widgets::pointer::{PointerSprite, cursor_path};
 use crate::widgets::shell::unsupported_setup;
 
@@ -106,7 +107,8 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // every process's presents would go through.
     let fonts = Fonts::new().map_err(|error| format!("Couldn't read the pixel font: {error}"))?;
     let pointer_sprite = PointerSprite::load(&cursor_path()).map_err(|error| format!("Couldn't read the pointer: {error}"))?;
-    let mut ui = Interface::new(fonts, pointer_sprite);
+    let button_sprites = ButtonSprites::load(&fonts).map_err(|error| format!("Couldn't read the buttons: {error}"))?;
+    let mut ui = Interface::new(fonts, pointer_sprite, button_sprites);
     ui.performance = Some(match &source {
         Source::Script { .. } => Performance::without_latency("none in a scripted run"),
         Source::User { devices: None, .. } => Performance::without_latency("none without input"),
