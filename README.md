@@ -50,6 +50,9 @@ with WinUI 3's own colors and sizes but none of its animations: its main loop ru
 controls, and they look and act like Windows 11's, in light or dark. [UiShowcase](Program/ui-showcase/README.md) shows every widget. GUI programs ignore
 input without focus, including gamepads, and a click that gives a window focus does only that. The
 library's README has the details, and the one window setup that programs support.
+[Library/gui-2](Library/gui-2/README.md) is the start of its rewrite, in the exact pixel style that
+[gui.aseprite](Program/pixel-font-tester/gui.aseprite) draws: so far the PerfBar, the pixel font
+and cards of text.
 [AGENTS.md](AGENTS.md) has the rules for coding agents, like how to run programs without disrupting
 you.
 
@@ -107,6 +110,7 @@ it seems like clipcursor is a requirement even despite its unreliability
 | Library                                             | What it is                                                                                                  |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [Gui1](Library/gui-1/README.md)                     | The UI library, after Fluent 2: the window, input, text, widgets, the main loop, scripts and headless tests |
+| [Gui2](Library/gui-2/README.md)                     | Gui1's rewrite, pixel exact: the window, the main loop, the PerfBar, the pixel font and cards of text       |
 | [Graphics](Library/graphics/README.md)              | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
 | [SimplePaint](Library/simple-paint/README.md)       | The SimplePaint shader: its specification, Rust and HLSL                                                    |
 | [GameInputRaw](Library/game-input-raw/README.md)    | GameInput 4.0.306's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |

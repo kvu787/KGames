@@ -11,6 +11,9 @@ doctest = false
 
 [dependencies]
 aseprite = { path = "../aseprite" }
+displays = { path = "../displays" }
+game-input = { path = "../game-input" }
+game-input-raw = { path = "../game-input-raw" }
 graphics = { path = "../graphics" }
 present-timing = { path = "../present-timing" }
 windows-api-raw = { path = "../windows-api-raw" }

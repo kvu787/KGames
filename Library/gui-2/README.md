@@ -6,6 +6,53 @@ the screen, in one pixel font, pure black and white, with nothing antialiased, f
 across pixels' edges. It's the start of a rewrite of [Library/gui-1](../gui-1/README.md), and so far
 it has the [PerfBar](#perfbar), the [pixel font](#the-pixel-font), and [cards](#cards) of text.
 
+Like gui-1, it owns the window, reads the input, with GameInput, and runs the main loop, for the
+lowest input latency: each frame reads the newest input once the GPU and DXGI can take a frame,
+hands it to the program, draws the frame and presents it, so everything that a frame's input causes
+is in that frame.
+
+## A program
+
+```rust
+use gui_2::graphics::{Frame, Gpu};
+use gui_2::{FrameInput, Key, Program, Ui};
+
+struct Counter {
+    presses: usize,
+}
+
+impl Program for Counter {
+    fn title(&self) -> String {
+        "Counter".to_string()
+    }
+
+    fn prepare(&mut self, _gpu: &mut Gpu) -> windows_core::Result<()> {
+        Ok(())
+    }
+
+    // Everything that the frame's input causes happens here.
+    fn update(&mut self, input: &FrameInput) {
+        self.presses += input.pressed(Key::SPACE);
+    }
+
+    // The frame is the theme's background already. A 3D view draws into
+    // `frame`, and the interface goes into `ui.pixels`, which the library
+    // draws over it, then the PerfBar over the top.
+    fn render(&mut self, _gpu: &mut Gpu, _frame: &Frame, ui: &mut Ui) -> windows_core::Result<()> {
+        ui.bottom_left_card(&[format!("Space = {}", self.presses)]);
+        Ok(())
+    }
+}
+
+fn main() -> std::process::ExitCode {
+    gui_2::run("Counter", || Ok(Counter { presses: 0 }))
+}
+```
+
+`update` doesn't run in a frame that shows what's wrong with the [window setup](#window-setup)
+instead of the program. `input.time` is the seconds since the program started, as the frame read
+its input.
+
 ## Layout
 
 Everything is laid out in the screen's pixels, as gui.aseprite draws it (`src/layout.rs`):
@@ -20,6 +67,17 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`src/la
 Lines, like the PerfBar's divider and a card's border, are a pixel thick. Text is the font at its own
 size. So every size comes from the font's glyphs and these, and follows the font if its glyphs
 change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 14.
+
+## Window setup
+
+Programs support the one setup that every KGames program supports: borderless fullscreen on a
+2560 × 1440 display at 100% scale. In any other, the window shows what's wrong, in the pixel font,
+under the PerfBar, instead of the program, and checks again whenever the window moves or changes
+size, or the displays, their scale or Windows' settings change.
+
+The top of every program's window is the library's: the PerfBar, and the line under it, 18 pixels
+with the font's 13-pixel glyphs. The program has the rest, from `ui.content_top`. A 3D view may still
+fill the window, under the PerfBar.
 
 ## PerfBar
 
@@ -61,8 +119,25 @@ keyboards read so far, it's measured over frames that took a key's press or rele
 
 A card (`src/card.rs`) is lines of text in a box with a border a pixel thick in the text's color, on
 the theme's background, with its lines 2 pixels inside the border, 1 pixel apart. It's as big as its
-text, so its text is never cut. `Card::bottom_left` places one in the bottom left corner of the
+text, so its text is never cut. `ui.bottom_left_card` puts one in the bottom left corner of the
 window, 2 pixels from its edges.
+
+## Themes
+
+`F9` switches between the light theme, black on white, and the dark one, white on black, on the
+frame that presses it. Programs start in the light theme, or as `--theme` says.
+
+## Input
+
+Input is GameInput's keyboards (`src/keyboards.rs`), read once a frame, right before the frame, and
+turned into presses (`src/keys.rs`): a key is pressed when a reading holds it and no keyboard held
+it before. Each press has the modifiers that were held before it, and Shift, Ctrl and Alt are the
+same keys on the left and the right. A held key doesn't repeat. Input counts only while the window
+has focus, and as focus goes, every key is let go of.
+
+The library's keys never reach the program: `F9` and `F10`, `Ctrl + Shift + Alt + F12`, which quits
+at once, and `Ctrl + Shift + Alt + F11`, which gui-1 switches the cursor with, and gui-2, which has
+no cursor of its own yet, ignores. The taskbar's Close quits at once too.
 
 ## The pixel font
 
@@ -114,3 +189,52 @@ color, or with a glyph whose pixels are each `scale` × `scale` of the screen's.
 what the program drew, and its pixel shader finds the glyph's pixel under each of the screen's with
 integer math, from an atlas of the glyphs that goes to the GPU once. `Pixels::draw_on_cpu` draws
 the same quads on the CPU, which the tests check the GPU's frames against, pixel for pixel.
+
+## The command line
+
+Programs on gui-2 have no `Settings.json` yet, so the command line is all there is:
+
+| Argument          | What it does                                                              |
+| ----------------- | ------------------------------------------------------------------------- |
+| `--display <id>`  | Opens on the display, which must be connected. `Primary`, by default      |
+| `--no-activate`   | Opens beneath the other windows, without taking focus, in efficiency mode |
+| `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
+| `--vsync`         | Waits for vertical sync, as by default                                    |
+| `--no-vsync`      | Doesn't wait for vertical sync                                            |
+| `--theme <theme>` | Starts `Light`, as by default, or `Dark`                                  |
+
+They don't run scripts yet, so RunInBackground's `--script` and `--all-scripts` don't work with them:
+test their input with their tests.
+
+## Testing
+
+`Test/gui-2` tests the library without a window: the font, how keys' readings become presses, the
+stream walk, the input latency, the PerfBar's text and where it draws it, cards, the command line,
+and frames drawn offscreen with the GPU against the same frames on the CPU, with what a frame's keys
+do on that frame.
+
+```powershell
+Program\RunLightly\RunLightly.ps1 cargo test -p gui-2-tests
+```
+
+## Layout of the code
+
+| Path                  | Contents                                                                       |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `src/run.rs`          | The main loop                                                                  |
+| `src/interface.rs`    | What a program is, the library's keys, and what it adds to every frame         |
+| `src/window.rs`       | The window, its focus, and what's wrong with its setup                         |
+| `src/arguments.rs`    | The command line                                                               |
+| `src/keyboards.rs`    | GameInput's keyboards, and the walk of its stream                              |
+| `src/keys.rs`         | Keys, and the presses that keyboards' readings make                            |
+| `src/perf_bar.rs`     | What the PerfBar says, and where                                               |
+| `src/performance.rs`  | What the PerfBar measures                                                      |
+| `src/clock.rs`        | The performance counter, which input, frames and the screen are timed on       |
+| `src/card.rs`         | Cards of text                                                                  |
+| `src/layout.rs`       | The spacing that every size comes from                                         |
+| `src/theme.rs`        | The light and dark themes                                                      |
+| `src/font.rs`         | The pixel font                                                                 |
+| `src/pixels.rs`       | Quads of whole pixels, text, and drawing them on the CPU                       |
+| `src/renderer.rs`     | Draws the quads on the GPU                                                     |
+| `Shaders/Pixels.hlsl` | The quads' shader                                                              |
+| `Font`                | The font's glyphs and their mapping, which the user draws                      |

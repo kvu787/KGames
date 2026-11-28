@@ -196,6 +196,9 @@ name = "gui-2"
 version = "0.1.0"
 dependencies = [
  "aseprite",
+ "displays",
+ "game-input",
+ "game-input-raw",
  "graphics",
  "present-timing",
  "shader-compiler",
@@ -208,9 +211,11 @@ name = "gui-2-tests"
 version = "0.1.0"
 dependencies = [
  "aseprite",
+ "game-input-raw",
  "graphics",
  "gui-2",
  "present-timing",
+ "windows-core",
 ]
 
 [[package]]
