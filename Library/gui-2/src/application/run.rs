@@ -29,6 +29,9 @@
 // which GameInput's mice move, and Windows' cursor, which Windows moves and
 // draws, and which the pointer follows (see platform/cursor.rs), in the
 // frame that it's pressed in.
+//
+// The PerfBar's buttons do the same three things: they switch vertical sync
+// and the cursor's mode, and quit (see core/interface.rs).
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -145,6 +148,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         display: display.identifier.clone(),
         display_name: display.name.clone(),
         vertical_sync: common.vertical_sync,
+        cursor_mode: common.cursor,
         scripted,
     };
     let mut title = program.title();
@@ -194,11 +198,13 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // exactly while Windows' cursor is kept, as this pass's check left
         // it, and as the reader read the mice by, which a script's frames,
         // and those without input, never do, and hidden, in GameInput's
-        // cursor mode as the frame's input leaves it, as Windows draws its
-        // own cursor in Windows'.
+        // cursor mode as the frame leaves it, as Windows draws its own cursor
+        // in Windows'. The mode is as the input's Ctrl+Shift+Alt+F11 leaves
+        // it, which a press of the cursor button in the frame switches.
         let read = clock::now();
         let input = source.read(&mut window, &ui, &mut program)?;
-        ui.draws_pointer = window.keeps_cursor() && input.cursor_mode == CursorMode::GameInput;
+        ui.keeps_cursor = window.keeps_cursor();
+        ui.environment.cursor_mode = input.cursor_mode;
         let (width, height) = presenter.size();
         let size = Size::new(width as f32, height as f32);
         if problems.is_empty() {
@@ -208,13 +214,13 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             ui.frame_of(&unsupported_setup(&problems), &input.frame, size);
         }
         // Where Windows' cursor shows as it's let go of, or as the frame's
-        // Ctrl+Shift+Alt+F11 switches to Windows' cursor mode, which the
-        // window takes on in the frame that it's pressed in, before it's
-        // presented.
+        // Ctrl+Shift+Alt+F11 or cursor button switches to Windows' cursor
+        // mode, which the window takes on in the frame that it's pressed in,
+        // before it's presented.
         if let Some(at) = ui.pointer() {
             window.set_pointer(at);
         }
-        window.set_cursor_mode(input.cursor_mode);
+        window.set_cursor_mode(ui.cursor_mode());
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
@@ -334,8 +340,8 @@ struct Input {
     frame: FrameInput,
     // Whether Ctrl+Shift+Alt+F12 was pressed, which quits.
     quit: bool,
-    // The cursor's mode as the frame's input leaves it, which
-    // Ctrl+Shift+Alt+F11 switches.
+    // The cursor's mode as the frame's input leaves it to the interface, which
+    // Ctrl+Shift+Alt+F11 switches. The cursor button switches it after this.
     cursor_mode: CursorMode,
     // When GameInput got the newest reading that the frame took, for the
     // input latency.

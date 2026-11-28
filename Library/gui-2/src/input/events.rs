@@ -281,6 +281,12 @@ impl Input {
         self.buttons[button.index()].released
     }
 
+    // Takes the button's press in this step as the interface's own, as if the
+    // button had never gone down: nothing after this sees it, or its release.
+    pub(crate) fn take_press(&mut self, button: MouseButton) {
+        self.buttons[button.index()] = ButtonState::default();
+    }
+
     pub fn key_down(&self, key: Key) -> bool {
         self.keys_down[key.0 as usize]
     }

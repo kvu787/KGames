@@ -1,25 +1,99 @@
 // The window's buttons at the PerfBar's right end, for its cursor mode,
 // vertical sync and closing (widgets/buttons.rs): each drawn as its sprite,
-// where gui.aseprite draws it.
+// where gui.aseprite draws it, and acting as the left mouse button goes down
+// on it, on that frame, with a press that the program doesn't get.
 
 use aseprite::Canvas;
+use gui_2::drawing::painter::SOLID;
+use gui_2::json::Value;
 use gui_2::widgets::buttons::{BarButton, button_sprite};
-use gui_2::{Context, Fonts, Headless, Program, Rect, Tree, Ui};
+use gui_2::{Context, CursorMode, Event, Fonts, Headless, Key, MouseButton, Point, Program, Rect, Tree, Ui};
 
-struct Empty;
+// A program that records what it gets of the left mouse button and the keys.
+#[derive(Default)]
+struct Watching {
+    presses: u32,
+    releases: u32,
+    // The steps in which it saw the button held.
+    held: u32,
+    keys: Vec<Key>,
+}
 
-impl Program for Empty {
-    type Message = ();
+#[derive(Clone)]
+enum Message {
+    Pressed,
+    Released,
+    Held,
+    Key(Key),
+}
+
+impl Program for Watching {
+    type Message = Message;
 
     fn title(&self) -> String {
-        "Empty".to_string()
+        "Watching".to_string()
     }
 
-    fn update(&mut self, _message: (), _ui: &mut Context<()>) {}
+    fn input(&self, ui: &Ui) -> Vec<Message> {
+        let input = ui.input();
+        let mut messages: Vec<Message> = input.keys_pressed().iter().map(|key| Message::Key(*key)).collect();
+        if input.button_pressed(MouseButton::Left) {
+            messages.push(Message::Pressed);
+        }
+        if input.button_released(MouseButton::Left) {
+            messages.push(Message::Released);
+        }
+        if input.button_down(MouseButton::Left) {
+            messages.push(Message::Held);
+        }
+        messages
+    }
+
+    fn update(&mut self, message: Message, _ui: &mut Context<Message>) {
+        match message {
+            Message::Pressed => self.presses += 1,
+            Message::Released => self.releases += 1,
+            Message::Held => self.held += 1,
+            Message::Key(key) => self.keys.push(key),
+        }
+    }
 
     fn view(&self, _ui: &Ui) -> Tree {
         Tree::new()
     }
+}
+
+const PRESS: Event = Event::ButtonPressed(MouseButton::Left);
+const RELEASE: Event = Event::ButtonReleased(MouseButton::Left);
+// A place in the program's part of the window.
+const AWAY: Point = Point::new(100.0, 100.0);
+
+fn new_app() -> Headless<Watching> {
+    Headless::new(Watching::default())
+}
+
+// The pointer to the button's middle, and the left button down there, on one
+// frame.
+fn press(app: &mut Headless<Watching>, button: BarButton) {
+    let at = app.area(button.name()).center();
+    app.queue_move(at).queue(&[PRESS]).frame();
+}
+
+// The PerfBar's text as the last frame drew it: its glyphs, in their columns.
+fn drawn_bar_text(app: &Headless<Watching>) -> String {
+    let advance = app.ui.fonts().advance() as i32;
+    let bottom = app.ui.content_top() as i32;
+    let mut text = Vec::new();
+    for quad in app.ui.draw_list().quads().filter(|quad| quad.glyph != SOLID && quad.area.top < bottom) {
+        let column = ((quad.origin[0] - 2) / advance) as usize;
+        text.resize(text.len().max(column + 1), b' ');
+        text[column] = quad.glyph as u8;
+    }
+    String::from_utf8(text).unwrap()
+}
+
+fn interface_state(app: &Headless<Watching>, name: &str) -> Value {
+    app.state().get("Interface").and_then(|interface| interface.get(name)).cloned().unwrap()
 }
 
 // Where gui.aseprite draws each button: 13 × 13 pixels, 2 pixels apart, 2
@@ -32,7 +106,7 @@ const AREAS: [(BarButton, Rect); 3] = [
 
 #[test]
 fn each_button_is_where_gui_aseprite_draws_it() {
-    let app = Headless::new(Empty);
+    let app = new_app();
     assert_eq!(BarButton::ALL, AREAS.map(|(button, _)| button));
     for (button, area) in AREAS {
         assert_eq!(app.area(button.name()), area, "{button:?}");
@@ -43,7 +117,7 @@ fn each_button_is_where_gui_aseprite_draws_it() {
 // through a transparent one, and every pixel around the squares is white.
 #[test]
 fn each_button_is_drawn_as_its_sprite() {
-    let app = Headless::new(Empty);
+    let app = new_app();
     let size = app.size();
     let frame = app.ui.draw_list().draw_on_cpu(app.ui.fonts().font(), size.width as u32, size.height as u32, [128; 3]);
     let shown = |x: u32, y: u32| frame[(y * size.width as u32 + x) as usize];
@@ -80,4 +154,147 @@ fn a_sprite_that_can_t_be_a_button_says_why() {
     button_sprite(&opaque(13, 13), &fonts).unwrap();
     assert_eq!(button_sprite(&opaque(13, 12), &fonts).unwrap_err(), "It's 13 × 12 pixels. It must be 13 × 13, as tall as the text.");
     assert_eq!(button_sprite(&Canvas::new(13, 13), &fonts).unwrap_err(), "Every pixel is transparent.");
+}
+
+#[test]
+fn the_vsync_button_switches_vertical_sync_on_the_frame_of_its_press() {
+    let mut app = new_app();
+    assert!(drawn_bar_text(&app).contains("VSync =  on"));
+    press(&mut app, BarButton::VerticalSync);
+    assert!(!app.vertical_sync());
+    assert!(drawn_bar_text(&app).contains("VSync = off"), "{}", drawn_bar_text(&app));
+    assert_eq!(interface_state(&app, "VerticalSync"), Value::from(false));
+    // Its release does nothing.
+    app.send(&[RELEASE]);
+    assert!(!app.vertical_sync());
+    press(&mut app, BarButton::VerticalSync);
+    assert!(app.vertical_sync());
+    assert!(drawn_bar_text(&app).contains("VSync =  on"));
+}
+
+// The frame that switches the mode draws the pointer, or doesn't, as the new
+// mode has it, while the window keeps Windows' cursor.
+#[test]
+fn the_cursor_button_switches_the_cursor_s_mode_on_the_frame_of_its_press() {
+    let mut app = new_app();
+    app.draw_pointer(true);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
+    press(&mut app, BarButton::Cursor);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
+    assert!(app.ui.draw_list().pointer_quads().is_empty(), "Windows draws its own cursor");
+    assert_eq!(interface_state(&app, "CursorMode"), Value::from("Windows"));
+    // It stays, through its release and the frames after it.
+    app.send(&[RELEASE]).frames(2);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
+    // The pointer follows Windows' cursor then, which presses it again.
+    app.send(&[Event::PointerMoved(AWAY)]);
+    let at = app.area("CursorButton").center();
+    app.send(&[Event::PointerMoved(at), PRESS]);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
+    assert!(!app.ui.draw_list().pointer_quads().is_empty());
+    assert_eq!(interface_state(&app, "CursorMode"), Value::from("GameInput"));
+}
+
+#[test]
+fn the_close_button_closes_on_the_frame_of_its_press() {
+    let mut app = new_app();
+    press(&mut app, BarButton::Close);
+    assert!(app.closed());
+}
+
+// As with Ctrl+Shift+Alt+F12, the frame's input before the press happens, and
+// nothing after it does.
+#[test]
+fn nothing_after_the_close_button_s_press_happens() {
+    let mut app = new_app();
+    let at = app.area("CloseButton").center();
+    app.queue(&[Event::KeyPressed(Key::A)]).queue_move(at).queue(&[PRESS, Event::KeyPressed(Key::B), RELEASE]).frame();
+    assert!(app.closed());
+    assert_eq!(app.program.keys, [Key::A]);
+}
+
+// A button is its square, counting its left and top edges and not its right
+// and bottom ones, so a press a pixel off it, or between two, is the
+// program's.
+#[test]
+fn a_press_acts_on_a_button_only_inside_its_square() {
+    let area = new_app().area("VSyncButton");
+    let points = [
+        (Point::new(area.x, area.y), true),
+        (Point::new(area.right() - 0.5, area.bottom() - 0.5), true),
+        (Point::new(area.x - 0.5, area.y), false),
+        (Point::new(area.x, area.y - 0.5), false),
+        (Point::new(area.right(), area.y), false),
+        (Point::new(area.x, area.bottom()), false),
+    ];
+    for (point, hits) in points {
+        let mut app = new_app();
+        app.queue_move(point).queue(&[PRESS]).frame();
+        assert_eq!(!app.vertical_sync(), hits, "{point:?}");
+        assert_eq!(app.program.presses, u32::from(!hits), "{point:?}");
+        assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput, "{point:?}");
+        assert!(!app.closed(), "{point:?}");
+    }
+}
+
+// Only the left button's going down on it: not the pointer over it, another
+// button's press, or a left press elsewhere that's dragged onto it and let go
+// of there.
+#[test]
+fn only_a_left_press_on_a_button_acts() {
+    let mut app = new_app();
+    let at = app.area("CloseButton").center();
+    app.move_point(at);
+    for button in [MouseButton::Right, MouseButton::Middle] {
+        app.send(&[Event::ButtonPressed(button)]);
+        app.send(&[Event::ButtonReleased(button)]);
+    }
+    app.queue_move(AWAY).queue(&[PRESS]).queue_move(at).frame();
+    app.send(&[RELEASE]);
+    assert!(!app.closed());
+    assert_eq!((app.program.presses, app.program.releases), (1, 1));
+}
+
+// The program gets neither the press of a button nor its release, and never
+// sees the mouse button held by it. A press elsewhere is the program's again.
+#[test]
+fn a_button_s_press_is_not_the_program_s() {
+    let mut app = new_app();
+    press(&mut app, BarButton::VerticalSync);
+    app.frames(2).move_point(AWAY).send(&[RELEASE]);
+    assert_eq!((app.program.presses, app.program.releases, app.program.held), (0, 0, 0));
+    app.queue(&[PRESS]).frame();
+    app.send(&[RELEASE]);
+    assert_eq!((app.program.presses, app.program.releases, app.program.held), (1, 1, 1));
+}
+
+// A press lands where the pointer was as the button went down, whatever the
+// frame's motion does after it, and each of a frame's presses counts.
+#[test]
+fn a_press_lands_where_the_pointer_was_as_the_button_went_down() {
+    let mut app = new_app();
+    let at = app.area("VSyncButton").center();
+    app.queue_move(at).queue(&[PRESS]).queue_move(AWAY).queue(&[RELEASE]).frame();
+    assert!(!app.vertical_sync());
+    app.queue_move(AWAY).queue(&[PRESS]).queue_move(at).queue(&[RELEASE]).frame();
+    assert!(!app.vertical_sync());
+    app.queue_move(at).queue(&[PRESS, RELEASE, PRESS, RELEASE]).frame();
+    assert!(!app.vertical_sync());
+    app.queue(&[PRESS, RELEASE, PRESS, RELEASE, PRESS]).frame();
+    assert!(app.vertical_sync());
+}
+
+// The buttons work over the error page of a setup that isn't supported, where
+// closing matters most.
+#[test]
+fn the_buttons_work_over_the_error_page() {
+    let mut app = new_app();
+    let problems = ["The display is 1920 x 1080 pixels. It must be 2560 x 1440.".to_string()];
+    for button in BarButton::ALL {
+        let at = app.area(button.name()).center();
+        app.queue_move(at).queue(&[PRESS, RELEASE]).unsupported_frame(&problems);
+    }
+    assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
+    assert!(!app.vertical_sync());
+    assert!(app.closed());
 }

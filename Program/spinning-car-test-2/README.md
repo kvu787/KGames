@@ -46,6 +46,9 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | `F10` | Switches vertical sync on or off                        |
 | `S`   | Keeps the car in the middle, facing +X, or lets it move |
 
+The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
+cursor's mode and vertical sync, and close the test.
+
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
 never crosses, and is as big as what it says, a line each: the test's name and what the scene
 shows, the GPU, the display, whether the car moves, the keys, and what's wrong with

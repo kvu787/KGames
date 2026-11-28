@@ -21,8 +21,9 @@ use crate::core::tree::{Draw, Element, Tree};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::painter::{DrawList, Painter};
 use crate::drawing::text::Fonts;
-use crate::input::devices::{Gamepad, Key, Modifiers};
+use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton};
 use crate::input::events::{Event, FrameInput, Input};
+use crate::platform::cursor::CursorMode;
 use crate::widgets::buttons::{BarButton, ButtonSprites};
 use crate::widgets::pointer::PointerSprite;
 
@@ -35,8 +36,11 @@ pub struct Environment {
     pub display: String,
     pub display_name: String,
     // Whether frames wait for the screen, and never tear, or present at
-    // once, and may tear, which F10 switches.
+    // once, and may tear, which F10 and the PerfBar's button switch.
     pub vertical_sync: bool,
+    // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
+    // switch.
+    pub cursor_mode: CursorMode,
     // Whether input comes from a script instead of the user.
     pub scripted: bool,
 }
@@ -86,12 +90,12 @@ pub struct Interface {
     // program's window has, and a test's window of a size of its own
     // doesn't.
     pub(crate) performance: Option<crate::application::performance::Performance>,
-    // Whether the frame draws the pointer, while the window has focus, as a
-    // window's frames do while it keeps Windows' cursor, hidden, in
-    // GameInput's cursor mode, and not a script's or a test's, whose
-    // captures never showed Windows' cursor, or in Windows' cursor mode,
-    // where Windows draws its own.
-    pub(crate) draws_pointer: bool,
+    // Whether the window keeps Windows' cursor as the frame runs, as a window
+    // does while it has focus if its frames read GameInput's mice, and not a
+    // script's or a test's, whose captures never showed Windows' cursor. The
+    // frame draws the pointer then in GameInput's cursor mode, where Windows'
+    // cursor is hidden, and not in Windows', where Windows draws its own.
+    pub(crate) keeps_cursor: bool,
     // Whether the step running is its frame's last, which has the frame's
     // delta.
     last_step: bool,
@@ -111,42 +115,40 @@ impl Interface {
             requests: Vec::new(),
             notices: Vec::new(),
             performance: None,
-            draws_pointer: false,
+            keeps_cursor: false,
             last_step: true,
         }
     }
 
     // Runs a frame of the program: its input in steps, then the drawing of
     // what the program shows after them. `sent` are messages from outside,
-    // like a test's, applied in the first step, before the input's. Once a
-    // step closes the window, with Context::close, the frame's later steps
-    // don't happen: their input came after the program closed, and mustn't
-    // change what it closed with.
+    // like a test's, applied in the first step, before the input's.
     pub(crate) fn frame<P: Program>(&mut self, program: &mut P, input: &FrameInput, mut sent: Vec<P::Message>, size: Size) {
         self.run_steps(input, size, |interface| {
             let mut messages = std::mem::take(&mut sent);
             messages.extend(program.input(&Ui { inner: interface }));
             interface.apply(program, messages);
-            !interface.requests.contains(&Request::Close)
         });
         let tree = program.view(&Ui { inner: self });
         self.show(&tree);
     }
 
     // Runs a frame of a tree that isn't a program's, like the unsupported
-    // setup's: the interface's own keys, in steps, and drawing.
+    // setup's: the interface's own key and buttons, in steps, and drawing.
     pub(crate) fn frame_of(&mut self, tree: &Tree, input: &FrameInput, size: Size) {
-        self.run_steps(input, size, |_| true);
+        self.run_steps(input, size, |_| {});
         self.show(tree);
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own key, F10, and then what
-    // `step` does, which says whether the frame goes on to its next one. The
-    // frame's time is the frames' deltas added up, which every step sees, and
-    // the PerfBar takes what's known about the frames presented so far, so
-    // that it goes on measuring whatever the window shows.
-    fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface) -> bool) {
+    // steps: each step's input, the interface's own key, F10, and buttons, and
+    // then what `step` does. Once a step closes the window, with the PerfBar's
+    // button or Context::close, the frame's later steps don't happen: their
+    // input came after the program closed, and mustn't change what it closed
+    // with. The frame's time is the frames' deltas added up, which every step
+    // sees, and the PerfBar takes what's known about the frames presented so
+    // far, so that it goes on measuring whatever the window shows.
+    fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface)) {
         no_platform_shortcut(self.input.modifiers(), &input.events);
         let time = self.input.time + input.delta.max(0.0);
         self.size = size;
@@ -168,9 +170,34 @@ impl Interface {
             if self.input.key_pressed(Key::F10) {
                 self.toggle_vertical_sync();
             }
-            if !step(self) {
+            self.press_bar_button();
+            step(self);
+            if self.requests.contains(&Request::Close) {
                 break;
             }
+        }
+    }
+
+    // Acts on the PerfBar's button that the left mouse button went down on in
+    // this step, if it went down on one, where the pointer was then. That's
+    // all a button does: no hover, no pressed look, and nothing on release.
+    // The press is the button's, so the program gets neither it nor its
+    // release.
+    fn press_bar_button(&mut self) {
+        if self.performance.is_none() || !self.input.button_pressed(MouseButton::Left) {
+            return;
+        }
+        let Some(at) = self.input.pointer else {
+            return;
+        };
+        let Some(button) = BarButton::ALL.into_iter().find(|button| button.rect(&self.fonts, self.size.width).contains(at)) else {
+            return;
+        };
+        self.input.take_press(MouseButton::Left);
+        match button {
+            BarButton::Cursor => self.environment.cursor_mode = self.environment.cursor_mode.other(),
+            BarButton::VerticalSync => self.toggle_vertical_sync(),
+            BarButton::Close => self.requests.push(Request::Close),
         }
     }
 
@@ -204,7 +231,8 @@ impl Interface {
             self.perf_bar();
         }
         // The pointer, over everything.
-        if self.draws_pointer
+        if self.keeps_cursor
+            && self.environment.cursor_mode == CursorMode::GameInput
             && let Some(at) = self.input.pointer
         {
             self.pointer_sprite.draw(&mut self.draw, at);
@@ -246,7 +274,8 @@ impl Interface {
         }
     }
 
-    // Switches vertical sync, as F10 does, from this frame's present on.
+    // Switches vertical sync, as F10 and the PerfBar's button do, from this
+    // frame's present on.
     pub(crate) fn toggle_vertical_sync(&mut self) {
         self.environment.vertical_sync = !self.environment.vertical_sync;
         self.requests.push(Request::ToggleVerticalSync);
@@ -273,6 +302,11 @@ impl Interface {
     // Whether frames wait for the screen's refresh.
     pub fn vertical_sync(&self) -> bool {
         self.environment.vertical_sync
+    }
+
+    // Which cursor points.
+    pub fn cursor_mode(&self) -> CursorMode {
+        self.environment.cursor_mode
     }
 
     // Seconds since the program started: the frames' deltas added up, which
@@ -378,6 +412,7 @@ impl Interface {
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
             ("VerticalSync".to_string(), Value::from(self.environment.vertical_sync)),
+            ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
             ("Pointer".to_string(), pointer),
             ("Widgets".to_string(), Value::Object(widgets)),
         ])
@@ -439,7 +474,8 @@ impl<M> Context<'_, M> {
         self.queue.push_back(message);
     }
 
-    // Switches vertical sync, as F10 does, from this frame's present on.
+    // Switches vertical sync, as F10 and the PerfBar's button do, from this
+    // frame's present on.
     pub fn toggle_vertical_sync(&mut self) {
         self.inner.toggle_vertical_sync();
     }

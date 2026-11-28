@@ -26,8 +26,9 @@ KGames' second user interface library, for Win32 and Direct3D 12, in the exact p
 pure black and white, with nothing antialiased, filtered or blended across pixels' edges, but for
 [the pointer](#the-pointers-sprite), which is anywhere between them. It owns the window, reads the
 input, runs the main loop, draws the widgets on the GPU, and runs scripts and headless tests. Its
-widgets so far are the [PerfBar](#perfbar), cards of text, and a test program's card, which
-[SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Nothing is clickable yet.
+widgets so far are the [PerfBar](#perfbar), its [buttons](#buttons), cards of text, and a test
+program's card, which [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Only
+the buttons can be clicked so far.
 
 A program is its state, what each frame's input means to it, and a description of what it shows
 from that state. Each frame, the main loop reads the newest input and takes it in steps, in the
@@ -37,8 +38,8 @@ each step, the program's `input` turns the step's input into messages, and `upda
 message to the state, in order, each seeing what the one before left. After the frame's last step,
 a read-only `view` builds a tree of widgets from the state, which is drawn and presented. So
 everything a frame's input causes shows on that same frame, and nothing is retained between frames
-but the program's state. Nothing is clickable: widgets only show, and programs read the mice
-themselves.
+but the program's state. A program's widgets can't be clicked: they only show, and programs read
+the mice themselves.
 
 ## A program
 
@@ -287,8 +288,9 @@ before, but reports gamepads' whole state, their held buttons too.
   gets the clicks under Windows' hidden cursor, which goes its own way inside the client area,
   apart from the pointer. A run whose input is a script's, or that has none, leaves Windows' cursor
   alone and doesn't draw the pointer, and `Headless::draw_pointer` makes a test's frames draw it.
-- `Ctrl+Shift+Alt+F11` switches between that pointer, GameInput's cursor mode, and Windows' cursor
-  mode, from whichever the `Cursor` setting started the program in. In Windows' cursor mode,
+- `Ctrl+Shift+Alt+F11`, or the [cursor button](#buttons), switches between that pointer,
+  GameInput's cursor mode, and Windows' cursor mode, from whichever the `Cursor` setting started
+  the program in. In Windows' cursor mode,
   Windows' own cursor points: Windows moves it, with its pointer speed and acceleration, and draws
   it over the frames, as its hardware cursor, so it moves at once, whatever the frame rate, as the
   arrow. The interface doesn't draw the pointer then, which follows Windows' cursor: the window finds
@@ -330,15 +332,17 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- `F10` switches vertical sync on or off, whatever `VerticalSync`, `--vsync` or `--no-vsync`
-  started it as, and the [PerfBar](#perfbar) says which. A program's own command for it calls
-  `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says whether it's on.
+- `F10`, or the [vertical sync button](#buttons), switches vertical sync on or off, whatever
+  `VerticalSync`, `--vsync` or `--no-vsync` started it as, and the [PerfBar](#perfbar) says which.
+  A program's own command for it calls `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says
+  whether it's on.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
-  frame's input before it happens, and nothing after it does. A program closes itself with
-  `Context::close`, and the steps of its frame after the one that closes don't happen. In a
-  scripted run, that frame is still drawn, and its `Capture` and `Expect` steps happen, and a
-  script with steps in later frames, which never run, fails.
+  [close button](#buttons) quits at once too. The frame's input before it happens, and nothing
+  after it does. A program closes itself with `Context::close`, and the steps of its frame after
+  the one that closes don't happen, as after the close button's. In a scripted run, that frame is
+  still drawn, and its `Capture` and `Expect` steps happen, and a script with steps in later
+  frames, which never run, fails.
 - `Ctrl+Shift+Alt+F12` and `Ctrl+Shift+Alt+F11` are the platform's, under the interface: each is
   its key's press while Ctrl, Shift and Alt are held, as the interface has them, in any order
   before it, and the reader takes it from GameInput's keys, so no program gets that press, or the
@@ -373,8 +377,8 @@ client area is the whole display, 2560 × 1440, `WINDOW_WIDTH` × `WINDOW_HEIGHT
 In any other setup, the window says what's wrong instead of showing the program, like a client
 area that's moved off the display. It checks again whenever the window moves or changes size, or
 the displays, the scale or Windows' settings change, once it isn't minimized. The PerfBar stays
-along its top meanwhile, and goes on measuring its frames. `Headless::unsupported_frame` runs a
-frame of the error page in a test.
+along its top meanwhile, goes on measuring its frames, and its [buttons](#buttons) work.
+`Headless::unsupported_frame` runs a frame of the error page in a test.
 
 The top of every program's client area is the library's: its [PerfBar](#perfbar), and the line
 under it, 18 pixels with the font's 13-pixel glyphs. The program has the rest, `ui.bounds()`, which
@@ -429,9 +433,9 @@ Programs start with vertical sync on or off as `VerticalSync` says, unless `--vs
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
 another only once the last one has gone to the screen, so the loop waits for that, and for
 messages, instead of spinning: a frame couldn't begin any sooner, and the input is still read as
-soon as one can. `F10` switches it on and off while the program runs. With it off, frames present
-as soon as they're drawn, and may tear, and the loop spins, so that the input that reaches the
-screen is as fresh as it can be.
+soon as one can. `F10` and the vertical sync button switch it on and off while the program runs.
+With it off, frames present as soon as they're drawn, and may tear, and the loop spins, so that the
+input that reaches the screen is as fresh as it can be.
 
 RunInBackground's test runs use `--no-activate`, `--vsync` and `--no-input`, so that they share the
 computer lightly with someone using it, like playing a game: the window opens beneath the others
@@ -467,15 +471,15 @@ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Compose
 |                 |                       | modes                                                            |
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
 |                 |                       | `at refresh` at its next refresh                                 |
-| `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`. `F10`      |
-|                 |                       | switches it                                                      |
+| `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`. `F10` and  |
+|                 |                       | the vertical sync button switch it                               |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
 and one too wide for its field fills it with `#`. Without input latency, the bar says why at its
 end, after `VSync`, as in `| Input latency = none without input`, so that the stats before it stay
 in place when it comes and goes. It changes what it says 10 times a second, but `VSync` on the
-frame that `F10` switches it.
+frame that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
 the last whole character that fits, 358 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
@@ -531,17 +535,32 @@ gui.aseprite draws them: squares as tall as the text, 2 pixels apart and 2 pixel
 top, the last 2 pixels from its right edge. Each is what its file in [sprites](sprites) draws, from
 left to right:
 
-| Button         | Its sprite                                                 | For               |
-| -------------- | ---------------------------------------------------------- | ----------------- |
-| `CursorButton` | [cursor_button.aseprite](sprites/cursor_button.aseprite)   | The cursor's mode |
-| `VSyncButton`  | [vsync_button.aseprite](sprites/vsync_button.aseprite)     | Vertical sync     |
-| `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)     | Closing           |
+| Button         | Its sprite                                               | What it does                |
+| -------------- | -------------------------------------------------------- | --------------------------- |
+| `CursorButton` | [cursor_button.aseprite](sprites/cursor_button.aseprite) | Switches the cursor's mode, |
+|                |                                                          | as `Ctrl+Shift+Alt+F11`     |
+|                |                                                          | does                        |
+| `VSyncButton`  | [vsync_button.aseprite](sprites/vsync_button.aseprite)   | Switches vertical sync, as  |
+|                |                                                          | `F10` does                  |
+| `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)   | Quits at once, as           |
+|                |                                                          | `Ctrl+Shift+Alt+F12` does   |
 
-Programs read them as they start, with [Library/aseprite](../aseprite/README.md): each file's first
-frame, with its visible layers flattened. Each has to be a square as tall as the text, 13 × 13
-pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and at least one
-opaque. If a file can't be read, or any of that doesn't hold, a program doesn't open, and prints
-what's wrong.
+A button acts as the left mouse button goes down on its square, where the pointer is then, on that
+frame. That's all it does: it has no hover or pressed look, and nothing happens as the button is
+let go of. The press is the library's, so the program gets neither it nor its release
+(`core/interface.rs`). As anywhere in the window, the click that gives the window focus does only
+that.
+
+The frame that presses the cursor button is in the new mode: it draws the pointer, or hides it
+and shows Windows' cursor where it is. But the frame's [input](#input) was read before the button
+was found, so any motion after the press, in that frame, moves the pointer as it did before. The
+new mode's GameInput mice, or Windows' cursor, move it from the next frame on.
+
+Programs read the sprites as they start, with [Library/aseprite](../aseprite/README.md): each
+file's first frame, with its visible layers flattened. Each has to be a square as tall as the
+text, 13 × 13 pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and
+at least one opaque. If a file can't be read, or any of that doesn't hold, a program doesn't open,
+and prints what's wrong.
 
 ## Testing
 
@@ -613,8 +632,9 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Size`, `VerticalSync`, the
-`Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by name.
+The state is the program's, and the interface's as `Interface`: the `Size`, `VerticalSync`,
+`CursorMode`, `"GameInput"` or `"Windows"`, the `Pointer`, and `Widgets`: every named widget's
+`Area`, `Kind` and `Label`, by name.
 A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
 says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The
 PerfBar's [buttons](#buttons) are `CursorButton`, `VSyncButton` and `CloseButton`. A scripted run
@@ -633,8 +653,8 @@ against the same frame drawn on the CPU.
 | `src/application/settings.rs`    | `Settings.json`                                                            |
 | `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
 | `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
-| `src/core/interface.rs`          | The interface: a frame's steps, their messages, and drawing what the       |
-|                                  | program shows after them                                                   |
+| `src/core/interface.rs`          | The interface: a frame's steps, their messages, the buttons' presses, and  |
+|                                  | drawing what the program shows after them                                  |
 | `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
 |                                  | check, and the white that it shows until its first frame                   |
 | `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |

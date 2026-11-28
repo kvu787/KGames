@@ -25,13 +25,13 @@
 //   platform/cursor.rs decides on the facts that the window gathers from
 //   Windows as it checks its focus, like whether a click on it gave it
 //   focus, which it hears of in WM_MOUSEACTIVATE.
-// - In Windows' cursor mode, which Ctrl+Shift+Alt+F11 switches to, it keeps
-//   the cursor shown, as the arrow, and finds where it went as it checks its
-//   focus, on the clock that input is timed on, for the interface's pointer
-//   to follow it there (see input/reader.rs), so it can be found a little
-//   after it moved, as focus changes are. The loop checks on every pass,
-//   which a move of the cursor over the window wakes, as Windows' messages
-//   do.
+// - In Windows' cursor mode, which Ctrl+Shift+Alt+F11 or the cursor button
+//   switches to, it keeps the cursor shown, as the arrow, and finds where it
+//   went as it checks its focus, on the clock that input is timed on, for the
+//   interface's pointer to follow it there (see input/reader.rs), so it can
+//   be found a little after it moved, as focus changes are. The loop checks
+//   on every pass, which a move of the cursor over the window wakes, as
+//   Windows' messages do.
 // - It says when its setup may have changed: when it moves or changes size,
 //   or the displays, their scale or Windows' settings change.
 // - Until its first frame is presented, it shows white, the interface's

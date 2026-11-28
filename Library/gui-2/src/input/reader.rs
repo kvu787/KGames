@@ -28,7 +28,10 @@
 //   Windows' cursor mode, which it switches to as the frame's input left it
 //   once the frame has had it, so a frame that switches to it has none
 //   after its press, and Windows' cursor shows where the frame left the
-//   pointer.
+//   pointer. The PerfBar's cursor button switches the mode too, which the
+//   interface finds after the reader has read the frame's input (see
+//   core/interface.rs), so what moves the pointer changes from the next
+//   frame's input on.
 //   A mouse's motion and wheels are running totals, which only its readings
 //   with relative positions have: GameInput gives each mouse a reading as
 //   focus goes that has none, and whose totals are 0, and goes on adding up

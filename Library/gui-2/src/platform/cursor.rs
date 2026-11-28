@@ -4,8 +4,9 @@
 // so that every transition is tested without a window that has focus
 // (Test/gui-2/tests/cursor.rs).
 //
-// The cursor has two modes, which Ctrl+Shift+Alt+F11 switches between (see
-// input/reader.rs), whether the window keeps the cursor or not:
+// The cursor has two modes, which Ctrl+Shift+Alt+F11 (see input/reader.rs)
+// and the PerfBar's cursor button (see core/interface.rs) switch between,
+// whether the window keeps the cursor or not:
 //
 // - GameInput's, which a program starts in: GameInput's mice move the
 //   interface's pointer (see input/events.rs), which the frames draw, and
@@ -73,9 +74,9 @@ use windows_api_raw::{POINT, RECT};
 // that the interface draws, which GameInput's mice move, with Windows'
 // cursor hidden, or Windows' own cursor, which Windows moves and draws as
 // its hardware cursor, and which the interface's pointer follows.
-// Ctrl+Shift+Alt+F11 switches between them (see input/reader.rs). A program
-// starts in the one that its Cursor setting says, the interface's pointer
-// by default.
+// Ctrl+Shift+Alt+F11 and the PerfBar's cursor button switch between them. A
+// program starts in the one that its Cursor setting says, the interface's
+// pointer by default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CursorMode {
     #[default]

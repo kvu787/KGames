@@ -287,11 +287,11 @@ impl<P: Program> Headless<P> {
     }
 
     // Draws the pointer, as a window's frames do while it keeps Windows'
-    // cursor, which a test's frames don't, so that what they draw is what a
-    // script captures, or stops drawing it, as a window's frames do once it
-    // lets the cursor go.
+    // cursor, in GameInput's cursor mode, which a test's frames don't, so that
+    // what they draw is what a script captures, or stops drawing it, as a
+    // window's frames do once it lets the cursor go.
     pub fn draw_pointer(&mut self, draws: bool) -> &mut Self {
-        self.ui.draws_pointer = draws;
+        self.ui.keeps_cursor = draws;
         self.run_frame()
     }
 
