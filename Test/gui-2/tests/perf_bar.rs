@@ -215,6 +215,6 @@ fn the_perf_bar_goes_on_measuring_over_the_error_page() {
     for _ in 0..60 {
         app.unsupported_frame(&problems);
     }
-    let stats = app.ui.stats();
-    assert!((stats.frames_per_second - 60.0).abs() < 0.01, "{stats:?}");
+    let text = app.ui.perf_bar_text().unwrap();
+    assert!(text.starts_with("FPS =   60.00 |"), "{text}");
 }

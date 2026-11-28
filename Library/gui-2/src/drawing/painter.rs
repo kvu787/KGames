@@ -64,9 +64,6 @@ impl PixelRect {
         (self.left..self.right).contains(&x) && (self.top..self.bottom).contains(&y)
     }
 
-    pub fn to_rect(self) -> Rect {
-        Rect::new(self.left as f32, self.top as f32, self.width() as f32, self.height() as f32)
-    }
 }
 
 // One quad for the GPU, laid out as Pixels.hlsl's Quad.
@@ -128,10 +125,6 @@ impl DrawList {
     // pointer's.
     pub fn quads(&self) -> impl Iterator<Item = &Quad> {
         self.interface.iter().chain(&self.pointer)
-    }
-
-    pub fn instance_count(&self) -> usize {
-        self.interface.len() + self.pointer.len()
     }
 
     fn pixel_clip(&self) -> PixelRect {
@@ -292,8 +285,8 @@ impl<'a> Painter<'a> {
     // A line of text with its first glyph's top left pixel at the origin,
     // rounded to a whole pixel, as much of it as is in the clip. A character
     // that isn't ASCII shows as ?, and one that the font has no cell for,
-    // like tab, shows as the box. Returns how big the whole line is.
-    pub fn text(&mut self, origin: Point, text: &str, color: Color) -> Size {
+    // like tab, shows as the box.
+    pub fn text(&mut self, origin: Point, text: &str, color: Color) {
         let (x, y) = (origin.x.round() as i32, origin.y.round() as i32);
         let advance = self.fonts.advance() as i32;
         let right = self.list.pixel_clip().right;
@@ -305,10 +298,5 @@ impl<'a> Painter<'a> {
             let character = if character.is_ascii() { character as u8 } else { b'?' };
             self.list.glyph(self.fonts.font(), character, (left, y), color);
         }
-        self.fonts.measure(text)
-    }
-
-    pub fn measure(&self, text: &str) -> Size {
-        self.fonts.measure(text)
     }
 }

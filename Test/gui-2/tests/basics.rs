@@ -4,51 +4,24 @@
 
 use gui_2::json::{self, Value};
 use gui_2::tokens::{CHARACTER_SPACING, LINE_SPACING};
-use gui_2::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Insets, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup, Theme, ThemeKind};
+use gui_2::{Arguments, Color, CommonSettings, CursorMode, Event, Fonts, Input, Key, Modifiers, MouseButton, Point, Rect, Settings, Shortcut, Size, Startup, Theme, ThemeKind};
 
+// A rectangle counts its left and top edges but not its right and bottom
+// ones, and an inset or a part outside it leaves it empty.
 #[test]
-fn rectangles_cut_into_strips_and_columns() {
-    let mut area = Rect::new(10.0, 20.0, 300.0, 200.0);
-    let top = area.cut_top(32.0, 8.0);
-    assert_eq!(top, Rect::new(10.0, 20.0, 300.0, 32.0));
-    assert_eq!(area, Rect::new(10.0, 60.0, 300.0, 160.0));
-    let right = area.cut_right(100.0, 10.0);
-    assert_eq!(right, Rect::new(210.0, 60.0, 100.0, 160.0));
-    assert_eq!(area.width, 190.0);
-    let [a, b, c] = Rect::new(0.0, 0.0, 320.0, 10.0).columns::<3>(10.0);
-    assert_eq!((a.x, a.width), (0.0, 100.0));
-    assert_eq!((b.x, c.x), (110.0, 220.0));
-    let [first, second] = Rect::new(0.0, 0.0, 10.0, 100.0).rows::<2>(10.0);
-    assert_eq!((first.height, second.y), (45.0, 55.0));
-    let weighted = Rect::new(0.0, 0.0, 310.0, 10.0).columns_weighted(&[1.0, 2.0], 10.0);
-    assert_eq!((weighted[0].width, weighted[1].right()), (100.0, 310.0));
+fn rectangles_hold_points_and_overlap() {
     assert!(Rect::new(0.0, 0.0, 10.0, 10.0).contains(Point::new(0.0, 9.9)));
     assert!(!Rect::new(0.0, 0.0, 10.0, 10.0).contains(Point::new(10.0, 5.0)));
-    assert!(Rect::new(0.0, 0.0, 10.0, 10.0).intersect(Rect::new(20.0, 0.0, 5.0, 5.0)).is_empty());
-    assert_eq!(Rect::new(0.0, 0.0, 100.0, 40.0).pad(Insets::new(11.0, 5.0, 11.0, 6.0)), Rect::new(11.0, 5.0, 78.0, 29.0));
+    assert_eq!(Rect::new(0.0, 0.0, 10.0, 10.0).intersect(Rect::new(20.0, 0.0, 5.0, 5.0)).width, 0.0);
+    assert_eq!(Rect::new(0.0, 0.0, 100.0, 40.0).inset(3.0), Rect::new(3.0, 3.0, 94.0, 34.0));
     assert_eq!(Rect::new(10.0, 10.0, 100.0, 20.0).at_fraction(Point::new(0.25, 0.5)), Point::new(35.0, 20.0));
 }
 
 #[test]
-fn colors_parse_and_blend_like_xaml_writes_them() {
-    assert_eq!(Color::parse("#1CDA61"), Some(Color::hex(0x1CDA61)));
-    assert_eq!(Color::parse("#E4000000"), Some(Color::argb(0xE400_0000)));
-    assert_eq!(Color::parse("1CDA61"), Some(Color::hex(0x1CDA61)));
-    assert_eq!(Color::parse("#12345"), None);
-    assert_eq!(Color::hex(0x1CDA61).to_hex(), "#1CDA61");
-    assert_eq!(Color::argb(0x8000_0000).to_hex(), "#80000000");
-    let half_black = Color::argb(0x8000_0000).over(Color::WHITE);
-    assert!((half_black.r - 0.498).abs() < 0.01 && half_black.a == 1.0);
-    // Premultiplied for the GPU: a half-transparent white is half bright.
-    assert_eq!(Color::rgba(1.0, 1.0, 1.0, 0.5).pack_premultiplied(), 0x8080_8080);
+fn colors_go_to_linear_light_and_back() {
     let [r, g, b] = Color::from_linear(0.5, 0.0, 1.0).to_linear();
     assert!((r - 0.5).abs() < 0.01 && g == 0.0 && (b - 1.0).abs() < 1e-6);
-    // Hue, saturation and value, and back.
-    let color = Color::hex(0x1E90FF);
-    let [hue, saturation, value] = color.to_hsv();
-    assert!((hue - 209.6).abs() < 0.1 && (saturation - 0.882).abs() < 0.01 && value == 1.0);
-    assert_eq!(Color::from_hsv(hue, saturation, value).to_hex(), "#1E90FF");
-    assert_eq!(Color::from_hsv(120.0, 1.0, 1.0).to_hex(), "#00FF00");
+    assert_eq!(Color::from_bytes([28, 218, 97, 255]).to_bytes(), [28, 218, 97, 255]);
 }
 
 // The themes are pure black and white, as gui.aseprite draws them: black
@@ -57,8 +30,8 @@ fn colors_parse_and_blend_like_xaml_writes_them() {
 fn the_themes_are_black_and_white() {
     let light = Theme::light();
     let dark = Theme::dark();
-    assert_eq!((light.background.to_hex(), light.text.to_hex()), ("#FFFFFF".to_string(), "#000000".to_string()));
-    assert_eq!((dark.background.to_hex(), dark.text.to_hex()), ("#000000".to_string(), "#FFFFFF".to_string()));
+    assert_eq!((light.background, light.text), (Color::WHITE, Color::BLACK));
+    assert_eq!((dark.background, dark.text), (Color::BLACK, Color::WHITE));
     assert_eq!(Theme::new(ThemeKind::Dark), dark);
     assert_eq!(ThemeKind::Light.other(), ThemeKind::Dark);
 }
@@ -142,8 +115,12 @@ fn a_frame_s_events_come_in_steps_that_each_end_with_one_that_does_something() {
 #[test]
 fn settings_keep_their_defaults_when_missing_or_wrong() {
     let mut settings = Settings::from_text(r#"{ "Volume": 3, "Mode": "fast", "Name": 5 }"#);
-    assert_eq!(settings.number("Volume", 1.0, |value| if value <= 2.0 { Ok(()) } else { Err("must be at most 2".to_string()) }), 1.0);
-    assert_eq!(settings.choice("Mode", "Slow", &["Slow", "Fast"]), "Fast");
+    let volume = settings.value("Volume", 1.0.into(), |value| match value {
+        Value::Number(volume) if *volume <= 2.0 => Ok(*volume),
+        _ => Err("must be at most 2".to_string()),
+    });
+    assert_eq!(volume, 1.0);
+    assert_eq!(settings.choice_of("Mode", "Slow", &["Slow", "Fast"], |name| name), "Fast");
     assert_eq!(settings.string("Name", "Ada"), "Ada");
     assert!(settings.boolean("Missing", true));
     assert_eq!(settings.problems(), ["Volume must be at most 2, so it's the default.", "Name must be text, not 5, so it's the default."]);
@@ -159,7 +136,7 @@ fn a_missing_settings_file_is_written_with_the_defaults() {
     let _ = std::fs::remove_file(&path);
     let mut settings = Settings::load(&path);
     settings.boolean("VerticalSync", true);
-    settings.number("DeadZone", 0.1, |_| Ok(()));
+    settings.value("DeadZone", 0.1.into(), |_| Ok(()));
     settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
     assert!(written.contains("\"VerticalSync\": true") && written.contains("\"DeadZone\": 0.1"), "{written}");

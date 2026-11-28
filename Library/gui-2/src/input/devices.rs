@@ -187,14 +187,6 @@ impl Key {
             key => key,
         }
     }
-
-    pub fn is_modifier(self) -> bool {
-        matches!(self.0, 0x10..=0x12 | 0x5B | 0x5C | 0xA0..=0xA5)
-    }
-
-    pub fn is_function(self) -> bool {
-        (0x70..=0x87).contains(&self.0)
-    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -213,10 +205,6 @@ impl Modifiers {
 
     pub const fn new(control: bool, shift: bool, alt: bool) -> Self {
         Self { control, shift, alt }
-    }
-
-    pub fn any(&self) -> bool {
-        self.control || self.shift || self.alt
     }
 }
 
@@ -248,14 +236,6 @@ impl Shortcut {
 
     pub const fn new(modifiers: Modifiers, key: Key) -> Self {
         Self { modifiers, key }
-    }
-
-    pub const fn key(key: Key) -> Self {
-        Self::new(Modifiers::NONE, key)
-    }
-
-    pub const fn control(key: Key) -> Self {
-        Self::new(Modifiers::CONTROL, key)
     }
 
     // From its name, like "Ctrl+Shift+S" or "F2".

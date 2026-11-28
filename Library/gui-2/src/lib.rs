@@ -82,13 +82,13 @@ pub use design::tokens;
 pub use application::performance;
 pub use platform::clock;
 
-pub use application::program::{Arguments, Notice, Options, Program, Severity, Startup};
+pub use application::program::{Arguments, Notice, Options, Program, Startup};
 pub use application::run::{run, state};
 pub use application::settings::{CommonSettings, Settings};
-pub use core::interface::{Context, Environment, FrameStats, Interface, Shown, Ui};
+pub use core::interface::{Context, Environment, Interface, Shown, Ui};
 pub use core::tree::{Draw, Element, Tree, Widget};
 pub use design::theme::{Theme, ThemeKind};
-pub use drawing::geometry::{Color, Insets, Point, Rect, Size};
+pub use drawing::geometry::{Color, Point, Rect, Size};
 pub use drawing::painter::{DrawList, Painter, PixelRect, Quad};
 pub use drawing::renderer::Renderer;
 pub use drawing::text::Fonts;

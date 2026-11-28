@@ -4,7 +4,7 @@
 // however the font's glyphs are drawn.
 
 use gui_2::tokens::{CORNER_MARGIN, LINE, PADDING};
-use gui_2::{Card, Context, Headless, InfoCard, Key, Program, Severity, Size, Startup, Tree, Ui};
+use gui_2::{Card, Context, Headless, InfoCard, Key, Program, Size, Startup, Tree, Ui};
 
 struct Test {
     shown: bool,
@@ -51,7 +51,7 @@ fn lines(app: &Headless<Test>) -> Vec<String> {
 fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
     // What's wrong with Settings.json, as the program starts.
     let mut startup = Startup::for_tests("{}", &std::env::temp_dir());
-    startup.notify(Severity::Warning, "Settings.json", "Sphere is wrong, so it's the default.");
+    startup.notify("Settings.json", "Sphere is wrong, so it's the default.");
     let app = Headless::start(startup, |_| Ok(Test { shown: true }));
     let fonts = app.ui.fonts();
     let card = app.area(InfoCard::NAME);

@@ -134,14 +134,6 @@ impl Settings {
         })
     }
 
-    // A number that `check` accepts, or says why not.
-    pub fn number(&mut self, name: &str, default: f64, check: impl Fn(f64) -> Result<(), String>) -> f64 {
-        self.value(name, Value::Number(default), |value| match value {
-            Value::Number(number) => check(*number).map(|()| *number),
-            other => Err(format!("must be a number, not {}", other.describe())),
-        })
-    }
-
     pub fn string(&mut self, name: &str, default: &str) -> String {
         self.value(name, Value::from(default), |value| match value {
             Value::String(text) => Ok(text.clone()),
@@ -150,7 +142,7 @@ impl Settings {
     }
 
     // One of the words, whatever its case, returned as `choices` has it.
-    pub fn choice(&mut self, name: &str, default: &str, choices: &[&str]) -> String {
+    fn choice(&mut self, name: &str, default: &str, choices: &[&str]) -> String {
         self.value(name, Value::from(default), |value| match value {
             Value::String(text) => choices
                 .iter()

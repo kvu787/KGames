@@ -281,10 +281,6 @@ impl Input {
         self.buttons[button.index()].released
     }
 
-    pub fn any_button_down(&self) -> bool {
-        self.buttons.iter().any(|button| button.down)
-    }
-
     pub fn key_down(&self, key: Key) -> bool {
         self.keys_down[key.0 as usize]
     }
@@ -306,10 +302,6 @@ impl Input {
     // This step's presses, in order.
     pub fn keys_pressed(&self) -> &[Key] {
         &self.keys_pressed
-    }
-
-    pub fn keys_held(&self) -> Vec<Key> {
-        (0..=255u8).map(Key).filter(|key| self.key_down(*key)).collect()
     }
 
     pub fn modifiers(&self) -> Modifiers {

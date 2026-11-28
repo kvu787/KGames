@@ -113,32 +113,10 @@ impl Options {
     }
 }
 
-// How much a notice matters.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Severity {
-    #[default]
-    Informational,
-    Success,
-    Warning,
-    Error,
-}
-
-impl Severity {
-    pub fn name(self) -> &'static str {
-        match self {
-            Severity::Informational => "Informational",
-            Severity::Success => "Success",
-            Severity::Warning => "Warning",
-            Severity::Error => "Error",
-        }
-    }
-}
-
 // Something that a notice tells of, like a file that's wrong, which a test
 // program's card says (see widgets/info_card.rs).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
-    pub severity: Severity,
     pub title: String,
     pub message: String,
 }
@@ -188,10 +166,9 @@ impl Startup {
         Startup::new(Settings::from_text(settings), data_folder, true)
     }
 
-    // Tells of something under the app bar, like a file that's wrong.
-    pub fn notify(&mut self, severity: Severity, title: &str, message: &str) {
+    // Tells of something on a test program's card, like a file that's wrong.
+    pub fn notify(&mut self, title: &str, message: &str) {
         self.notices.push(Notice {
-            severity,
             title: title.to_string(),
             message: message.to_string(),
         });
@@ -204,7 +181,6 @@ impl Startup {
             .problems()
             .iter()
             .map(|problem| Notice {
-                severity: Severity::Warning,
                 title: "Settings.json".to_string(),
                 message: problem.clone(),
             })

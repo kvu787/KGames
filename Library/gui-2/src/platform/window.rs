@@ -401,18 +401,8 @@ impl Window {
         unsafe { cursor_area(self.hwnd) }
     }
 
-    pub fn focused(&self) -> bool {
-        self.shared().focused.get()
-    }
-
     pub fn minimized(&self) -> bool {
         unsafe { IsIconic(self.hwnd).as_bool() }
-    }
-
-    // Whether it was asked to close with WM_CLOSE, like by the taskbar's
-    // Close, which quits.
-    pub fn close_requested(&self) -> bool {
-        self.shared().close_requested.get()
     }
 
     pub fn client_size(&self) -> (u32, u32) {

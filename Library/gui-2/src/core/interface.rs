@@ -22,7 +22,7 @@ use crate::design::theme::{Theme, ThemeKind};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::painter::{DrawList, Painter};
 use crate::drawing::text::Fonts;
-use crate::input::devices::{Gamepad, Key, Modifiers, Shortcut};
+use crate::input::devices::{Gamepad, Key, Modifiers};
 use crate::input::events::{Event, FrameInput, Input};
 use crate::widgets::pointer::PointerSprite;
 
@@ -46,15 +46,6 @@ pub struct Environment {
 pub(crate) enum Request {
     ToggleVerticalSync,
     Close,
-}
-
-// The frame rate, as the PerfBar along the top of the window measures it:
-// over the last second, refreshed 10 times a second.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct FrameStats {
-    pub frames_per_second: f32,
-    // Milliseconds.
-    pub frame_time: f32,
 }
 
 // A named widget that the last frame showed, which scripts and tests point at
@@ -86,7 +77,6 @@ pub struct Interface {
     size: Size,
     // The named widgets that the last frame showed, in the order they draw.
     shown: Vec<Shown>,
-    frame: u64,
     pub(crate) environment: Environment,
     pub(crate) requests: Vec<Request>,
     // The notices, which a test program's card says.
@@ -116,7 +106,6 @@ impl Interface {
             input: Input::default(),
             size: Size::default(),
             shown: Vec::new(),
-            frame: 0,
             environment: Environment::default(),
             requests: Vec::new(),
             notices: Vec::new(),
@@ -159,7 +148,6 @@ impl Interface {
     fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface) -> bool) {
         no_platform_shortcut(self.input.modifiers(), &input.events);
         let time = self.input.time + input.delta.max(0.0);
-        self.frame += 1;
         self.size = size;
         self.input.resize(size);
         self.requests.clear();
@@ -290,25 +278,6 @@ impl Interface {
         self.input.time
     }
 
-    pub fn frame_number(&self) -> u64 {
-        self.frame
-    }
-
-    // The frame rate, as the PerfBar measures it, so that a program's own
-    // card agrees with the PerfBar. Zero without it.
-    pub fn stats(&self) -> FrameStats {
-        match &self.performance {
-            Some(performance) => {
-                let summary = performance.summary();
-                FrameStats {
-                    frames_per_second: summary.frames_per_second as f32,
-                    frame_time: summary.frame_time as f32,
-                }
-            }
-            None => FrameStats::default(),
-        }
-    }
-
     pub fn environment(&self) -> &Environment {
         &self.environment
     }
@@ -350,18 +319,9 @@ impl Interface {
         self.input.key_pressed(key)
     }
 
-    // Whether the key is down.
-    pub fn key_down(&self, key: Key) -> bool {
-        self.input.key_down(key)
-    }
-
     // Whether the key was pressed with exactly these modifiers, like Ctrl+S.
     pub fn shortcut(&self, modifiers: Modifiers, key: Key) -> bool {
         self.input.modifiers() == modifiers && self.key_pressed(key)
-    }
-
-    pub fn shortcut_pressed(&self, shortcut: Shortcut) -> bool {
-        self.shortcut(shortcut.modifiers, shortcut.key)
     }
 
     pub(crate) fn painter(&mut self) -> Painter<'_> {
@@ -372,10 +332,6 @@ impl Interface {
         }
     }
 
-    pub fn measure(&self, text: &str) -> Size {
-        self.fonts.measure(text)
-    }
-
     pub fn fonts(&self) -> &Fonts {
         &self.fonts
     }
@@ -383,13 +339,6 @@ impl Interface {
     // What the last frame drew, which tests read, and draw on the CPU.
     pub fn draw_list(&self) -> &DrawList {
         &self.draw
-    }
-
-    // How many quads the frame drew: each rectangle and glyph is one, which
-    // the renderer draws in one call, and the pointer's in a second. For
-    // benchmarks.
-    pub fn instance_count(&self) -> usize {
-        self.draw.instance_count()
     }
 
     // The notices, which a test program's card says.
@@ -505,14 +454,4 @@ impl<M> Context<'_, M> {
         self.inner.requests.push(Request::Close);
     }
 
-    // Shows a notice, which a test program's card says.
-    pub fn notify(&mut self, notice: Notice) {
-        self.inner.notices.push(notice);
-    }
-
-    pub fn remove_notice(&mut self, index: usize) {
-        if index < self.inner.notices.len() {
-            self.inner.notices.remove(index);
-        }
-    }
 }

@@ -40,7 +40,7 @@ use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
 
 use crate::application::performance::{Frame, Performance};
-use crate::application::program::{Arguments, Notice, Options, Program, Severity, Startup};
+use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
 use crate::drawing::geometry::Size;
@@ -117,7 +117,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     ui.notices = startup.take_notices();
     if !scripted && let Err(error) = startup.settings.write_if_missing() {
         ui.notices.push(Notice {
-            severity: Severity::Warning,
             title: "Settings.json".to_string(),
             message: format!("Couldn't write it: {error}."),
         });
@@ -271,7 +270,7 @@ fn choose_display<'a>(displays: &'a [Display], arguments: &Arguments, startup: &
         None if setting.eq_ignore_ascii_case("Primary") => Ok(primary),
         None => Ok(displays::find(displays, &setting).unwrap_or_else(|| {
             let message = format!("The display {setting} isn't connected, so the window is on the primary display.");
-            startup.notify(Severity::Warning, "Settings.json", &message);
+            startup.notify("Settings.json", &message);
             primary
         })),
     }

@@ -26,7 +26,7 @@ use crate::design::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
-use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton};
+use crate::input::devices::{Gamepad, Key, Modifiers};
 use crate::input::events::{Event, FrameInput, moved_pointer};
 use crate::testing::gestures::{self, Frames, Made};
 use crate::testing::script::DEFAULT_FRAME_TIME;
@@ -36,15 +36,11 @@ use crate::widgets::shell::unsupported_setup;
 pub struct Headless<P: Program> {
     pub program: P,
     pub ui: Interface,
-    frame: u64,
     pending: Vec<Event>,
     // Messages a test sends, applied in the next frame before the input's.
     sent: Vec<P::Message>,
     gamepad: Gamepad,
     renderer: Option<Renderer>,
-    // A window of a size other than the supported setup's, like a test's of
-    // the unsupported setup.
-    custom_size: Option<Size>,
     closed: bool,
 }
 
@@ -60,12 +56,10 @@ impl<P: Program> Headless<P> {
         let mut headless = Self {
             program,
             ui: Interface::new(fonts, pointer_sprite, theme),
-            frame: 0,
             pending: Vec::new(),
             sent: Vec::new(),
             gamepad: Gamepad::default(),
             renderer: None,
-            custom_size: None,
             closed: false,
         };
         headless.ui.environment.scripted = true;
@@ -87,18 +81,9 @@ impl<P: Program> Headless<P> {
         headless
     }
 
-    // A program in a window of the size, without a PerfBar, like the
-    // unsupported setup's in a test.
-    pub fn with_size(program: P, theme: ThemeKind, size: Size) -> Self {
-        let mut headless = Self::with_theme(program, theme);
-        headless.custom_size = Some(size);
-        headless.ui.performance = None;
-        headless.run_frame();
-        headless
-    }
-
+    // The window's client area, the supported setup's.
     pub fn size(&self) -> Size {
-        self.custom_size.unwrap_or(Size::new(WINDOW_WIDTH, WINDOW_HEIGHT))
+        Size::new(WINDOW_WIDTH, WINDOW_HEIGHT)
     }
 
     // What the PerfBar measures from the next frame on, like stats that say
@@ -119,10 +104,6 @@ impl<P: Program> Headless<P> {
         self.closed
     }
 
-    pub fn frame_number(&self) -> u64 {
-        self.frame
-    }
-
     // The frames' deltas added up, as Ui::time has them: a 60th of a second
     // a frame, but for those of frame_input.
     pub fn time(&self) -> f64 {
@@ -134,7 +115,6 @@ impl<P: Program> Headless<P> {
     }
 
     fn run_frame_of(&mut self, delta: f64) -> &mut Self {
-        self.frame += 1;
         let mut events = std::mem::take(&mut self.pending);
         events.push(Event::Gamepad(self.gamepad));
         let sent = std::mem::take(&mut self.sent);
@@ -167,7 +147,6 @@ impl<P: Program> Headless<P> {
     // whatever input is pending, as the window does until its setup is
     // right.
     pub fn unsupported_frame(&mut self, problems: &[String]) -> &mut Self {
-        self.frame += 1;
         let mut events = std::mem::take(&mut self.pending);
         events.push(Event::Gamepad(self.gamepad));
         let size = self.size();
@@ -201,13 +180,6 @@ impl<P: Program> Headless<P> {
     pub fn send_message(&mut self, message: P::Message) -> &mut Self {
         self.sent.push(message);
         self.run_frame()
-    }
-
-    // Queues a message for the next frame without running it, so that
-    // several go in one frame.
-    pub fn queue_message(&mut self, message: P::Message) -> &mut Self {
-        self.sent.push(message);
-        self
     }
 
     // The area of the widget with the name, in the last frame.
@@ -278,21 +250,6 @@ impl<P: Program> Headless<P> {
 
     pub fn move_point(&mut self, point: Point) -> &mut Self {
         self.play(vec![vec![Made::PointTo(point)]])
-    }
-
-    // Moves the pointer to the point, and presses the button there.
-    pub fn press_button(&mut self, point: Point, button: MouseButton) -> &mut Self {
-        self.play(gestures::press(point, button))
-    }
-
-    pub fn release_button(&mut self, button: MouseButton) -> &mut Self {
-        self.send(&[Event::ButtonReleased(button)])
-    }
-
-    // Moves the pointer to the point, and turns the wheel there, by notches,
-    // up for more than 0.
-    pub fn scroll_point(&mut self, point: Point, notches: f32) -> &mut Self {
-        self.play(gestures::scroll(point, notches))
     }
 
     // Presses the key, and lets go of it the next frame.
