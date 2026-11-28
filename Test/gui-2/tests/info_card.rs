@@ -62,7 +62,6 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
     let expected = [
         "A test",
         "What it shows",
-        "Frame rate = Measuring",
         "GPU = ",
         "Display = ",
         "Row = Value",

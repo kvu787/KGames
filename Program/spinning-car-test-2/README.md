@@ -49,13 +49,12 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
 never crosses, and is as big as what it says, a line each: the test's name and what the scene
-shows, the frame rate, the GPU, the display, whether the car moves, the keys, and what's wrong with
+shows, the GPU, the display, whether the car moves, the keys, and what's wrong with
 `Settings.json`, if anything. Each key does what it does on the frame that presses it.
 
 ```text
 Spinning Car Test 2
 A car moving at 8 units and turning at 90 degrees per second
-Frame rate = 144 frames a second, 6.94 ms each
 GPU = NVIDIA GeForce RTX 5090 Laptop GPU
 Display = CVVNY2 PA278QV
 Car = Moving
@@ -107,7 +106,7 @@ checks that the car mesh is what SimplePaint accepts. The scripts in
 the car is frame by frame, and what S, F2 and the window's focus do. The state that scripts
 save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and the interface's,
 whose targets have the card as `InfoCard`, of kind `Card`, its lines as `InfoCard/0`,
-`InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/5`'s `Car = Moving`, and
+`InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/4`'s `Car = Moving`, and
 what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and so on.
 
 ## Layout

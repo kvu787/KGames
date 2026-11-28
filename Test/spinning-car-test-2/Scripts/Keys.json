@@ -1,9 +1,9 @@
 {
   "FrameTime": 0.125,
   "Steps": [
-    { "Frame": 1, "Expect": { "TextShown": true, "Stationary": false, "Interface": { "Size": [2560, 1440], "Targets": { "InfoCard": { "Kind": "Card", "Area": [10, 1313, 425, 117] }, "InfoCard/5": { "Label": "Car = Moving" } } } } },
+    { "Frame": 1, "Expect": { "TextShown": true, "Stationary": false, "Interface": { "Size": [2560, 1440], "Targets": { "InfoCard": { "Kind": "Card", "Area": [10, 1327, 425, 103] }, "InfoCard/4": { "Label": "Car = Moving" } } } } },
     { "Frame": 3, "Key": "S" },
-    { "Frame": 3, "Expect": { "Stationary": true, "CarPosition": 0.0, "CarTurn": 1.5707964, "Interface": { "Targets": { "InfoCard/5": { "Label": "Car = Stationary" } } } } },
+    { "Frame": 3, "Expect": { "Stationary": true, "CarPosition": 0.0, "CarTurn": 1.5707964, "Interface": { "Targets": { "InfoCard/4": { "Label": "Car = Stationary" } } } } },
     { "Frame": 4, "Capture": "Stationary" },
     { "Frame": 5, "Key": "S" },
     { "Frame": 5, "Expect": { "Stationary": false, "CarPosition": 5.0 } },

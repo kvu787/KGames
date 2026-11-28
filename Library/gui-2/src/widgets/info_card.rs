@@ -1,10 +1,10 @@
 // The card that a test program floats over its scene's bottom left corner,
 // which the scene never crosses, 10 pixels from the window's left and
-// bottom edges: the program's name and what it shows, the frame rate, the
-// GPU, the display, the program's own fields, the keys, and what's wrong
-// with Settings.json, if anything. A line each, each field and key as
-// `<label> = <value>`, like the PerfBar's, and the card as big as its lines.
-// SpinningCarTest2 shows one, and F2 shows and hides it.
+// bottom edges: the program's name and what it shows, the GPU, the display,
+// the program's own fields, the keys, and what's wrong with Settings.json,
+// if anything. A line each, each field and key as `<label> = <value>`, like
+// the PerfBar's, and the card as big as its lines. SpinningCarTest2 shows
+// one, and F2 shows and hides it.
 
 use crate::application::program::Notice;
 use crate::core::interface::Ui;
@@ -43,15 +43,9 @@ impl InfoCard<'_> {
     // find it by: InfoCard/0, InfoCard/1 and so on, but what's wrong with
     // Settings.json, which is Notice/0, Notice/1 and so on.
     pub fn lines(&self, ui: &Ui) -> Vec<(String, String)> {
-        let stats = ui.stats();
         let environment = ui.environment();
-        let rate = if stats.frames_per_second > 0.0 {
-            format!("{:.0} frames a second, {:.2} ms each", stats.frames_per_second, stats.frame_time)
-        } else {
-            "Measuring".to_string()
-        };
         let display = format!("{} {}", environment.display, environment.display_name);
-        let mut lines = vec![self.title.to_string(), self.description.to_string(), format!("Frame rate = {rate}")];
+        let mut lines = vec![self.title.to_string(), self.description.to_string()];
         lines.push(format!("GPU = {}", environment.gpu));
         lines.push(format!("Display = {}", display.trim()));
         lines.extend(self.rows.iter().map(|(label, value)| format!("{label} = {value}")));

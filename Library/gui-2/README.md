@@ -115,11 +115,10 @@ gui-2 has these so far:
 |                                 | `tree.card`. It covers what's under it, like a 3D view             |
 | `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
-| (`widgets/info_card.rs`)        | program's name and what it shows, the frame rate, the GPU, the     |
-|                                 | display, its own fields and keys as `<label> = <value>`, and       |
-|                                 | what's wrong with `Settings.json`. It's as big as its lines, 10    |
-|                                 | pixels from the window's bottom left corner, and `F2` shows and    |
-|                                 | hides it                                                           |
+| (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |
+|                                 | fields and keys as `<label> = <value>`, and what's wrong with      |
+|                                 | `Settings.json`. It's as big as its lines, 10 pixels from the      |
+|                                 | window's bottom left corner, and `F2` shows and hides it           |
 | The PerfBar, the error page and | The library's own (`widgets/shell.rs`, `widgets/pointer.rs`)       |
 | the pointer                     |                                                                    |
 
@@ -567,7 +566,7 @@ last step, so that nothing is left held.
 {
   "Steps": [
     { "Frame": 1, "Key": "Space" },
-    { "Frame": 1, "Expect": { "Interface": { "Targets": { "InfoCard/5": { "Label": "Presses = 1" } } } } },
+    { "Frame": 1, "Expect": { "Interface": { "Targets": { "InfoCard/4": { "Label": "Presses = 1" } } } } },
     { "Frame": 3, "Key": "F9" },
     { "Frame": 3, "Expect": { "Interface": { "Theme": "Dark" } } },
     { "Frame": 4, "Capture": "Dark" }
