@@ -5,10 +5,9 @@
 //     {
 //       "FrameTime": 0.016666666666666666,
 //       "Steps": [
-//         { "Frame": 1, "Click": "Save" },
-//         { "Frame": 3, "Drag": { "From": "Volume", "To": [400, 300], "Frames": 10 } },
+//         { "Frame": 1, "Move": "InfoCard" },
 //         { "Frame": 20, "Key": "Ctrl+S" },
-//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "Popup": null } } },
+//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "Theme": "Light" } } },
 //         { "Frame": 22, "Capture": "Saved" }
 //       ]
 //     }
@@ -20,7 +19,7 @@
 // it was a frame late. Frame N is at N times FrameTime seconds, a 60th of a
 // second unless the script says. Frame 0, before the first step, draws what
 // steps can point at. The program exits
-// after the last frame that the steps' input reaches, like a drag's release
+// after the last frame that the steps' input reaches, like a key's release
 // after its last step, and fails if an expectation wasn't met. A program that
 // closes itself exits after the frame that closes it, whose captures and
 // expectations still happen, and fails if the script has steps after it,
@@ -39,19 +38,17 @@ use crate::testing::gestures::{self, Frames, Made};
 
 pub const DEFAULT_FRAME_TIME: f64 = 1.0 / 60.0;
 
-const ACTIONS: [&str; 12] = [
-    "Move", "Press", "Release", "Click", "Drag", "Scroll", "Key", "Hold", "Gamepad", "Capture", "Expect", "Program",
-];
+const ACTIONS: [&str; 10] = ["Move", "Press", "Release", "Scroll", "Key", "Hold", "Gamepad", "Capture", "Expect", "Program"];
 
-// Where a step points: a target's middle, by its name; a place in the
-// window; or a place in a target, as fractions of its size from its top
-// left, like [0.25, 0.5] for a quarter of the way along a slider. Names are
-// found in the frame before the step's.
+// Where a step points: a widget's middle, by its name; a place in the
+// window; or a place in a widget, as fractions of its size from its top
+// left, like [0.25, 0.5] for a quarter of the way across it. Names are found
+// in the frame before the step's.
 #[derive(Clone, Debug)]
 enum Place {
-    Target(String),
+    Widget(String),
     Window(Point),
-    InTarget(String, Point),
+    InWidget(String, Point),
 }
 
 // What a step does, as its script says.
@@ -60,8 +57,6 @@ enum Action {
     Move(Place),
     Press(Place, MouseButton),
     Release(MouseButton),
-    Click(Place),
-    Drag { from: Place, to: Place, frames: usize, button: MouseButton },
     Scroll(Place, f32),
     // Keys as a keyboard's reading gives them to the interface: LeftCtrl,
     // RightShift and the like are Ctrl, Shift and Alt (see Key::merged).
@@ -153,24 +148,13 @@ fn action(name: &str, value: &Value) -> Result<Action, String> {
     Ok(match name {
         "Move" => Action::Move(place(value)?),
         "Press" => match value {
-            Value::Object(_) if value.get("Target").is_none() => Action::Press(place(member("At")?)?, button_of(value.get("Button"))?),
+            Value::Object(_) if value.get("Widget").is_none() => Action::Press(place(member("At")?)?, button_of(value.get("Button"))?),
             other => Action::Press(place(other)?, MouseButton::Left),
         },
         "Release" => Action::Release(match value {
             Value::Bool(true) => MouseButton::Left,
             other => button_of(Some(other))?,
         }),
-        "Click" => Action::Click(place(value)?),
-        "Drag" => Action::Drag {
-            from: place(member("From")?)?,
-            to: place(member("To")?)?,
-            frames: match value.get("Frames") {
-                None => 10,
-                Some(Value::Number(count)) if *count >= 1.0 => *count as usize,
-                Some(other) => return Err(format!("has Frames of {}, which must be at least 1", other.describe())),
-            },
-            button: button_of(value.get("Button"))?,
-        },
         "Scroll" => Action::Scroll(place(member("At")?)?, number(value.get("Notches")).ok_or("needs Notches, a number")? as f32),
         "Key" => {
             let Value::String(name) = value else {
@@ -209,7 +193,7 @@ fn action(name: &str, value: &Value) -> Result<Action, String> {
 
 pub struct ScriptRunner {
     script: Script,
-    // Input that steps put off to later frames, like a click's release.
+    // Input that steps put off to later frames, like a key's release.
     scheduled: BTreeMap<u64, Vec<Made>>,
     held: Vec<Key>,
     gamepad: Gamepad,
@@ -233,14 +217,14 @@ impl ScriptRunner {
 
     // The last frame that the script's input reaches, as the frames run so
     // far know it: its last step's, or a later one that a step's gesture
-    // goes on to, like a drag's release, so that the run doesn't end with a
-    // button or a key held.
+    // goes on to, like a key's release, so that the run doesn't end with a
+    // key held.
     pub fn last_frame(&self) -> u64 {
         let scheduled = self.scheduled.keys().next_back().copied().unwrap_or(0);
         self.script.last_frame().max(scheduled)
     }
 
-    // What frame N does. `ui` has the last frame's targets, which names point
+    // What frame N does. `ui` has the last frame's widgets, which names point
     // at, and the pointer, which moves to the places that steps point at, as
     // the mice's motion that takes it there.
     pub fn frame(&mut self, frame: u64, ui: &Interface) -> Result<ScriptFrame, String> {
@@ -253,8 +237,6 @@ impl ScriptRunner {
                 Action::Move(place) => vec![vec![Made::PointTo(at(&place)?)]],
                 Action::Press(place, button) => gestures::press(at(&place)?, button),
                 Action::Release(button) => vec![gestures::made(&[Event::ButtonReleased(button)])],
-                Action::Click(place) => gestures::click(at(&place)?, MouseButton::Left),
-                Action::Drag { from, to, frames, button } => gestures::drag(at(&from)?, at(&to)?, frames, button),
                 Action::Scroll(place, notches) => gestures::scroll(at(&place)?, notches),
                 Action::Key(_) => keys_gesture(&step.action, &self.held)?,
                 Action::Hold(ref keys) => {
@@ -326,43 +308,43 @@ impl ScriptRunner {
     }
 }
 
-// A step's place, from its value: a target's name, [x, y] in the window, or
-// { "Target": name, "At": [x, y] }.
+// A step's place, from its value: a widget's name, [x, y] in the window, or
+// { "Widget": name, "At": [x, y] }.
 fn place(value: &Value) -> Result<Place, String> {
     let pair = |items: &[Value]| match items {
         [Value::Number(x), Value::Number(y)] => Some(Point::new(*x as f32, *y as f32)),
         _ => None,
     };
     match value {
-        Value::String(name) => Ok(Place::Target(name.clone())),
+        Value::String(name) => Ok(Place::Widget(name.clone())),
         Value::Array(items) => pair(items).map(Place::Window).ok_or_else(|| "needs [x, y]".to_string()),
         Value::Object(_) => {
-            let Some(Value::String(name)) = value.get("Target") else {
-                return Err("needs a Target's name with its At".to_string());
+            let Some(Value::String(name)) = value.get("Widget") else {
+                return Err("needs a Widget's name with its At".to_string());
             };
             let fraction = match value.get("At") {
                 Some(Value::Array(fractions)) => pair(fractions),
                 _ => None,
             };
-            fraction.map(|fraction| Place::InTarget(name.clone(), fraction)).ok_or_else(|| "needs At, as [x, y] fractions of the target".to_string())
+            fraction.map(|fraction| Place::InWidget(name.clone(), fraction)).ok_or_else(|| "needs At, as [x, y] fractions of the widget".to_string())
         }
-        other => Err(format!("needs a target's name or [x, y], not {}", other.describe())),
+        other => Err(format!("needs a widget's name or [x, y], not {}", other.describe())),
     }
 }
 
-// Where a place is in the window, with the targets that the last frame
+// Where a place is in the window, with the widgets that the last frame
 // showed.
 fn point(place: &Place, ui: &Interface) -> Result<Point, String> {
-    let target = |name: &str| {
-        ui.target(name).map(|target| target.rect).ok_or_else(|| {
-            let names: Vec<&str> = ui.targets().iter().filter(|target| target.listed).map(|target| target.name.as_str()).collect();
+    let widget = |name: &str| {
+        ui.widget(name).map(|widget| widget.area).ok_or_else(|| {
+            let names: Vec<&str> = ui.widgets().iter().map(|widget| widget.name.as_str()).collect();
             format!("points at {name}, which the last frame didn't show. It showed: {}", names.join(", "))
         })
     };
     match place {
-        Place::Target(name) => Ok(target(name)?.center()),
+        Place::Widget(name) => Ok(widget(name)?.center()),
         Place::Window(point) => Ok(*point),
-        Place::InTarget(name, fraction) => Ok(target(name)?.at_fraction(*fraction)),
+        Place::InWidget(name, fraction) => Ok(widget(name)?.at_fraction(*fraction)),
     }
 }
 

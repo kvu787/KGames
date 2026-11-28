@@ -66,7 +66,7 @@ fn gap(a: Rect, b: Rect) -> f32 {
 fn the_card_is_at_the_bottom_left_out_of_the_car_s_path() {
     let app = car();
     let height = WINDOW_HEIGHT;
-    let card = app.target(InfoCard::NAME);
+    let card = app.area(InfoCard::NAME);
     assert_eq!((card.x, card.bottom()), (CORNER_MARGIN, height - CORNER_MARGIN));
     // Every place and turn of the car comes in 28 seconds, 8 of its 3.5-second
     // trips and 7 of its 4-second turns.
@@ -122,7 +122,7 @@ fn a_frame_draws_the_scene_under_the_card() {
     assert!(blue > green && blue > red, "{:?}", [red, green, blue]);
     // The card, opaque: its border in the theme's text color, and inside
     // that its background.
-    let card = app.target(InfoCard::NAME);
+    let card = app.area(InfoCard::NAME);
     let theme = Theme::light();
     assert_eq!(image.pixel(card.x as u32, card.y as u32), theme.text.to_bytes());
     assert_eq!(image.pixel(card.right() as u32 - 1, card.bottom() as u32 - 1), theme.text.to_bytes());

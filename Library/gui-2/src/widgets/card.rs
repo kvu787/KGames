@@ -1,13 +1,11 @@
 // A card, as the library's gui.aseprite draws one: a box on
 // the theme's background, with a border a pixel thick in the text's color,
-// and what's in it 2 pixels inside the border. It covers what's under it,
-// like a 3D view, so the pointer stops at it.
+// and what's in it 2 pixels inside the border.
 //
 //     tree.card(Some("Settings"), rect, |tree, content| {
 //         tree.draw(Rect::new(content.x, content.y, content.width, 13.0), Text::new("Settings"));
 //     });
 
-use crate::core::interaction::Sense;
 use crate::core::tree::{Draw, Element, Tree, Widget};
 use crate::design::tokens::{LINE, PADDING};
 use crate::drawing::geometry::{Rect, Size};
@@ -31,18 +29,9 @@ impl Card {
     }
 }
 
-impl<M: 'static> Widget<M> for Card {
+impl Widget for Card {
     fn kind(&self) -> &'static str {
         "Card"
-    }
-
-    // A named card is a target, which scripts find, that senses nothing.
-    fn sense(&self) -> Option<Sense> {
-        Some(Sense::NONE)
-    }
-
-    fn covers(&self) -> bool {
-        true
     }
 
     fn draw(&self, ctx: &mut Draw) {
@@ -54,10 +43,10 @@ impl<M: 'static> Widget<M> for Card {
     }
 }
 
-impl<M: 'static> Tree<M> {
+impl Tree {
     // Adds a card in the rectangle, with what `build` adds to the tree it's
     // given, in the card's content area, which it's given too.
-    pub fn card(&mut self, name: Option<&str>, rect: Rect, build: impl FnOnce(&mut Tree<M>, Rect)) -> &mut Element<M> {
+    pub fn card(&mut self, name: Option<&str>, rect: Rect, build: impl FnOnce(&mut Tree, Rect)) -> &mut Element {
         self.container(name, rect, Card, |tree| build(tree, Card::content(rect)))
     }
 }

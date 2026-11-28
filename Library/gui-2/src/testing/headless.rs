@@ -1,34 +1,26 @@
 // Runs a program's frames without a window, for tests: input that the test
-// makes up, on a fixed clock, through the same interface as a real run, so
-// that presses land on the cards' real layout. The pixel font lays text out
-// without a GPU. A test that wants to see a frame draws it offscreen with
-// `render`.
+// makes up, on a fixed clock, through the same interface as a real run. The
+// pixel font lays text out without a GPU. A test that wants to see a frame
+// draws it offscreen with `render`.
 //
 // Each input method runs its input's frames, as if the user did it at 60
 // frames a second, and returns the harness, so that a test reads like what
 // it does:
 //
 //     let mut app = Headless::new(program);
-//     app.click("Save").key(Key::F10);
+//     app.key(Key::SPACE).key(Key::F10);
 //     assert!(!app.vertical_sync());
 //
-// Most run one frame, whose output came from their input. A gesture runs one
-// for each of its frames: a click or a key two, the second with the
-// releases, and a drag one for its press, each of its steps, and its
-// release. So a test of what a press does on its very frame presses with
-// `press` or `hold`, or queues the events and runs `frame`, and asserts on
-// that frame, as one after a gesture sees its last frame.
-//
-// The frame shows all that the input did: a click's press opens a popup
-// whose items the next input can point at, and a message's every effect is
-// in the frame that applies it.
+// Most run one frame, whose output came from their input. A key is a gesture
+// of two, the second with the releases. So a test of what a press does on its
+// very frame holds the key, or queues the events and runs `frame`, and asserts
+// on that frame, as one after a gesture sees its last frame.
 
-use graphics::{Frame, Gpu, Image, Offscreen};
+use graphics::{Gpu, Image, Offscreen};
 
 use crate::application::performance::Performance;
 use crate::application::program::{Program, Startup};
 use crate::core::interface::{Interface, Request};
-use crate::core::tree::Tree;
 use crate::design::theme::ThemeKind;
 use crate::design::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::drawing::geometry::{Point, Rect, Size};
@@ -44,8 +36,6 @@ use crate::widgets::shell::unsupported_setup;
 pub struct Headless<P: Program> {
     pub program: P,
     pub ui: Interface,
-    // The tree the last frame showed, which the next frame's input is on.
-    shown: Option<Tree<P::Message>>,
     frame: u64,
     pending: Vec<Event>,
     // Messages a test sends, applied in the next frame before the input's.
@@ -70,7 +60,6 @@ impl<P: Program> Headless<P> {
         let mut headless = Self {
             program,
             ui: Interface::new(fonts, pointer_sprite, theme),
-            shown: None,
             frame: 0,
             pending: Vec::new(),
             sent: Vec::new(),
@@ -88,8 +77,8 @@ impl<P: Program> Headless<P> {
     }
 
     // The program that `create` makes from the start, in the theme that its
-    // settings say, as a real run is, and whose notices show under its app
-    // bar.
+    // settings say, as a real run is, and whose notices show on a test
+    // program's card.
     pub fn start(mut startup: Startup, create: impl FnOnce(&mut Startup) -> Result<P, String>) -> Self {
         let program = create(&mut startup).expect("the program couldn't start");
         let mut headless = Self::with_theme(program, startup.common.theme);
@@ -140,12 +129,6 @@ impl<P: Program> Headless<P> {
         self.ui.time()
     }
 
-    // How many messages the last frame applied, counting those that
-    // messages sent in turn.
-    pub fn messages_applied(&self) -> usize {
-        self.ui.messages_applied
-    }
-
     fn run_frame(&mut self) -> &mut Self {
         self.run_frame_of(DEFAULT_FRAME_TIME)
     }
@@ -157,7 +140,7 @@ impl<P: Program> Headless<P> {
         let sent = std::mem::take(&mut self.sent);
         let size = self.size();
         let input = FrameInput { delta, events };
-        self.ui.frame(&mut self.program, &mut self.shown, &input, sent, size);
+        self.ui.frame(&mut self.program, &input, sent, size);
         self.take_requests();
         self
     }
@@ -182,15 +165,14 @@ impl<P: Program> Headless<P> {
     // Runs a frame of the page that a window shows instead of the program in
     // a setup that isn't supported, which says what the problems are, with
     // whatever input is pending, as the window does until its setup is
-    // right. The program's tree is gone meanwhile, as it is for the window.
+    // right.
     pub fn unsupported_frame(&mut self, problems: &[String]) -> &mut Self {
         self.frame += 1;
         let mut events = std::mem::take(&mut self.pending);
         events.push(Event::Gamepad(self.gamepad));
         let size = self.size();
         let input = FrameInput { delta: DEFAULT_FRAME_TIME, events };
-        self.shown = None;
-        self.ui.frame_of(&unsupported_setup::<P::Message>(problems), &input, size);
+        self.ui.frame_of(&unsupported_setup(problems), &input, size);
         self.take_requests();
         self
     }
@@ -215,8 +197,7 @@ impl<P: Program> Headless<P> {
         self.frames((seconds / DEFAULT_FRAME_TIME).ceil() as usize)
     }
 
-    // Sends a message to the program, as a widget would, and runs the frame
-    // that applies it.
+    // Sends a message to the program, and runs the frame that applies it.
     pub fn send_message(&mut self, message: P::Message) -> &mut Self {
         self.sent.push(message);
         self.run_frame()
@@ -230,26 +211,23 @@ impl<P: Program> Headless<P> {
     }
 
     // The area of the widget with the name, in the last frame.
-    pub fn target(&self, name: &str) -> Rect {
-        match self.ui.target(name) {
-            Some(target) => target.rect,
+    pub fn area(&self, name: &str) -> Rect {
+        match self.ui.widget(name) {
+            Some(widget) => widget.area,
             None => {
-                let names: Vec<&str> = self.ui.targets().iter().filter(|target| target.listed).map(|target| target.name.as_str()).collect();
+                let names: Vec<&str> = self.ui.widgets().iter().map(|widget| widget.name.as_str()).collect();
                 panic!("The last frame didn't show {name}. It showed: {}", names.join(", "));
             }
         }
     }
 
-    pub fn has_target(&self, name: &str) -> bool {
-        self.ui.target(name).is_some()
+    // Whether the last frame showed a widget with the name.
+    pub fn shows(&self, name: &str) -> bool {
+        self.ui.widget(name).is_some()
     }
 
     pub fn label(&self, name: &str) -> Option<String> {
-        self.ui.target(name).and_then(|target| target.label.clone())
-    }
-
-    pub fn is_enabled(&self, name: &str) -> bool {
-        self.ui.target(name).is_some_and(|target| target.enabled)
+        self.ui.widget(name).and_then(|widget| widget.label.clone())
     }
 
     // What scripts save: the program's state and the interface's.
@@ -298,70 +276,21 @@ impl<P: Program> Headless<P> {
         self
     }
 
-    // Moves the pointer to the middle of the widget.
-    pub fn move_to(&mut self, name: &str) -> &mut Self {
-        let point = self.target(name).center();
-        self.move_point(point)
-    }
-
     pub fn move_point(&mut self, point: Point) -> &mut Self {
         self.play(vec![vec![Made::PointTo(point)]])
     }
 
-    // Presses the left button on the widget, and holds it.
-    pub fn press(&mut self, name: &str) -> &mut Self {
-        let point = self.target(name).center();
-        self.press_point(point)
-    }
-
-    pub fn press_point(&mut self, point: Point) -> &mut Self {
-        self.press_button(point, MouseButton::Left)
-    }
-
+    // Moves the pointer to the point, and presses the button there.
     pub fn press_button(&mut self, point: Point, button: MouseButton) -> &mut Self {
         self.play(gestures::press(point, button))
-    }
-
-    pub fn release(&mut self) -> &mut Self {
-        self.release_button(MouseButton::Left)
     }
 
     pub fn release_button(&mut self, button: MouseButton) -> &mut Self {
         self.send(&[Event::ButtonReleased(button)])
     }
 
-    // A press on the widget, and its release the next frame.
-    pub fn click(&mut self, name: &str) -> &mut Self {
-        let point = self.target(name).center();
-        self.click_point(point)
-    }
-
-    pub fn click_point(&mut self, point: Point) -> &mut Self {
-        self.play(gestures::click(point, MouseButton::Left))
-    }
-
-    // A right press and its release, which asks for a context menu.
-    pub fn right_click(&mut self, name: &str) -> &mut Self {
-        let point = self.target(name).center();
-        self.play(gestures::click(point, MouseButton::Right))
-    }
-
-    // Presses at one point, moves to the other over `steps` frames, and lets
-    // go there.
-    pub fn drag(&mut self, from: Point, to: Point, steps: usize) -> &mut Self {
-        self.drag_button(from, to, steps, MouseButton::Left)
-    }
-
-    pub fn drag_button(&mut self, from: Point, to: Point, steps: usize, button: MouseButton) -> &mut Self {
-        self.play(gestures::drag(from, to, steps, button))
-    }
-
-    // Turns the wheel over the widget, by notches, up for more than 0.
-    pub fn scroll(&mut self, name: &str, notches: f32) -> &mut Self {
-        let point = self.target(name).center();
-        self.scroll_point(point, notches)
-    }
-
+    // Moves the pointer to the point, and turns the wheel there, by notches,
+    // up for more than 0.
     pub fn scroll_point(&mut self, point: Point, notches: f32) -> &mut Self {
         self.play(gestures::scroll(point, notches))
     }
@@ -404,14 +333,6 @@ impl<P: Program> Headless<P> {
         self.run_frame()
     }
 
-    // Takes the pointer away, as a window's frames do while it doesn't keep
-    // Windows' cursor, like once focus went, or brings it back, and runs a
-    // frame.
-    pub fn pointer_away(&mut self, away: bool) -> &mut Self {
-        self.ui.set_pointer_away(away);
-        self.run_frame()
-    }
-
     // Draws the pointer, as a window's frames do while it keeps Windows'
     // cursor, which a test's frames don't, so that what they draw is what a
     // script captures, or stops drawing it, as a window's frames do once it
@@ -421,8 +342,9 @@ impl<P: Program> Headless<P> {
         self.run_frame()
     }
 
-    // Draws the last frame offscreen, as the window would, with the
-    // program's 3D. The first call prepares the program.
+    // Draws the last frame offscreen, as the window would, over the theme's
+    // background: the program's 3D, then the interface. The first call
+    // prepares the program.
     pub fn render(&mut self, gpu: &mut Gpu) -> windows_core::Result<Image> {
         let size = self.size();
         let background = self.ui.theme().background;
@@ -430,21 +352,12 @@ impl<P: Program> Headless<P> {
         let mut target = Offscreen::new(gpu, size.width as u32, size.height as u32, clear)?;
         let frame = target.begin()?;
         unsafe { frame.clear(clear) };
-        self.record(gpu, &frame)?;
-        target.finish(gpu, frame)
-    }
-
-    // Records the last frame's drawing into a frame of the caller's, as
-    // the window would draw it over the theme's background: the program's
-    // 3D, then the interface. For drawing a frame into a target that's kept
-    // from frame to frame, like a benchmark's. The first call prepares the
-    // program.
-    pub fn record(&mut self, gpu: &mut Gpu, frame: &Frame) -> windows_core::Result<()> {
         if self.renderer.is_none() {
             self.program.prepare(gpu)?;
             self.renderer = Some(Renderer::new(gpu, &self.ui.fonts)?);
         }
-        self.program.render(gpu, frame)?;
-        self.renderer.as_mut().unwrap().draw(gpu, frame, &self.ui.draw)
+        self.program.render(gpu, &frame)?;
+        self.renderer.as_mut().unwrap().draw(gpu, &frame, &self.ui.draw)?;
+        target.finish(gpu, frame)
     }
 }

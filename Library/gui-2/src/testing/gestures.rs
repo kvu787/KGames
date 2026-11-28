@@ -1,5 +1,5 @@
-// Made-up input that scripts and Headless share: what a gesture, like a
-// click or a drag, does frame by frame. A gesture is the input of its first
+// Made-up input that scripts and Headless share: what a gesture, like a key's
+// press and release, does frame by frame. A gesture is the input of its first
 // frame, then that of each frame after it, which a script schedules on its
 // frames and Headless runs one frame each.
 //
@@ -53,23 +53,6 @@ pub(crate) fn made(events: &[Event]) -> Vec<Made> {
 // The pointer to the point, and the button down there.
 pub(crate) fn press(at: Point, button: MouseButton) -> Frames {
     vec![vec![Made::PointTo(at), Made::Event(Event::ButtonPressed(button))]]
-}
-
-// A press, and its release the next frame.
-pub(crate) fn click(at: Point, button: MouseButton) -> Frames {
-    let mut frames = press(at, button);
-    frames.push(made(&[Event::ButtonReleased(button)]));
-    frames
-}
-
-// A press at one point, a move a frame toward the other over `steps`
-// frames, and the release there the frame after.
-pub(crate) fn drag(from: Point, to: Point, steps: usize, button: MouseButton) -> Frames {
-    let steps = steps.max(1);
-    let mut frames = press(from, button);
-    frames.extend((1..=steps).map(|step| vec![Made::PointTo(from.lerp(to, step as f32 / steps as f32))]));
-    frames.push(made(&[Event::ButtonReleased(button)]));
-    frames
 }
 
 // The wheel turned over the point, by notches, up for more than 0.

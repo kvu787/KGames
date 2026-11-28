@@ -11,7 +11,7 @@
 use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
 use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, icons_left, perf_bar_text};
-use gui_2::{Context, Fonts, Headless, Key, Layer, PixelRect, Program, Quad, Theme, ThemeKind, Tree, Ui};
+use gui_2::{Context, Fonts, Headless, Key, PixelRect, Program, Quad, Theme, ThemeKind, Tree, Ui};
 use present_timing::PresentMode;
 
 fn starting() -> Summary {
@@ -119,7 +119,7 @@ impl Program for Empty {
 
     fn update(&mut self, _message: (), _ui: &mut Context<()>) {}
 
-    fn view(&self, _ui: &mut Ui) -> Tree<()> {
+    fn view(&self, _ui: &Ui) -> Tree {
         Tree::new()
     }
 }
@@ -127,7 +127,7 @@ impl Program for Empty {
 // The quads that a frame drew for the PerfBar: those at its top.
 fn bar_quads(app: &Headless<Empty>) -> Vec<Quad> {
     let bottom = content_top(app.ui.fonts()) as i32;
-    app.ui.draw_list().layer_quads(Layer::Base).iter().filter(|quad| quad.area.top < bottom).copied().collect()
+    app.ui.draw_list().quads().filter(|quad| quad.area.top < bottom).copied().collect()
 }
 
 fn rgb(color: gui_2::Color) -> [u8; 3] {

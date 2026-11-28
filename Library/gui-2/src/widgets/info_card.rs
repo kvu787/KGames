@@ -65,10 +65,10 @@ fn notice_line(notice: &Notice) -> String {
     format!("{}: {}", notice.title, notice.message)
 }
 
-impl<M: Clone + 'static> Tree<M> {
+impl Tree {
     // Adds the card at the bottom left of the window, as big as what it
     // says.
-    pub fn info_card(&mut self, ui: &mut Ui, contents: &InfoCard) {
+    pub fn info_card(&mut self, ui: &Ui, contents: &InfoCard) {
         let lines = contents.lines(ui);
         let fonts = ui.fonts();
         let size = Card::size_around(fonts.measure_lines(lines.iter().map(|(_, line)| line.as_str())));

@@ -1,9 +1,8 @@
-// KGames' second user interface library, for Win32 and Direct3D 12:
-// Library/gui-1's machinery, with far fewer widgets, in the exact pixel
-// style that its gui.aseprite draws, in which
-// everything is whole pixels of the screen, in one pixel font, black and
-// white, with nothing antialiased, filtered or blended across pixels' edges,
-// but for the pointer, which is anywhere between them. See README.md.
+// KGames' second user interface library, for Win32 and Direct3D 12, in the
+// exact pixel style that its gui.aseprite draws, in which everything is whole
+// pixels of the screen, in one pixel font, black and white, with nothing
+// antialiased, filtered or blended across pixels' edges, but for the pointer,
+// which is anywhere between them. See README.md.
 //
 // - application: what a program is, its settings, the main loop, and its
 //   PerfBar's stats.
@@ -15,9 +14,8 @@
 //   comes from.
 // - drawing: geometry, the pixel font's text, the painter of whole pixels,
 //   and the GPU renderer.
-// - core: a frame, in steps: the view's tree, its widgets' targets, each
-//   step's input on the tree the step before left, the messages, focus and
-//   popups.
+// - core: a frame, in steps, with its messages, and the tree of widgets that
+//   the program shows after them.
 // - widgets: the PerfBar, cards, text, a test program's card, and the
 //   pointer.
 // - testing: scripts, and running a program without a window.
@@ -49,14 +47,12 @@ pub mod design {
 
 pub mod drawing {
     pub mod geometry;
-    pub mod hashing;
     pub mod painter;
     pub mod renderer;
     pub mod text;
 }
 
 mod core {
-    pub mod interaction;
     pub mod interface;
     pub mod tree;
 }
@@ -89,12 +85,11 @@ pub use platform::clock;
 pub use application::program::{Arguments, Notice, Options, Program, Severity, Startup};
 pub use application::run::{run, state};
 pub use application::settings::{CommonSettings, Settings};
-pub use core::interaction::{ControlState, Cursor, Hit, Id, Interaction, Part, Sense, Target, Wheel, id};
-pub use core::interface::{Context, Environment, FramePhases, FrameStats, Interface, Ui};
-pub use core::tree::{Dispatch, Draw, Element, Look, Parts, Tree, Widget};
+pub use core::interface::{Context, Environment, FrameStats, Interface, Shown, Ui};
+pub use core::tree::{Draw, Element, Tree, Widget};
 pub use design::theme::{Theme, ThemeKind};
 pub use drawing::geometry::{Color, Insets, Point, Rect, Size};
-pub use drawing::painter::{DrawList, Layer, Painter, PixelRect, Quad};
+pub use drawing::painter::{DrawList, Painter, PixelRect, Quad};
 pub use drawing::renderer::Renderer;
 pub use drawing::text::Fonts;
 pub use input::devices::{Gamepad, GamepadButtons, Key, Modifiers, MouseButton, Shortcut};

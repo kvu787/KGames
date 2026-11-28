@@ -35,11 +35,11 @@ fn f2_hides_and_shows_the_card() {
     assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("Spinning Car Test 2"));
     app.key(Key::F2);
     assert!(!app.program.text_shown);
-    assert!(!app.has_target(InfoCard::NAME));
+    assert!(!app.shows(InfoCard::NAME));
     // With Ctrl too.
     app.key_with(Modifiers::CONTROL, Key::F2);
     assert!(app.program.text_shown);
-    assert!(app.has_target(InfoCard::NAME));
+    assert!(app.shows(InfoCard::NAME));
 }
 
 // A held key doesn't repeat, so holding S down toggles once.

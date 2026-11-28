@@ -33,7 +33,6 @@ use crate::core::interface::Interface;
 use crate::core::tree::{Draw, Tree, Widget};
 use crate::design::tokens::{LINE, PADDING};
 use crate::drawing::geometry::{Point, Rect};
-use crate::drawing::painter::Layer;
 use crate::drawing::text::Fonts;
 
 // The bar's height, above its line: its text's, and the padding above and
@@ -163,8 +162,7 @@ impl Interface {
         let width = self.size().width;
         let height = bar_height(&self.fonts);
         let shown: String = text.chars().take(columns(&self.fonts, width)).collect();
-        self.draw.set_layer(Layer::Base);
-        self.draw.push_clip(Rect::new(0.0, 0.0, width, height + LINE), true);
+        self.draw.push_clip(Rect::new(0.0, 0.0, width, height + LINE));
         let mut painter = self.painter();
         let theme = painter.theme();
         painter.fill(Rect::new(0.0, 0.0, width, height), theme.background);
@@ -179,7 +177,7 @@ impl Interface {
 // What the window shows instead of the program in a setup that programs
 // don't support: what's supported, and what's wrong, a line each, from the
 // top left of the program's part of the window.
-pub fn unsupported_setup<M: 'static>(problems: &[String]) -> Tree<M> {
+pub fn unsupported_setup(problems: &[String]) -> Tree {
     let mut tree = Tree::new();
     tree.draw(Rect::new(0.0, 0.0, 0.0, 0.0), UnsupportedSetup { problems: problems.to_vec() });
     tree
@@ -192,7 +190,7 @@ struct UnsupportedSetup {
     problems: Vec<String>,
 }
 
-impl<M: 'static> Widget<M> for UnsupportedSetup {
+impl Widget for UnsupportedSetup {
     fn kind(&self) -> &'static str {
         "UnsupportedSetup"
     }

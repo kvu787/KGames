@@ -43,7 +43,6 @@ use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Severity, Startup};
 use crate::application::settings::Settings;
 use crate::core::interface::{Environment, Interface, Request};
-use crate::core::tree::Tree;
 use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
@@ -151,8 +150,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut title = program.title();
     window.show(!arguments.no_activate);
 
-    // The tree the last frame showed, which the next frame's input is on.
-    let mut shown: Option<Tree<P::Message>> = None;
     let mut problems = Vec::new();
     loop {
         // WM_CLOSE, like the taskbar's Close, quits at once.
@@ -198,31 +195,25 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // it, and as the reader read the mice by, which a script's frames,
         // and those without input, never do, and hidden, in GameInput's
         // cursor mode as the frame's input leaves it, as Windows draws its
-        // own cursor in Windows'. While it isn't kept, the pointer is away.
+        // own cursor in Windows'.
         let read = clock::now();
         let input = source.read(&mut window, &ui, &mut program)?;
-        let kept = window.keeps_cursor();
-        ui.draws_pointer = kept && input.cursor_mode == CursorMode::GameInput;
-        ui.set_pointer_away(mice && !kept);
+        ui.draws_pointer = window.keeps_cursor() && input.cursor_mode == CursorMode::GameInput;
         let (width, height) = presenter.size();
         let size = Size::new(width as f32, height as f32);
         if problems.is_empty() {
-            ui.frame(&mut program, &mut shown, &input.frame, Vec::new(), size);
+            ui.frame(&mut program, &input.frame, Vec::new(), size);
         } else {
             // The error instead of the program, until the setup is right.
-            shown = None;
-            ui.frame_of(&unsupported_setup::<P::Message>(&problems), &input.frame, size);
+            ui.frame_of(&unsupported_setup(&problems), &input.frame, size);
         }
         // Where Windows' cursor shows as it's let go of, or as the frame's
         // Ctrl+Shift+Alt+F11 switches to Windows' cursor mode, which the
         // window takes on in the frame that it's pressed in, before it's
-        // presented, as it does the shape of the frame's pointer, which
-        // Windows' cursor takes in that mode, first, so that it shows in
-        // this frame's shape and not the last one's.
+        // presented.
         if let Some(at) = ui.pointer() {
             window.set_pointer(at);
         }
-        window.set_pointer_shape(ui.cursor());
         window.set_cursor_mode(input.cursor_mode);
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {

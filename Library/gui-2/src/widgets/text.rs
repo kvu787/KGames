@@ -1,9 +1,7 @@
 // A line of text, in the pixel font, in the theme's text color, from its
-// rectangle's top left corner, and cut at its rectangle's right edge. A named
-// one is a target that scripts find, with its text as its label, which
-// senses nothing.
+// rectangle's top left corner, and cut at its rectangle's right edge. Scripts
+// and tests find a named one, with its text as its label.
 
-use crate::core::interaction::Sense;
 use crate::core::tree::{Draw, Widget};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,17 +19,13 @@ impl Text {
     }
 }
 
-impl<M: 'static> Widget<M> for Text {
+impl Widget for Text {
     fn kind(&self) -> &'static str {
         "Text"
     }
 
     fn label(&self) -> Option<String> {
         Some(self.text.clone())
-    }
-
-    fn sense(&self) -> Option<Sense> {
-        Some(Sense::NONE)
     }
 
     fn draw(&self, ctx: &mut Draw) {

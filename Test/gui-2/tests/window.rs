@@ -2,7 +2,7 @@
 // Windows' cursor, and the cursor's mode. The window is made hidden and
 // never shown, so nothing opens on a display, and nothing takes focus.
 
-use gui_2::{Cursor, CursorMode, Theme, ThemeKind, Window};
+use gui_2::{CursorMode, Theme, ThemeKind, Window};
 use windows_api_raw::*;
 
 // Until its first frame is presented, a window shows what it paints with GDI.
@@ -85,7 +85,6 @@ fn a_window_without_focus_switches_the_cursor_s_mode_without_keeping_it() {
     let mut window = Window::create("Mode", monitor, Theme::light().background, true).unwrap();
     assert_eq!(window.cursor_mode(), CursorMode::GameInput);
     window.set_cursor_mode(CursorMode::Windows);
-    window.set_pointer_shape(Cursor::Text);
     window.check_focus();
     assert_eq!((window.cursor_mode(), window.keeps_cursor()), (CursorMode::Windows, false));
     assert_eq!(window.take_cursor_moves(), []);

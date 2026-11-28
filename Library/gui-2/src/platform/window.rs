@@ -26,8 +26,8 @@
 //   Windows as it checks its focus, like whether a click on it gave it
 //   focus, which it hears of in WM_MOUSEACTIVATE.
 // - In Windows' cursor mode, which Ctrl+Shift+Alt+F11 switches to, it keeps
-//   the cursor shown, in the shape of the frame's pointer, and finds where
-//   it went as it checks its focus, on the clock that input is timed on, for
+//   the cursor shown, as the arrow, and finds where it went as it checks its
+//   focus, on the clock that input is timed on, for
 //   the interface's pointer to follow it there (see input/reader.rs), so it
 //   can be found a little after it moved, as focus changes are. The loop
 //   checks on every pass, which a move of the cursor over the window wakes,
@@ -47,7 +47,6 @@ use std::ptr::NonNull;
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result, w};
 
-use crate::core::interaction::Cursor;
 use crate::drawing::geometry::{Color, Point};
 use crate::platform::clock;
 use crate::platform::cursor::{CursorAction, CursorFacts, CursorKeeper, CursorMode};
@@ -95,11 +94,8 @@ struct Shared {
     clicked: Cell<bool>,
     // Whether Windows' cursor is hidden over the client area.
     cursor_hidden: Cell<bool>,
-    // The shape that Windows' cursor shows in over the client area while it
-    // isn't hidden: the frame's pointer's while the window keeps it in
-    // Windows' cursor mode, and the arrow otherwise.
-    cursor_shape: Cell<HCURSOR>,
-    // Windows' arrow.
+    // Windows' arrow, which its cursor shows as over the client area while it
+    // isn't hidden.
     arrow: HCURSOR,
     // What the window shows until its first frame is presented.
     background: COLORREF,
@@ -131,10 +127,6 @@ pub struct Window {
     // In Windows' cursor mode, while the window keeps the cursor: where it
     // went since the last frame read its input.
     cursor_moves: Vec<CursorMove>,
-    // Windows' cursors in the shapes of the interface's pointer, by
-    // Cursor::ALL, and the frame's pointer's.
-    shapes: [HCURSOR; Cursor::ALL.len()],
-    pointer_shape: HCURSOR,
 }
 
 impl Window {
@@ -171,8 +163,7 @@ impl Window {
 
     unsafe fn wrap(hwnd: HWND, background: Color, mice: bool) -> Window {
         unsafe {
-            let shapes = Cursor::ALL.map(|cursor| LoadCursorW(None, windows_cursor(cursor)));
-            let arrow = shapes[Cursor::Arrow as usize];
+            let arrow = LoadCursorW(None, IDC_ARROW);
             let shared = Box::new(Shared {
                 focus_changes: Cell::new(Vec::new()),
                 focused: Cell::new(false),
@@ -180,7 +171,6 @@ impl Window {
                 setup_changed: Cell::new(true),
                 clicked: Cell::new(false),
                 cursor_hidden: Cell::new(false),
-                cursor_shape: Cell::new(arrow),
                 arrow,
                 background: colorref(background),
             });
@@ -192,8 +182,6 @@ impl Window {
                 cursor: CursorKeeper::new(mice),
                 pointer_placed: None,
                 cursor_moves: Vec::new(),
-                shapes,
-                pointer_shape: arrow,
             }
         }
     }
@@ -334,8 +322,7 @@ impl Window {
     }
 
     // Does what platform/cursor.rs decided with Windows' cursor, and the
-    // pointer, and gives the cursor the shape that goes with what it
-    // decided.
+    // pointer.
     fn carry_out(&mut self, actions: &[CursorAction]) {
         let mut shown = false;
         for action in actions {
@@ -366,23 +353,12 @@ impl Window {
                 }
             }
         }
-        self.update_shape(shown);
-    }
-
-    // The shape that Windows' cursor shows in over the client area: the
-    // frame's pointer's while the window keeps it in Windows' cursor mode,
-    // and the arrow otherwise. Windows asks for it with WM_SETCURSOR only as
-    // the cursor moves over the window, so while the window keeps the
-    // cursor, which is over its client area then, it's set at once as it
-    // changes, or as the cursor is `shown` again, unless it's hidden.
-    fn update_shape(&mut self, shown: bool) {
-        let keeps = self.cursor.keeps();
-        let shape = if self.cursor.follows() { self.pointer_shape } else { self.shared().arrow };
-        let shared = self.shared();
-        let changed = shared.cursor_shape.replace(shape) != shape;
-        if (changed || shown) && keeps && !shared.cursor_hidden.get() {
+        // Windows asks for the cursor's look with WM_SETCURSOR only as it
+        // moves over the window, so one shown again while the window keeps
+        // it, which is over its client area then, is set at once.
+        if shown && self.cursor.keeps() && !self.shared().cursor_hidden.get() {
             unsafe {
-                SetCursor(Some(shape));
+                SetCursor(Some(self.shared().arrow));
             }
         }
     }
@@ -402,13 +378,6 @@ impl Window {
         }
         let actions = self.cursor.set_mode(mode, unsafe { cursor_facts(self.hwnd) });
         self.carry_out(&actions);
-    }
-
-    // The shape of the frame's pointer, which Windows' cursor takes while the
-    // window keeps it in Windows' cursor mode.
-    pub fn set_pointer_shape(&mut self, cursor: Cursor) {
-        self.pointer_shape = self.shapes[cursor as usize];
-        self.update_shape(false);
     }
 
     // Where Windows' cursor went, in Windows' cursor mode, since the last
@@ -649,22 +618,6 @@ unsafe fn cursor_facts(hwnd: HWND) -> CursorFacts {
     }
 }
 
-// Windows' own cursor in the shape of the interface's pointer.
-fn windows_cursor(cursor: Cursor) -> PCWSTR {
-    match cursor {
-        Cursor::Arrow => IDC_ARROW,
-        Cursor::Text => IDC_IBEAM,
-        Cursor::Hand => IDC_HAND,
-        Cursor::Move => IDC_SIZEALL,
-        Cursor::ResizeHorizontal => IDC_SIZEWE,
-        Cursor::ResizeVertical => IDC_SIZENS,
-        Cursor::ResizeDiagonal => IDC_SIZENWSE,
-        Cursor::ResizeAntidiagonal => IDC_SIZENESW,
-        Cursor::Crosshair => IDC_CROSS,
-        Cursor::NotAllowed => IDC_NO,
-    }
-}
-
 // Whether a mouse button is held, by Windows' account of the mouse, which has
 // a click that was going on as the window got focus, as GameInput's doesn't.
 fn mouse_button_held() -> bool {
@@ -695,11 +648,10 @@ unsafe extern "system" fn window_procedure(hwnd: HWND, message: u32, wparam: WPA
             WM_SYSKEYDOWN | WM_SYSKEYUP | WM_SYSCHAR => LRESULT(0),
             // Hidden over the client area while the window keeps it in
             // GameInput's cursor mode, where the interface draws its own
-            // pointer, in the pointer's shape while it keeps it in Windows',
-            // and the arrow otherwise.
+            // pointer, and the arrow otherwise.
             WM_SETCURSOR => {
                 if low_word(lparam.0) == HTCLIENT {
-                    let cursor = if shared.cursor_hidden.get() { None } else { Some(shared.cursor_shape.get()) };
+                    let cursor = if shared.cursor_hidden.get() { None } else { Some(shared.arrow) };
                     SetCursor(cursor);
                     LRESULT(1)
                 } else {

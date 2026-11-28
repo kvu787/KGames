@@ -5,7 +5,7 @@
 // in steps (see `Input::steps`), each of which it
 // handles on the state that the steps before it left, and gathers each
 // step's events into what happened in the step and what's held. Programs
-// and widgets read it the same way whatever made it.
+// read it the same way whatever made it.
 //
 // The window's focus isn't input: the reader (input/reader.rs) gives no
 // events without it, lets go of everything held as it goes, with releases

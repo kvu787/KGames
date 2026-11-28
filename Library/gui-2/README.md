@@ -31,18 +31,16 @@ GPU, and runs scripts and headless tests. Its widgets so far are the [PerfBar](#
 text, and a test program's card, which
 [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows.
 
-A program is its state, what each frame's input means to it, and a description of its interface
+A program is its state, what each frame's input means to it, and a description of what it shows
 from that state. Each frame, the main loop reads the newest input and takes it in steps, in the
 order it happened, one for each event that does something, like a press, a key or the wheel, so
-that each event sees the state that the ones before it left, as a Win32 window's messages do. Each
-step hit-tests its input against the tree that the step before laid out, which for the frame's
-first step is the tree the user saw; the widgets it landed on turn it into the program's messages,
-and the program's `input` adds its own, like shortcuts; `update` applies each message to the state,
-in order, each seeing what the one before left; and a read-only `view` builds the step's tree of
-widgets from the state, which is laid out for the next step. The last step's tree is drawn and
-presented. So a second click in a frame lands on what the first one put under it, everything a
-frame's input causes shows on that same frame, and nothing is retained between frames but the
-program's state and what only a widget needs, which the library keeps by the widget's name.
+that each event sees the state that the ones before it left, as a Win32 window's messages do. In
+each step, the program's `input` turns the step's input into messages, and `update` applies each
+message to the state, in order, each seeing what the one before left. After the frame's last step,
+a read-only `view` builds a tree of widgets from the state, which is drawn and presented. So
+everything a frame's input causes shows on that same frame, and nothing is retained between frames
+but the program's state. Nothing is clickable: widgets only show, and programs read the mice
+themselves.
 
 ## A program
 
@@ -77,7 +75,7 @@ impl Program for Counter {
     }
 
     // A test program's card, at the window's bottom left.
-    fn view(&self, ui: &mut Ui) -> Tree<Message> {
+    fn view(&self, ui: &Ui) -> Tree {
         let mut tree = Tree::new();
         let count = self.count.to_string();
         let card = InfoCard {
@@ -126,15 +124,15 @@ text and lines. `F9` switches between them, as in gui-1.
 
 ## Widgets
 
-A widget is a value that implements `Widget`, which `view` adds to the frame's tree with
-`tree.add(name, rect, widget)`, or `tree.draw(rect, widget)` for what's only looked at, as in gui-1.
-gui-2 has these so far:
+A widget is a value that implements `Widget`, which says its kind, what it says, and how it draws.
+`view` adds widgets to the frame's tree with `tree.add(name, rect, widget)`, whose name scripts and
+tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-2 has these so far:
 
 | Widget                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |
 | `Card` (`widgets/card.rs`)      | A box on the theme's background, with a border a pixel thick in    |
 |                                 | the text's color, and what's in it 2 pixels inside the border,     |
-|                                 | `tree.card`. It covers what's under it, like a 3D view             |
+|                                 | `tree.card`                                                        |
 | `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
 | (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |
@@ -144,9 +142,7 @@ gui-2 has these so far:
 | The PerfBar, the error page and | The library's own (`widgets/shell.rs`, `widgets/pointer.rs`)       |
 | the pointer                     |                                                                    |
 
-A program can make widgets of its own, as with gui-1, and the interface's machinery for those that
-gui-1 has and gui-2 doesn't have yet is there for them: keyboard focus, popups and dialogs' layers,
-and widgets' memory between frames.
+A program can make widgets of its own.
 
 ## The pixel font
 
@@ -217,14 +213,13 @@ What the interface draws is quads (`drawing/painter.rs`): rectangles of whole pi
 with a color, or with a glyph whose pixels are each a pixel of the screen. A widget draws with a
 `Painter`, in the window's pixels: `fill` and `outline` round a rectangle's edges to whole pixels,
 `text` starts at a whole pixel, and everything is cut to the clip that it's drawn in as its quads
-are made. The quads are in layers, as gui-1's shapes are: the page, dialogs, popups and tooltips.
-Over all of them are the pointer's quads, which alone have an alpha: `widgets/pointer.rs` works out
-what each of the screen's pixels shows of [the pointer](#the-pointers-sprite). The renderer
-(`drawing/renderer.rs`, `Shaders/Pixels.hlsl`) draws a frame's quads, every layer's in order, in one
-instanced draw call, over what the program drew, and its pixel shader finds the glyph's pixel under
-each of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. A
-second draw call draws the pointer's, through the frame's sRGB view, which blends them in linear
-light. `DrawList::draw_on_cpu` draws the same quads on the CPU, which the tests check the GPU's
+are made. They draw in the order they're made: the program's widgets, then the PerfBar. Over all of
+them are the pointer's quads, which alone have an alpha: `widgets/pointer.rs` works out what each of
+the screen's pixels shows of [the pointer](#the-pointers-sprite). The renderer
+(`drawing/renderer.rs`, `Shaders/Pixels.hlsl`) draws the frame's quads in one instanced draw call,
+over what the program drew, and its pixel shader finds the glyph's pixel under each of the screen's
+with integer math, from an atlas of the glyphs that goes to the GPU once. A second draw call draws
+the pointer's, through the frame's sRGB view, which blends them in linear light. `DrawList::draw_on_cpu` draws the same quads on the CPU, which the tests check the GPU's
 frames against: pixel for pixel, but under the pointer to within a step of each channel.
 
 ## Input
@@ -275,8 +270,7 @@ before, but reports gamepads' whole state, their held buttons too.
   as it's on the screens, so that no click goes to a window beside it, and the interface draws the
   pointer over everything, in exactly the frames in which Windows' cursor is hidden. It's the pixel
   art that [cursor.aseprite](#the-pointers-sprite) draws, antialiased, with its top left corner
-  where the pointer is, parts of a pixel and all, whatever `Widget::cursor` asks for, as gui-2's
-  widgets ask for no other cursor yet. A click on the window that gives it focus
+  where the pointer is, parts of a pixel and all. A click on the window that gives it focus
   keeps the cursor as its button goes down, which Windows says with `WM_MOUSEACTIVATE`. A click
   that was going on elsewhere as the window got focus, like a drag in another program, or onto the
   window's taskbar button, which brings it to the front, puts that off until it's let go of, so
@@ -287,9 +281,7 @@ before, but reports gamepads' whole state, their held buttons too.
   window focus was, or where the cursor was left, and not where focus last went. If Windows' cursor
   is outside the client area, like on another display as Alt+Tab gives the window focus, the
   pointer is placed in the middle of the client area instead, and not at its edge, where the
-  confinement puts Windows' cursor, hidden. The pointer is away then: nothing is under it, and the
-  popups that were open close as it goes, though the program never hears
-  why. As it loses focus, like with Alt+Tab, the Windows key or minimizing, and as it closes,
+  confinement puts Windows' cursor, hidden. As it loses focus, like with Alt+Tab, the Windows key or minimizing, and as it closes,
   Windows' cursor goes where the pointer was, as SDL puts it, where it shows once the window is
   left, unless the program that got focus has confined the cursor already, whose confinement the
   window leaves alone, or the window is minimized. The next bullet says how Windows' cursor mode
@@ -303,14 +295,12 @@ before, but reports gamepads' whole state, their held buttons too.
 - `Ctrl+Shift+Alt+F11` switches between that pointer, GameInput's cursor mode, and Windows' cursor
   mode, from whichever the `Cursor` setting started the program in. In Windows' cursor mode,
   Windows' own cursor points: Windows moves it, with its pointer speed and acceleration, and draws
-  it over the frames, as its hardware cursor, so it moves at once, whatever the frame rate, in the
-  shape that the widget under the pointer asks for, as Windows' cursor of the same look: the arrow,
-  the I-beam, the hand, the arrows that move and resize, the crosshair or the circle that's crossed
-  out. The interface doesn't draw the pointer then, which follows Windows' cursor: the window finds
+  it over the frames, as its hardware cursor, so it moves at once, whatever the frame rate, as the
+  arrow. The interface doesn't draw the pointer then, which follows Windows' cursor: the window finds
   where it went as the main loop checks focus, on every pass, which a move of the cursor over the
   window wakes, timed on the clock that input is, and the reader puts each of those moves among
   GameInput's readings by its time, as `Event::PointerMoved`, which is motion, unlike
-  `Event::PointerPlaced`, so a drag, or a camera that the pointer turns, moves with it. So a press
+  `Event::PointerPlaced`, so a camera that the pointer turns moves with it. So a press
   lands where Windows' cursor was found last before the button went down, which can be a little
   before it went. The mice's motion moves nothing in that mode, but their buttons and wheels come
   from GameInput as ever, in the stream's order with the keys. The window keeps the cursor as in
@@ -325,25 +315,10 @@ before, but reports gamepads' whole state, their held buttons too.
   the `Cursor` setting, which the window takes on before it ever has focus.
 - A device that's unplugged lets go of what it held after the frame's readings, as GameInput
   doesn't say when it went.
-- The pointer is on the topmost target under it, in the tree that the step's input came on: the
-  tree the user saw, or for a later event in the frame, the tree that the events before it left.
-  So a widget on a popup's or a dialog's layer takes the pointer from what's under it, from the very
-  next event after the one that opened it. A card covers what's under it, like a 3D view.
-- Widgets act on a press, on the frame that the button goes down, and never wait for its release,
-  which only ends a drag, as gui-1's do. Sliding off before letting go doesn't take a press back.
-  `Hit::pressed` is a left press. The pointer stays inside the window, so a drag ends only with its release. Each
-  press ends only with its own button's release: another button that goes down on the same widget
-  meanwhile, like the middle one that orbits a 3D view in the middle of a left drag, holds it, as
-  `held_button` says, until it's let go of, and then the left one holds it again, and the left
-  press still ends with the left release, as `released`.
-- Only a widget that senses text takes keyboard focus, and only it takes keys, as gui-1's text
-  fields do. gui-2 has none yet, so every key is the program's. There's no Tab, Esc or arrows
-  between widgets.
 - `ui.key_pressed` and `ui.shortcut` are for programs' shortcuts, and `ui.key_down` for keys held.
-  They don't see the keys that a widget with keyboard focus takes, or any while a dialog is open.
-  `ui.input()` has all of the step's input, for programs that read keys themselves, like for
-  driving. A shortcut is its key's press with the modifiers held as the key went down, and two of
-  its presses in a frame are two.
+  `ui.input()` has all of the step's input: the mice's buttons and wheels, and the pointer and how far
+  it moved, too. A shortcut is its key's press with the modifiers held as the key went down, and two
+  of its presses in a frame are two.
 - The window's focus isn't input, and a program never hears of it. Without focus, the window
   has no input at all, including the gamepad's. As focus goes, the reader lets go of everything
   still held on that step: a release for each key and mouse button whose press the interface
@@ -362,9 +337,9 @@ before, but reports gamepads' whole state, their held buttons too.
   window's focus from `Devices::focused` and `Devices::focus_changes`.
 - `F9` switches between the light and dark themes, whichever the `Theme` setting started it in.
   The frame that `F9` is pressed in is all in the new theme. A program's own command for it calls
-  `ui.toggle_theme()` in `update`, and `ui.theme()` reports the new theme for the rest of that
-  frame, `view` too, so no frame mixes the two; `ui.theme().kind` says which it is. Every widget
-  follows by itself, as long as it colors with `ui.theme()` each frame.
+  `ui.toggle_theme()` in `update`, and `ui.theme()` reports the new theme from then on, in `view`
+  too; `ui.theme().kind` says which it is. Every widget follows by itself, as long as it colors with
+  `ui.theme()`.
 - `F10` switches vertical sync on or off, whatever `VerticalSync`, `--vsync` or `--no-vsync`
   started it as, and the [PerfBar](#perfbar) says which. A program's own command for it calls
   `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says whether it's on.
@@ -387,8 +362,8 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `F9` and `F10` are the library's in every program, even while a widget has keyboard focus or a
-  dialog is open, so a program mustn't also use them for something else.
+- `F9` and `F10` are the library's in every program, so a program mustn't also use them for
+  something else.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -553,8 +528,8 @@ is its `MsUntilDisplayed`. Like PresentMon's, a frame's input is the newest that
 frame that never reaches the screen, like one that a newer one replaced, passes its input on to the
 next frame that does, unless that one has input of its own. Readings of the gamepad count only in
 programs whose `Options::gamepad` is on. In Windows' cursor mode, it's still the frames' latency,
-which show what the mice did to the interface, like what's under the pointer: Windows' cursor
-itself moves without waiting for a frame, which the PerfBar doesn't measure.
+which show what the mice did to the program: Windows' cursor itself moves without waiting for a
+frame, which the PerfBar doesn't measure.
 
 What it leaves out is what software can't see: the time before Windows gets the device's report,
 in the device and on its way, and after the display takes the frame, as scanout reaches the part of
@@ -570,19 +545,17 @@ no input latency.
 ## Testing
 
 **Headless.** `Headless` runs a program's frames without a window or a GPU, with input that the test
-makes up, on a fixed clock, through the same interface as a real run, so presses land on the cards'
-real layout, at 60 frames a second. `move_to`, `press`, `release`, `scroll`, `hold`, `release_key`,
-`send`, `set_gamepad` and `send_message` each run one frame with their input, so a test
-that asserts after one asserts on exactly what that input made, on its frame. A gesture runs a
-frame for each of its frames: `click`, `right_click`, `key` and `key_with` run two,
-the second with the releases, and `drag` one for its press, one for each of its steps, and one for
-its release. A test that asserts after a gesture sees its last frame, so it can't tell an effect of
-the press from one that came a frame late: a test of the law of the frame presses with `press` or
-`hold`, or queues the events with `queue` and runs them with `frame`, and asserts on that frame.
-`queue` only queues events, for `frame` to run, and `queue_move` the mice's motion to a place among
-them; `frame_input` runs a frame of a delta of the test's own, like at 100 frames a second; and
-`send_message` and `queue_message` feed the program messages directly, for testing `update` on the
-real pipeline:
+makes up, on a fixed clock, through the same interface as a real run, at 60 frames a second.
+`move_point`, `press_button`, `release_button`, `scroll_point`, `hold`, `release_key`, `send`,
+`set_gamepad` and `send_message` each run one frame with their input, so a test that asserts after
+one asserts on exactly what that input made, on its frame. `key` and `key_with` are gestures of two
+frames, the second with the releases. A test that asserts after a gesture sees its last frame, so it
+can't tell an effect of the press from one that came a frame late: a test of the law of the frame
+presses with `press_button` or `hold`, or queues the events with `queue` and runs them with `frame`,
+and asserts on that frame. `queue` only queues events, for `frame` to run, and `queue_move` the mice's
+motion to a place among them; `frame_input` runs a frame of a delta of the test's own, like at 100
+frames a second; and `send_message` and `queue_message` feed the program messages directly, for
+testing `update` on the real pipeline:
 
 ```rust
 let mut app = Headless::new(Counter { count: 0 });
@@ -593,21 +566,20 @@ assert!(!app.vertical_sync());
 ```
 
 `render` draws the last frame offscreen with the GPU, with the program's 3D, for tests that check
-pixels, and `record` draws it into a frame of the caller's, for timing frames into one target, as
-[Benchmarks](../../Program/benchmarks/README.md) does.
+pixels. `area`, `label` and `shows` find the widgets that the last frame showed, by name.
 
 **Scripts.** A program run with `--script` takes its input from the script, on a fixed clock,
 instead of from the user, and saves frames and its state. RunInBackground runs them (see its
 [README](../../Program/RunInBackground/README.md#scripts)). A script is a JSON object with its
 `Steps`, each at a `Frame`. Frame 0 draws what frame 1's steps point at. The run ends after the
-last frame that the steps' input reaches, like the release of a drag, a click or a key that's the
-last step, so that nothing is left held.
+last frame that the steps' input reaches, like the release of a key that's the last step, so that
+nothing is left held that the script doesn't hold.
 
 ```json
 {
   "Steps": [
     { "Frame": 1, "Key": "Space" },
-    { "Frame": 1, "Expect": { "Interface": { "Targets": { "InfoCard/4": { "Label": "Presses = 1" } } } } },
+    { "Frame": 1, "Expect": { "Interface": { "Widgets": { "InfoCard/4": { "Label": "Presses = 1" } } } } },
     { "Frame": 3, "Key": "F9" },
     { "Frame": 3, "Expect": { "Interface": { "Theme": "Dark" } } },
     { "Frame": 4, "Capture": "Dark" }
@@ -617,12 +589,10 @@ last step, so that nothing is left held.
 
 | Step          | Value                                                                            |
 | ------------- | -------------------------------------------------------------------------------- |
-| `Move`        | A point: a target's name, which is its middle, `[x, y]` in the window, or        |
-|               | `{ "Target": name, "At": [x, y] }`, a place in a target as fractions of its size |
+| `Move`        | A point: a widget's name, which is its middle, `[x, y]` in the window, or        |
+|               | `{ "Widget": name, "At": [x, y] }`, a place in a widget as fractions of its size |
 | `Press`       | A point, or `{ "At": point, "Button": "Right" }`                                 |
 | `Release`     | `true` for the left button, or a button's name                                   |
-| `Click`       | A point: a press, released the next frame                                        |
-| `Drag`        | `{ "From", "To", "Frames", "Button" }`: a press, a move a frame, and a release   |
 | `Scroll`      | `{ "At": point, "Notches": n }`, up for more than 0                              |
 | `Key`         | A key, like `"F2"` or `"Ctrl+S"`: pressed, and let go of the next frame          |
 | `Hold`        | The keys to hold from now on, like `["W", "Shift"]`; `[]` lets go of them        |
@@ -635,8 +605,7 @@ last step, so that nothing is left held.
 
 A frame's input steps happen before its update, and its `Capture` and `Expect` steps after it. So
 an `Expect` goes on the frame of the input whose effect it checks, which the law of the frame says
-has all of it, like a click's press, a key's press or a drag's release: a later one can't tell that
-an effect was a frame late. One that checks an effect of time, like where a moving thing is, goes on
+has all of it, like a key's press: a later one can't tell that an effect was a frame late. One that checks an effect of time, like where a moving thing is, goes on
 the frame that it's due, with one that says that it isn't the frame before.
 
 A step's keys are what a keyboard's readings give the interface, which doesn't tell the left Shift,
@@ -644,15 +613,14 @@ Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
 The state is the program's, and the interface's as `Interface`: the `Theme`, `Size`,
-`VerticalSync`, the `Pointer`, what's `Hovered`, `Pressed` and `Focused`, the open
-`Popup` and `Dialog`, and `Targets`: every widget's `Area`, `Kind`, `Enabled` and `Label`, by name.
+`VerticalSync`, the `Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by
+name.
 A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
 says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. A
 scripted run reads and writes its files in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
-against the same frame drawn on the CPU. Its tests of what presses do use a button of its own, as
-gui-2 has none.
+against the same frame drawn on the CPU.
 
 ## Layout of the code
 
@@ -663,11 +631,9 @@ gui-2 has none.
 | `src/application/run.rs`         | The main loop                                                              |
 | `src/application/settings.rs`    | `Settings.json`                                                            |
 | `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
-| `src/core/interaction.rs`        | What a widget is to the input: `Sense`, `Target`, `Interaction` and `Hit`  |
-| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and its contexts               |
-| `src/core/interface.rs`          | The interface: a frame's steps, each step's input against the tree laid    |
-|                                  | out before it, messages, layout, focus, popups, widget memory, and the     |
-|                                  | frame's phases                                                             |
+| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
+| `src/core/interface.rs`          | The interface: a frame's steps, their messages, and drawing what the       |
+|                                  | program shows after them                                                   |
 | `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
 |                                  | check, and the theme's background that it shows until its first frame      |
 | `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |
@@ -693,7 +659,7 @@ gui-2 has none.
 | `src/widgets/info_card.rs`       | A test program's card                                                      |
 | `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
 | `src/testing/script.rs`          | Scripts                                                                    |
-| `src/testing/gestures.rs`        | The input of a click, a drag or a key, frame by frame, for scripts and     |
+| `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
 |                                  | `Headless`                                                                 |
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
 | `build.rs`                       | Compiles the shader at build time                                          |

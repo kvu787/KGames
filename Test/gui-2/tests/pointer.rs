@@ -5,8 +5,6 @@
 // which lands on it exactly, and the pointer that follows Windows' cursor.
 // And what a sprite has to be for the pointer to be drawn as it.
 
-mod common;
-
 use aseprite::Canvas;
 use gui_2::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
 use gui_2::widgets::pointer::{PointerSprite, cursor_path};
@@ -132,29 +130,37 @@ fn motion_to_a_place_lands_on_it_exactly() {
     }
 }
 
-// A program that counts the presses on its button.
+// A program that records where each press of the left button landed.
 #[derive(Default)]
 struct Pointing {
-    clicks: u32,
+    presses: Vec<Point>,
 }
 
 impl Program for Pointing {
-    type Message = ();
+    type Message = Point;
 
     fn title(&self) -> String {
         "Pointing".to_string()
     }
 
-    fn update(&mut self, _message: (), _ui: &mut Context<()>) {
-        self.clicks += 1;
+    fn input(&self, ui: &Ui) -> Vec<Point> {
+        let pressed = ui.input().button_pressed(MouseButton::Left);
+        ui.pointer().filter(|_| pressed).into_iter().collect()
     }
 
-    fn view(&self, _ui: &mut Ui) -> Tree<()> {
-        let mut tree = Tree::new();
-        tree.add("Button", gui_2::Rect::new(100.0, 100.0, 200.0, 32.0), common::Button::new("Button").on_press(()));
-        tree
+    fn update(&mut self, at: Point, _ui: &mut Context<Point>) {
+        self.presses.push(at);
+    }
+
+    fn view(&self, _ui: &Ui) -> Tree {
+        Tree::new()
     }
 }
+
+const PRESS: Event = Event::ButtonPressed(MouseButton::Left);
+const RELEASE: Event = Event::ButtonReleased(MouseButton::Left);
+const THERE: Point = Point::new(200.0, 116.0);
+const AWAY: Point = Point::new(5.0, 900.0);
 
 // Headless points at places as a script does: its moves land exactly, one
 // after another in a frame too, and a press goes where the pointer was as
@@ -165,35 +171,27 @@ fn headless_moves_land_exactly() {
     assert_eq!(app.ui.pointer(), None);
     app.move_point(Point::new(123.25, 456.75));
     assert_eq!(app.pointer(), Point::new(123.25, 456.75));
-    let button = app.target("Button").center();
-    app.queue_move(button).queue(&[Event::ButtonPressed(MouseButton::Left)]).queue_move(Point::new(5.0, 900.0)).frame();
-    assert_eq!(app.pointer(), Point::new(5.0, 900.0));
-    assert_eq!(app.program.clicks, 1);
-    app.release();
-    app.click("Button");
-    assert_eq!(app.program.clicks, 2);
+    app.queue_move(THERE).queue(&[PRESS]).queue_move(AWAY).frame();
+    assert_eq!(app.pointer(), AWAY);
+    assert_eq!(app.program.presses, [THERE]);
 }
 
-// A placed pointer is on what's under it in the frame that places it, and a
-// press after it in that frame lands where it put the pointer.
+// A placed pointer is there in the frame that places it, and a press after it
+// in that frame lands where it put the pointer.
 #[test]
-fn a_placed_pointer_is_on_what_s_under_it_at_once() {
+fn a_press_after_a_placement_lands_where_it_put_the_pointer() {
     let mut app = Headless::new(Pointing::default());
-    app.frame();
-    let button = app.target("Button").center();
-    app.send(&[Event::PointerPlaced(button)]);
-    assert_eq!((app.pointer(), app.ui.hovered_name()), (button, Some("Button")));
-    app.send(&[Event::PointerPlaced(Point::new(5.0, 900.0)), Event::ButtonPressed(MouseButton::Left)]);
-    assert_eq!((app.ui.hovered_name(), app.program.clicks), (None, 0));
-    app.send(&[Event::ButtonReleased(MouseButton::Left), Event::PointerPlaced(button), Event::ButtonPressed(MouseButton::Left)]);
-    assert_eq!(app.program.clicks, 1);
+    app.send(&[Event::PointerPlaced(THERE)]);
+    assert_eq!(app.pointer(), THERE);
+    app.send(&[Event::PointerPlaced(AWAY), PRESS, RELEASE, Event::PointerPlaced(THERE), PRESS]);
+    assert_eq!(app.program.presses, [AWAY, THERE]);
 }
 
 // In Windows' cursor mode, the pointer follows Windows' cursor, to where it
 // went, which starts the pointer too, and which is motion, unlike a
-// placement: a step's delta has it, so a drag or a camera that the pointer
-// turns moves with Windows' cursor. A place outside the frame is its nearest
-// point inside.
+// placement: a step's delta has it, so a camera that the pointer turns moves
+// with Windows' cursor. A place outside the frame is its nearest point
+// inside.
 #[test]
 fn a_pointer_that_follows_windows_cursor_moves_there() {
     let mut input = new_input();
@@ -210,17 +208,13 @@ fn a_pointer_that_follows_windows_cursor_moves_there() {
 // Following Windows' cursor only moves the pointer, as motion does: it's in
 // the step of the press after it, which lands where it took the pointer.
 #[test]
-fn a_pointer_that_follows_windows_cursor_is_on_what_s_under_it_at_once() {
+fn a_press_after_following_windows_cursor_lands_where_it_went() {
     let mut app = Headless::new(Pointing::default());
-    app.frame();
-    let button = app.target("Button").center();
-    app.send(&[Event::PointerMoved(button)]);
-    assert_eq!((app.pointer(), app.ui.hovered_name()), (button, Some("Button")));
-    app.send(&[Event::PointerMoved(Point::new(5.0, 900.0)), Event::ButtonPressed(MouseButton::Left)]);
-    assert_eq!((app.ui.hovered_name(), app.program.clicks), (None, 0));
-    app.send(&[Event::ButtonReleased(MouseButton::Left), Event::PointerMoved(button), Event::ButtonPressed(MouseButton::Left)]);
-    assert_eq!(app.program.clicks, 1);
-    let events = [Event::PointerMoved(button), Event::ButtonPressed(MouseButton::Left), Event::PointerMoved(MIDDLE)];
+    app.send(&[Event::PointerMoved(THERE)]);
+    assert_eq!(app.pointer(), THERE);
+    app.send(&[Event::PointerMoved(AWAY), PRESS, RELEASE, Event::PointerMoved(THERE), PRESS]);
+    assert_eq!(app.program.presses, [AWAY, THERE]);
+    let events = [Event::PointerMoved(THERE), PRESS, Event::PointerMoved(MIDDLE)];
     assert_eq!(Input::default().steps(&events), vec![&events[..2], &events[2..]]);
 }
 

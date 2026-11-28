@@ -1,506 +1,102 @@
 // The tree that a program's view describes a frame with: elements, each a
-// named widget in a rectangle, with the message that the input on it makes,
-// and children for the containers, like cards. The program builds a tree
-// from its state for each step of a frame's input, and never changes state
-// while it does; the interface lays it out, finds what the next step's input
-// did to it, and draws the frame's last one.
+// widget in a rectangle, with its name if scripts and tests see it, and
+// children for the containers, like cards. The program builds a tree from its
+// state at the end of each frame, and never changes state while it does; the
+// interface draws it.
 //
 //     let mut tree = Tree::new();
 //     tree.info_card(ui, &InfoCard { title, description, rows, keys });
 //     tree.add("Notice", rect, Text::new("Settings.json is fine"));
 //
-// A widget is a value that implements Widget: what it is to scripts, what
-// its targets are, what the input on them means, and how it draws. The
-// interface's own widgets are in Widgets/; a program may add its own.
+// A widget is a value that implements Widget: what kind it is, what it says,
+// and how it draws. The interface's own widgets are in widgets/; a program may
+// add its own.
 
 use std::ops::Deref;
 
-use crate::core::interaction::{Hit, Id, Interaction, Part, Sense, id};
 use crate::core::interface::Interface;
-use crate::drawing::geometry::{Rect, Size};
-use crate::drawing::painter::{Layer, Painter};
-use crate::drawing::text::Fonts;
-use crate::input::devices::MouseButton;
+use crate::drawing::geometry::Rect;
+use crate::drawing::painter::Painter;
 
 // The widgets of a frame, in the order they're drawn.
-pub struct Tree<M> {
-    pub(crate) elements: Vec<Element<M>>,
+#[derive(Default)]
+pub struct Tree {
+    pub(crate) elements: Vec<Element>,
 }
 
-impl<M: 'static> Default for Tree<M> {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<M: 'static> Tree<M> {
+impl Tree {
     pub fn new() -> Self {
-        Self { elements: Vec::new() }
+        Self::default()
     }
 
-    // Adds a widget under the name, in the rectangle, and returns it to
-    // say more about, like its label.
-    pub fn add(&mut self, name: &str, rect: Rect, widget: impl Widget<M>) -> &mut Element<M> {
-        self.push(Element::new(name, rect, widget))
+    // Adds a widget under the name, in the rectangle, and returns it to say
+    // more about, like its label.
+    pub fn add(&mut self, name: &str, rect: Rect, widget: impl Widget) -> &mut Element {
+        self.push(Some(name), rect, widget, Vec::new())
     }
 
-    // Adds a widget that's no target, like text or a drawing, in the
+    // Adds a widget that scripts and tests don't see, like a drawing, in the
     // rectangle.
-    pub fn draw(&mut self, rect: Rect, widget: impl Widget<M>) -> &mut Element<M> {
-        self.push(Element::unnamed(rect, widget))
-    }
-
-    pub fn push(&mut self, element: Element<M>) -> &mut Element<M> {
-        self.elements.push(element);
-        self.elements.last_mut().unwrap()
+    pub fn draw(&mut self, rect: Rect, widget: impl Widget) -> &mut Element {
+        self.push(None, rect, widget, Vec::new())
     }
 
     // Adds a container, like a card, with the children that `build` adds to
-    // the tree it's given, which inherit its enabling.
-    pub fn container(&mut self, name: Option<&str>, rect: Rect, widget: impl Widget<M>, build: impl FnOnce(&mut Tree<M>)) -> &mut Element<M> {
+    // the tree it's given, which draw over it.
+    pub fn container(&mut self, name: Option<&str>, rect: Rect, widget: impl Widget, build: impl FnOnce(&mut Tree)) -> &mut Element {
         let mut children = Tree::new();
         build(&mut children);
-        let mut element = match name {
-            Some(name) => Element::new(name, rect, widget),
-            None => Element::unnamed(rect, widget),
-        };
-        element.children = children.elements;
-        self.push(element)
+        self.push(name, rect, widget, children.elements)
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.elements.is_empty()
-    }
-
-    pub fn len(&self) -> usize {
-        self.elements.len()
-    }
-
-    pub fn append(&mut self, mut other: Tree<M>) {
-        self.elements.append(&mut other.elements);
-    }
-
-    // Every element, with its children after it, as they're drawn.
-    pub fn walk(&self, mut visit: impl FnMut(&Element<M>)) {
-        fn go<M>(elements: &[Element<M>], visit: &mut impl FnMut(&Element<M>)) {
-            for element in elements {
-                visit(element);
-                go(&element.children, visit);
-            }
-        }
-        go(&self.elements, &mut visit);
-    }
-
-    // The element with the name, if the tree has one.
-    pub fn find(&self, name: &str) -> Option<&Element<M>> {
-        let wanted = id(name);
-        let mut found = None;
-        self.walk(|element| {
-            if found.is_none() && element.id == Some(wanted) {
-                found = Some(element as *const Element<M>);
-            }
+    fn push(&mut self, name: Option<&str>, rect: Rect, widget: impl Widget, children: Vec<Element>) -> &mut Element {
+        self.elements.push(Element {
+            name: name.map(str::to_string),
+            rect,
+            label: None,
+            widget: Box::new(widget),
+            children,
         });
-        // The pointer is to an element of self, which lives as long as self.
-        found.map(|pointer| unsafe { &*pointer })
+        self.elements.last_mut().unwrap()
     }
 }
 
 // A widget in a rectangle, with its name, and what it says about itself.
-pub struct Element<M> {
-    pub(crate) id: Option<Id>,
+pub struct Element {
     pub(crate) name: Option<String>,
     pub(crate) rect: Rect,
-    pub(crate) enabled: bool,
     // What it shows, for scripts, if the widget doesn't say.
     pub(crate) label: Option<String>,
-    pub(crate) widget: Box<dyn Widget<M>>,
-    pub(crate) children: Vec<Element<M>>,
+    pub(crate) widget: Box<dyn Widget>,
+    pub(crate) children: Vec<Element>,
 }
 
-impl<M: 'static> Element<M> {
-    pub fn new(name: &str, rect: Rect, widget: impl Widget<M>) -> Self {
-        Self {
-            id: Some(id(name)),
-            name: Some(name.to_string()),
-            rect,
-            enabled: true,
-            label: None,
-            widget: Box::new(widget),
-            children: Vec::new(),
-        }
-    }
-
-    // An element that's no target: text, a drawing, or a container that only
-    // covers what's under it.
-    pub fn unnamed(rect: Rect, widget: impl Widget<M>) -> Self {
-        Self {
-            id: None,
-            name: None,
-            ..Self::new("", rect, widget)
-        }
-    }
-
-    pub fn enabled(mut self, enabled: bool) -> Self {
-        self.enabled = enabled;
-        self
-    }
-
-    pub fn label(mut self, label: impl Into<String>) -> Self {
-        self.label = Some(label.into());
-        self
-    }
-
-    pub fn children(mut self, children: Tree<M>) -> Self {
-        self.children = children.elements;
-        self
-    }
-
-    // The same, on an element that's in a tree.
-    pub fn set_enabled(&mut self, enabled: bool) -> &mut Self {
-        self.enabled = enabled;
-        self
-    }
-
+impl Element {
     pub fn set_label(&mut self, label: impl Into<String>) -> &mut Self {
         self.label = Some(label.into());
         self
     }
-
-    pub fn rect(&self) -> Rect {
-        self.rect
-    }
-
-    pub fn name(&self) -> Option<&str> {
-        self.name.as_deref()
-    }
-
-    pub fn is_enabled(&self) -> bool {
-        self.enabled
-    }
 }
 
-// What a widget is: what it is to scripts, what its targets are, what the
-// input on them means, and how it draws. For each element that has the
-// widget, `parts` is called as each step's tree is laid out, `interact` for
-// each step's input on the tree it came on, with what the step's input did
-// to it, and `draw` once a frame, for the last step's tree.
-pub trait Widget<M>: 'static {
+// What a widget is: what kind it is, what it says, and how it draws.
+pub trait Widget: 'static {
     // Like "Card" or "Text".
     fn kind(&self) -> &'static str;
 
-    // What it shows, like a button's text, for scripts and tests.
+    // What it shows, like a line of text, for scripts and tests.
     fn label(&self) -> Option<String> {
         None
     }
 
-    // What its whole area senses, or None for a widget that the pointer
-    // goes through, like text.
-    fn sense(&self) -> Option<Sense> {
-        None
-    }
-
-    // Whether an unnamed element of it still stops the pointer, like a card
-    // over a 3D view.
-    fn covers(&self) -> bool {
-        false
-    }
-
-    // Whether `interact` is called in every step of every frame, even when
-    // nothing happened to its targets, like a 3D view that clears what was
-    // under the pointer once it leaves.
-    fn always_interacts(&self) -> bool {
-        false
-    }
-
-    // The pointer's look while it's on the widget, or the widget holds its
-    // press, as each step's tree is laid out, the last for the frame. Its
-    // whole area's, not its parts'.
-    fn cursor(&self, _ui: &Interface, _hovered: bool, _held: bool) -> Option<crate::core::interaction::Cursor> {
-        None
-    }
-
-    // The layer it and its children draw on: a dialog's, or the base.
-    fn layer(&self) -> Layer {
-        Layer::Base
-    }
-
-    // Registers its parts that are targets of their own, like a list's rows,
-    // with `ctx.part`.
-    fn parts(&self, _ctx: &mut Parts) {}
-
-    // Whether the wheel that nothing under the pointer takes scrolls this
-    // widget, like a scroll area or a list. The deepest such widget under
-    // the pointer gets it.
-    fn takes_free_wheel(&self) -> bool {
-        false
-    }
-
-    // Does what the input on it means: sends messages, and changes what it
-    // keeps between frames.
-    fn interact(&self, _interaction: &Interaction, _ctx: &mut Dispatch<M>) {}
-
     // Draws it.
     fn draw(&self, _ctx: &mut Draw) {}
-
-    // Where its children are clipped to, if they are, and moved by, like a
-    // scroll area's content.
-    fn children_clip(&self, _ctx: &mut Parts) -> Option<Rect> {
-        None
-    }
 }
 
-// How an element looks this frame: what the input is doing to it.
-#[derive(Clone, Debug, Default)]
-pub struct Look {
-    pub enabled: bool,
-    // The whole element's hit.
-    pub hit: Hit,
-    // The part the pointer is on, and the part with a press.
-    pub hovered_part: Option<Part>,
-    pub held_part: Option<Part>,
-    pub held_button: Option<MouseButton>,
-    // It's a text field with keyboard focus.
-    pub focused: bool,
-}
-
-impl Look {
-    pub fn state(&self) -> crate::core::interaction::ControlState {
-        self.hit.state(self.enabled)
-    }
-
-    // The state of one of its parts.
-    pub fn part_state(&self, part: &Part) -> crate::core::interaction::ControlState {
-        let hit = Hit {
-            hovered: self.hovered_part.as_ref() == Some(part) && self.enabled,
-            held: self.held_part.as_ref() == Some(part),
-            held_button: self.held_button,
-            ..Hit::default()
-        };
-        hit.state(self.enabled)
-    }
-
-    pub fn hovered(&self, part: &Part) -> bool {
-        self.hovered_part.as_ref() == Some(part)
-    }
-
-    pub fn held(&self, part: &Part) -> bool {
-        self.held_part.as_ref() == Some(part)
-    }
-}
-
-// What a widget's `parts` works with: its element, the fonts to measure
-// with, and what it keeps between frames. It reads the interface's state
-// through Interface's getters, as every context does.
-pub struct Parts<'a> {
-    pub(crate) ui: &'a mut Interface,
-    pub(crate) id: Id,
-    pub(crate) name: &'a str,
-    pub(crate) rect: Rect,
-    pub(crate) enabled: bool,
-    pub(crate) layer: Layer,
-    pub(crate) clip: Rect,
-}
-
-impl Deref for Parts<'_> {
-    type Target = Interface;
-
-    fn deref(&self) -> &Interface {
-        self.ui
-    }
-}
-
-impl Parts<'_> {
-    pub fn rect(&self) -> Rect {
-        self.rect
-    }
-
-    pub fn id(&self) -> Id {
-        self.id
-    }
-
-    pub fn name(&self) -> &str {
-        self.name
-    }
-
-    pub fn enabled(&self) -> bool {
-        self.enabled
-    }
-
-    pub fn fonts(&self) -> &Fonts {
-        &self.ui.fonts
-    }
-
-    pub fn measure(&self, text: &str) -> Size {
-        self.ui.fonts.measure(text)
-    }
-
-    // What the widget keeps between frames, by its id.
-    pub fn memory<T: Default + 'static>(&mut self) -> &mut T {
-        let id = self.id;
-        self.ui.memory(id)
-    }
-
-    pub fn memory_of<T: Default + 'static>(&mut self, id: Id) -> &mut T {
-        self.ui.memory(id)
-    }
-
-    pub fn popup_open(&self) -> bool {
-        self.ui.popup_open(self.id)
-    }
-
-    pub fn popup_open_of(&self, id: Id) -> bool {
-        self.ui.popup_open(id)
-    }
-
-    pub fn is_focused(&self) -> bool {
-        self.ui.focused == Some(self.id)
-    }
-
-    // Registers a part of the widget as a target, named "<widget>/<suffix>".
-    pub fn part(&mut self, part: Part, suffix: &str, rect: Rect, sense: Sense, kind: &'static str, label: Option<String>) {
-        let name = format!("{}/{suffix}", self.name);
-        let layer = self.layer;
-        self.part_on(layer, part, &name, rect, sense, kind, label);
-    }
-
-    // Registers a part on a layer, like a popup's items, with its full name.
-    #[allow(clippy::too_many_arguments)]
-    pub fn part_on(&mut self, layer: Layer, part: Part, name: &str, rect: Rect, sense: Sense, kind: &'static str, label: Option<String>) {
-        let enabled = self.enabled;
-        self.part_on_enabled(layer, part, name, rect, sense, kind, label, enabled);
-    }
-
-    // Like part_on, for a part that's disabled on its own, like a menu item.
-    #[allow(clippy::too_many_arguments)]
-    pub fn part_on_enabled(&mut self, layer: Layer, part: Part, name: &str, rect: Rect, sense: Sense, kind: &'static str, label: Option<String>, enabled: bool) {
-        let clip = if layer > self.layer { self.ui.bounds() } else { self.clip };
-        let enabled = enabled && self.enabled;
-        self.ui.targets.push(crate::core::interaction::Target {
-            id: id(name),
-            name: name.to_string(),
-            label,
-            rect: rect.intersect(clip),
-            layer,
-            enabled,
-            sense,
-            kind,
-            listed: true,
-            owner: self.id,
-            part,
-        });
-    }
-
-    // Covers the area, so that the pointer stops at it, without a target
-    // that scripts see.
-    pub fn cover_on(&mut self, layer: Layer, rect: Rect) {
-        self.ui.cover_on(layer, rect, self.id);
-    }
-}
-
-// What a widget's `interact` works with: what it keeps between frames, its
-// popups, and where its messages go.
-pub struct Dispatch<'a, M> {
-    pub(crate) ui: &'a mut Interface,
-    pub(crate) messages: &'a mut Vec<M>,
-    pub(crate) id: Id,
-    pub(crate) name: &'a str,
-    pub(crate) rect: Rect,
-    pub(crate) enabled: bool,
-}
-
-impl<M> Deref for Dispatch<'_, M> {
-    type Target = Interface;
-
-    fn deref(&self) -> &Interface {
-        self.ui
-    }
-}
-
-impl<M> Dispatch<'_, M> {
-    pub fn send(&mut self, message: M) {
-        self.messages.push(message);
-    }
-
-    pub fn rect(&self) -> Rect {
-        self.rect
-    }
-
-    pub fn id(&self) -> Id {
-        self.id
-    }
-
-    pub fn name(&self) -> &str {
-        self.name
-    }
-
-    pub fn enabled(&self) -> bool {
-        self.enabled
-    }
-
-    pub fn fonts(&self) -> &Fonts {
-        &self.ui.fonts
-    }
-
-    pub fn measure(&self, text: &str) -> Size {
-        self.ui.fonts.measure(text)
-    }
-
-    pub fn memory<T: Default + 'static>(&mut self) -> &mut T {
-        let id = self.id;
-        self.ui.memory(id)
-    }
-
-    pub fn memory_of<T: Default + 'static>(&mut self, id: Id) -> &mut T {
-        self.ui.memory(id)
-    }
-
-    // Opens the widget's popup, named `name`, like a combo box's list. A
-    // popup whose owner is in an open popup opens over it, like a submenu;
-    // any other closes the open ones first.
-    pub fn open_popup(&mut self, name: &str) {
-        let id = self.id;
-        self.ui.open_popup(id, name);
-    }
-
-    pub fn open_popup_of(&mut self, owner: Id, name: &str) {
-        self.ui.open_popup(owner, name);
-    }
-
-    pub fn close_popup(&mut self) {
-        let id = self.id;
-        self.ui.close_popup(id);
-    }
-
-    pub fn close_popup_of(&mut self, owner: Id) {
-        self.ui.close_popup(owner);
-    }
-
-    pub fn close_popups(&mut self) {
-        self.ui.popups.clear();
-    }
-
-    pub fn popup_open(&self) -> bool {
-        self.ui.popup_open(self.id)
-    }
-
-    pub fn popup_open_of(&self, owner: Id) -> bool {
-        self.ui.popup_open(owner)
-    }
-
-    pub fn is_focused(&self) -> bool {
-        self.ui.focused == Some(self.id)
-    }
-}
-
-// What a widget's `draw` works with: the painter, how the element looks,
-// and what it keeps between frames.
+// What a widget's `draw` works with: the painter and its rectangle. It reads
+// the interface's state through Interface's getters.
 pub struct Draw<'a> {
     pub(crate) ui: &'a mut Interface,
-    pub(crate) id: Id,
-    pub(crate) name: &'a str,
     pub(crate) rect: Rect,
-    pub(crate) look: Look,
-    pub(crate) layer: Layer,
 }
 
 impl Deref for Draw<'_> {
@@ -513,78 +109,10 @@ impl Deref for Draw<'_> {
 
 impl Draw<'_> {
     pub fn painter(&mut self) -> Painter<'_> {
-        Painter {
-            list: &mut self.ui.draw,
-            fonts: &self.ui.fonts,
-            theme: &self.ui.theme,
-        }
-    }
-
-    pub fn look(&self) -> &Look {
-        &self.look
-    }
-
-    pub fn state(&self) -> crate::core::interaction::ControlState {
-        self.look.state()
+        self.ui.painter()
     }
 
     pub fn rect(&self) -> Rect {
         self.rect
-    }
-
-    pub fn id(&self) -> Id {
-        self.id
-    }
-
-    pub fn name(&self) -> &str {
-        self.name
-    }
-
-    pub fn enabled(&self) -> bool {
-        self.look.enabled
-    }
-
-    // Whether it's a text field with keyboard focus.
-    pub fn focused(&self) -> bool {
-        self.look.focused
-    }
-
-    pub fn layer(&self) -> Layer {
-        self.layer
-    }
-
-    pub fn fonts(&self) -> &Fonts {
-        &self.ui.fonts
-    }
-
-    pub fn measure(&self, text: &str) -> Size {
-        self.ui.fonts.measure(text)
-    }
-
-    pub fn memory<T: Default + 'static>(&mut self) -> &mut T {
-        let id = self.id;
-        self.ui.memory(id)
-    }
-
-    pub fn memory_of<T: Default + 'static>(&mut self, id: Id) -> &mut T {
-        self.ui.memory(id)
-    }
-
-    pub fn popup_open(&self) -> bool {
-        self.ui.popup_open(self.id)
-    }
-
-    pub fn popup_open_of(&self, id: Id) -> bool {
-        self.ui.popup_open(id)
-    }
-
-    // Where the painter's instances are in its layer, to mark a place in
-    // it, for drawing something behind what was drawn after.
-    pub fn layer_len(&self) -> usize {
-        self.ui.draw.layer_len()
-    }
-
-    pub fn move_to_back(&mut self, first: usize, middle: usize) {
-        self.ui.draw.move_to_back(first, middle);
     }
 }

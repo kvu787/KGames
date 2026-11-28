@@ -1,13 +1,10 @@
 // Tests scripts: what they parse to, the input their steps make, and how
 // expectations match the state.
 
-mod common;
-
-use common::Button;
+use gui_2::input::events::moved_pointer;
 use gui_2::json;
 use gui_2::testing::script::compare;
-use gui_2::input::events::moved_pointer;
-use gui_2::{Context, Event, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Script, ScriptRunner, Shortcut, Tree, Ui};
+use gui_2::{Context, Event, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Script, ScriptRunner, Shortcut, Text, Tree, Ui};
 
 struct Page;
 
@@ -20,9 +17,9 @@ impl Program for Page {
 
     fn update(&mut self, _message: (), _ui: &mut Context<()>) {}
 
-    fn view(&self, _ui: &mut Ui) -> Tree<()> {
+    fn view(&self, _ui: &Ui) -> Tree {
         let mut tree = Tree::new();
-        tree.add("Save", Rect::new(100.0, 100.0, 80.0, 32.0), Button::new("Save"));
+        tree.add("Save", Rect::new(100.0, 100.0, 80.0, 32.0), Text::new("Save"));
         tree
     }
 }
@@ -32,10 +29,10 @@ fn scripts_say_what_is_wrong_with_them() {
     assert!(Script::parse("{").is_err());
     assert!(Script::parse(r#"{ "Steps": [ { "Move": [1, 2] } ] }"#).unwrap_err().contains("Frame"));
     assert!(Script::parse(r#"{ "Steps": [ { "Frame": 1, "Fly": true } ] }"#).unwrap_err().contains("Fly"));
-    assert!(Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": [1, 2], "Click": [1, 2] } ] }"#).is_err());
+    assert!(Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": [1, 2], "Press": [1, 2] } ] }"#).is_err());
     // A step that's wrong fails as the script is read, before the run.
-    let error = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Key": "F3" }, { "Frame": 9, "Drag": { "From": [0, 0] } } ] }"#).unwrap_err();
-    assert!(error.contains("frame 9") && error.contains("Drag") && error.contains("To"), "{error}");
+    let error = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Key": "F3" }, { "Frame": 9, "Scroll": { "Notches": 1 } } ] }"#).unwrap_err();
+    assert!(error.contains("frame 9") && error.contains("Scroll") && error.contains("At"), "{error}");
     let script = Script::parse(r#"{ "FrameTime": 0.01, "Steps": [ { "Frame": 7, "Key": "F3" }, { "Frame": 3, "Key": "F2" } ] }"#).unwrap();
     assert_eq!(script.frame_time, 0.01);
     assert_eq!(script.last_frame(), 7);
@@ -46,12 +43,14 @@ fn steps_make_input_on_their_frames() {
     let app = Headless::new(Page);
     let script = Script::parse(
         r#"{ "Steps": [
-            { "Frame": 1, "Click": "Save" },
+            { "Frame": 1, "Press": "Save" },
+            { "Frame": 2, "Release": true },
             { "Frame": 3, "Key": "Ctrl+S" },
             { "Frame": 5, "Hold": ["W"] },
             { "Frame": 6, "Hold": [] },
-            { "Frame": 7, "Drag": { "From": [0, 0], "To": [10, 0], "Frames": 2, "Button": "Middle" } },
-            { "Frame": 12, "Press": { "At": [3, 4], "Button": "Right" } }
+            { "Frame": 7, "Press": { "At": [3, 4], "Button": "Right" } },
+            { "Frame": 8, "Release": "Right" },
+            { "Frame": 9, "Scroll": { "At": [10, 0], "Notches": -2 } }
         ] }"#,
     )
     .unwrap();
@@ -60,7 +59,7 @@ fn steps_make_input_on_their_frames() {
     // Frame 0 has nothing but the gamepad, which reads every frame.
     assert!(matches!(frame(0)[..], [Event::Gamepad(_)]));
     let first = frame(1);
-    assert_eq!(lands(&app, &first[0]), app.target("Save").center());
+    assert_eq!(lands(&app, &first[0]), app.area("Save").center());
     assert_eq!(first[1], Event::ButtonPressed(MouseButton::Left));
     assert_eq!(frame(2)[0], Event::ButtonReleased(MouseButton::Left));
     let third = frame(3);
@@ -68,13 +67,11 @@ fn steps_make_input_on_their_frames() {
     assert_eq!(&frame(4)[..2], &[Event::KeyReleased(Key::S), Event::KeyReleased(Key::CONTROL)]);
     assert_eq!(frame(5)[0], Event::KeyPressed(Key::W));
     assert_eq!(frame(6)[0], Event::KeyReleased(Key::W));
-    assert_eq!(frame(7)[1], Event::ButtonPressed(MouseButton::Middle));
-    frame(8);
-    assert_eq!(lands(&app, &frame(9)[0]), Point::new(10.0, 0.0));
-    assert_eq!(frame(10)[0], Event::ButtonReleased(MouseButton::Middle));
-    frame(11);
-    let twelfth = frame(12);
-    assert_eq!((lands(&app, &twelfth[0]), &twelfth[1]), (Point::new(3.0, 4.0), &Event::ButtonPressed(MouseButton::Right)));
+    let seventh = frame(7);
+    assert_eq!((lands(&app, &seventh[0]), &seventh[1]), (Point::new(3.0, 4.0), &Event::ButtonPressed(MouseButton::Right)));
+    assert_eq!(frame(8)[0], Event::ButtonReleased(MouseButton::Right));
+    let ninth = frame(9);
+    assert_eq!((lands(&app, &ninth[0]), &ninth[1]), (Point::new(10.0, 0.0), &Event::Wheel(Point::new(0.0, -2.0))));
 }
 
 // Where the mice's motion moves the pointer from where the app has it, as a
@@ -89,46 +86,45 @@ fn lands(app: &Headless<Page>, event: &Event) -> Point {
 #[test]
 fn a_step_that_points_at_a_widget_the_frame_did_not_show_fails() {
     let app = Headless::new(Page);
-    let missing = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Click": "Open" } ] }"#).unwrap();
+    let missing = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": "Open" } ] }"#).unwrap();
     let error = ScriptRunner::new(missing).frame(1, &app.ui).err().unwrap();
     assert!(error.contains("Open") && error.contains("Save"), "{error}");
 }
 
 #[test]
 fn expectations_match_what_they_name() {
-    let state = json::parse(r#"{ "Volume": 50.0000001, "Name": "Ada", "List": [1, 2], "Interface": { "Popup": null, "Focused": "Name" } }"#).unwrap();
+    let state = json::parse(r#"{ "Volume": 50.0000001, "Name": "Ada", "List": [1, 2], "Interface": { "Pointer": null, "Theme": "Light" } }"#).unwrap();
     let check = |expected: &str| {
         let mut mismatches = Vec::new();
         compare(&json::parse(expected).unwrap(), &state, &mut String::new(), &mut mismatches);
         mismatches
     };
-    assert!(check(r#"{ "Volume": 50, "Interface": { "Popup": null } }"#).is_empty());
+    assert!(check(r#"{ "Volume": 50, "Interface": { "Pointer": null } }"#).is_empty());
     assert_eq!(check(r#"{ "Name": "Grace" }"#), vec![r#"Name is "Ada", not "Grace""#.to_string()]);
-    assert_eq!(check(r#"{ "Interface": { "Focused": null } }"#).len(), 1);
+    assert_eq!(check(r#"{ "Interface": { "Theme": null } }"#).len(), 1);
     assert_eq!(check(r#"{ "Missing": 1 }"#), vec!["Missing is missing".to_string()]);
     assert_eq!(check(r#"{ "List": [1] }"#).len(), 1);
 }
 
-// A script's drag, run frame by frame, moves the pointer to each of its
-// points from where the frame before left it, as the motion that takes it
-// there.
+// Moves that a script makes frame by frame each take the pointer from where
+// the frame before left it, as the motion that takes it there.
 #[test]
-fn a_drag_lands_on_each_of_its_points_frame_by_frame() {
+fn each_frame_s_move_lands_on_its_point() {
     let mut app = Headless::new(Page);
-    let script = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Drag": { "From": [100, 300], "To": [400, 600], "Frames": 3 } } ] }"#).unwrap();
+    let script = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": [100, 300] }, { "Frame": 2, "Move": [200, 400] }, { "Frame": 3, "Move": [300.5, 500.25] } ] }"#).unwrap();
     let mut runner = ScriptRunner::new(script);
     let mut pointers = Vec::new();
-    for number in 0..=4 {
+    for number in 0..=3 {
         let events = runner.frame(number, &app.ui).unwrap().events;
         app.send(&events);
         pointers.push(app.pointer());
     }
-    assert_eq!(pointers[1..], [Point::new(100.0, 300.0), Point::new(200.0, 400.0), Point::new(300.0, 500.0), Point::new(400.0, 600.0)]);
+    assert_eq!(pointers[1..], [Point::new(100.0, 300.0), Point::new(200.0, 400.0), Point::new(300.5, 500.25)]);
 }
 
 // A run goes on until the last frame that its steps' input reaches, as the
-// main loop ends it, so a drag, a click or a key that's the last step lets
-// go, and nothing stays held.
+// main loop ends it, so a key that's the last step lets go, and stays held no
+// longer than it says.
 #[test]
 fn a_run_ends_once_its_last_gesture_lets_go() {
     let app = Headless::new(Page);
@@ -146,8 +142,7 @@ fn a_run_ends_once_its_last_gesture_lets_go() {
         }
         unreachable!()
     };
-    assert_eq!(run(r#"{ "Frame": 1, "Key": "F3" }, { "Frame": 5, "Drag": { "From": [0, 0], "To": [10, 0], "Frames": 10 } }"#), (16, vec![2, 16]));
-    assert_eq!(run(r#"{ "Frame": 3, "Click": "Save" }"#), (4, vec![4]));
+    assert_eq!(run(r#"{ "Frame": 1, "Key": "F3" }, { "Frame": 5, "Key": "F2" }"#), (6, vec![2, 6]));
     assert_eq!(run(r#"{ "Frame": 3, "Key": "Ctrl+S" }"#), (4, vec![4]));
     assert_eq!(run(r#"{ "Frame": 3, "Press": "Save" }"#), (3, vec![]));
 }
@@ -183,7 +178,7 @@ fn a_script_s_left_and_right_modifiers_are_the_modifiers() {
     assert_eq!(app.ui.modifiers(), Modifiers::new(false, true, true));
 }
 
-// A program that saves with Save, and closes itself with Quit.
+// A program that saves with S, and closes itself with Q.
 #[derive(Default)]
 struct Quitting {
     saved: u32,
@@ -202,6 +197,17 @@ impl Program for Quitting {
         "Quitting".to_string()
     }
 
+    fn input(&self, ui: &Ui) -> Vec<Quit> {
+        let mut messages = Vec::new();
+        if ui.key_pressed(Key::S) {
+            messages.push(Quit::Save);
+        }
+        if ui.key_pressed(Key::Q) {
+            messages.push(Quit::Quit);
+        }
+        messages
+    }
+
     fn update(&mut self, message: Quit, ui: &mut Context<Quit>) {
         match message {
             Quit::Save => self.saved += 1,
@@ -209,11 +215,8 @@ impl Program for Quitting {
         }
     }
 
-    fn view(&self, _ui: &mut Ui) -> Tree<Quit> {
-        let mut tree = Tree::new();
-        tree.add("Save", Rect::new(100.0, 100.0, 80.0, 32.0), Button::new("Save").on_press(Quit::Save));
-        tree.add("Quit", Rect::new(200.0, 100.0, 80.0, 32.0), Button::new("Quit").on_press(Quit::Quit));
-        tree
+    fn view(&self, _ui: &Ui) -> Tree {
+        Tree::new()
     }
 
     fn state(&self) -> json::Value {
@@ -244,30 +247,30 @@ fn a_program_that_closes_itself_ends_the_run_once_its_frame_is_checked() {
     let (ended, failures) = run_until_done(
         &mut app,
         r#"{ "Steps": [
-            { "Frame": 1, "Click": "Quit" },
+            { "Frame": 1, "Key": "Q" },
             { "Frame": 1, "Expect": { "Saved": 1 } },
-            { "Frame": 30, "Click": "Save" },
+            { "Frame": 30, "Key": "S" },
             { "Frame": 31, "Expect": { "Saved": 1 } }
         ] }"#,
     );
     assert_eq!(ended, 1);
     assert_eq!(failures, [
         "Frame 1: Saved is 0, not 1",
-        "Frame 1: the program closed before 2 of the script's steps ran, from the Click step at frame 30",
+        "Frame 1: the program closed before 2 of the script's steps ran, from the Key step at frame 30",
     ]);
 
     // A script that ends with the frame that closes passes, without the
-    // release of its click, which comes after the program closed.
+    // release of its key, which comes after the program closed.
     let mut app = Headless::new(Quitting::default());
-    let (ended, failures) = run_until_done(&mut app, r#"{ "Steps": [ { "Frame": 1, "Click": "Quit" }, { "Frame": 1, "Expect": { "Saved": 0 } } ] }"#);
+    let (ended, failures) = run_until_done(&mut app, r#"{ "Steps": [ { "Frame": 1, "Key": "Q" }, { "Frame": 1, "Expect": { "Saved": 0 } } ] }"#);
     assert_eq!((ended, failures), (1, Vec::<String>::new()));
 }
 
 #[test]
-fn a_point_can_be_a_place_in_a_target() {
+fn a_point_can_be_a_place_in_a_widget() {
     let app = Headless::new(Page);
-    let script = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": { "Target": "Save", "At": [0.25, 0.5] } } ] }"#).unwrap();
+    let script = Script::parse(r#"{ "Steps": [ { "Frame": 1, "Move": { "Widget": "Save", "At": [0.25, 0.5] } } ] }"#).unwrap();
     let events = ScriptRunner::new(script).frame(1, &app.ui).unwrap().events;
-    let save = app.target("Save");
+    let save = app.area("Save");
     assert_eq!(lands(&app, &events[0]), Point::new(save.x + save.width / 4.0, save.center().y));
 }

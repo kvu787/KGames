@@ -1,24 +1,22 @@
-// What a GUI program is to the library: a Program with a message type, which
-// says what the input on its widgets means; `view`, which describes a
-// frame's interface from the program's state and changes nothing; `update`,
-// which applies a message; and `input`, which turns a step's keys, time and
-// devices into messages. It may draw 3D under the interface, and tells
-// scripts its state. `run` runs one with the Options that say how.
+// What a GUI program is to the library: a Program with a message type;
+// `input`, which turns a step's keys, time, mice and devices into messages;
+// `update`, which applies a message; and `view`, which describes what a frame
+// shows from the program's state and changes nothing. It may draw 3D under
+// the interface, and tells scripts its state. `run` runs one with the Options
+// that say how.
 //
 // A frame takes its input in steps, in the order it happened, one for each
 // event that does something, like a press or a key, so that each event sees
-// what the ones before it did. A step: the interface finds what the step's
-// input did to the widgets of the tree that the step before left, which for
-// a frame's first step is the tree the user saw, as messages; the program's
-// `input` adds its own; `update` applies them all, and any they send in
-// turn, until none are left; then `view` describes the step's tree, which is
-// laid out for the next step. The last step's tree is drawn. So every widget
-// shows what every message did, on the frame of the input. Every step sees
-// the frame's time, `Ui::time`, and the frame's delta, `Ui::delta`, comes in
-// its last step, after its events, and is 0 in the steps before it, so that a
-// simulation that `input` ticks by `Ui::delta` moves once a frame, by the
-// frame's time, as long as a tick of no time moves nothing. `Ui::last_step`
-// says which step is the frame's last, for what a program does once a frame.
+// what the ones before it did. A step: the program's `input` says what the
+// step's input means, as messages, and `update` applies them all, and any
+// they send in turn, until none are left. After the frame's last step, `view`
+// describes what it shows, which is drawn. So a frame shows what every
+// message did, on the frame of the input. Every step sees the frame's time,
+// `Ui::time`, and the frame's delta, `Ui::delta`, comes in its last step,
+// after its events, and is 0 in the steps before it, so that a simulation
+// that `input` ticks by `Ui::delta` moves once a frame, by the frame's time,
+// as long as a tick of no time moves nothing. `Ui::last_step` says which step
+// is the frame's last, for what a program does once a frame.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -33,16 +31,15 @@ use crate::design::theme::ThemeKind;
 use crate::platform::input_devices::Devices;
 
 pub trait Program {
-    // What the input on its widgets means, and what else it does.
+    // What the input means, and what else it does.
     type Message: Clone + 'static;
 
     // The window's title.
     fn title(&self) -> String;
 
-    // The step's messages from what isn't a widget: the keys that no widget
-    // took, the frame's delta, which comes in the frame's last step and is 0
-    // before it, the gamepad, and the devices. Once a step, after the
-    // widgets' messages and before the messages are applied.
+    // The step's messages, from its keys, mice and gamepad, the devices, and
+    // the frame's delta, which comes in the frame's last step and is 0 before
+    // it. Once a step, before the messages are applied.
     fn input(&self, _ui: &Ui) -> Vec<Self::Message> {
         Vec::new()
     }
@@ -51,9 +48,9 @@ pub trait Program {
     // messages, or ask the window to close, or switch the theme.
     fn update(&mut self, message: Self::Message, ui: &mut Context<Self::Message>);
 
-    // Describes the interface from the program's state, which it doesn't
-    // change. Once a step, after the step's messages are applied.
-    fn view(&self, ui: &mut Ui) -> Tree<Self::Message>;
+    // Describes what the frame shows from the program's state, which it
+    // doesn't change. Once a frame, after its steps.
+    fn view(&self, ui: &Ui) -> Tree;
 
     // Creates what the program draws with on the GPU, once, before the first
     // frame.

@@ -84,6 +84,6 @@ fn the_card_says_what_is_wrong_with_the_settings() {
     assert_eq!(app.program.settings, SceneSettings::default());
     let label = app.label("Notice/0").unwrap();
     assert!(label.starts_with("Settings.json: Sphere "), "{label}");
-    let card = app.target(InfoCard::NAME);
-    assert!(card.contains(app.target("Notice/0").center()));
+    let card = app.area(InfoCard::NAME);
+    assert!(card.contains(app.area("Notice/0").center()));
 }

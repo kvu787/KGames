@@ -26,7 +26,7 @@ impl Program for Carded {
 
     fn update(&mut self, _message: (), _ui: &mut Context<()>) {}
 
-    fn view(&self, ui: &mut Ui) -> Tree<()> {
+    fn view(&self, ui: &Ui) -> Tree {
         let mut tree = Tree::new();
         let printable: String = (0x20u8..0x7F).map(char::from).collect();
         tree.info_card(ui, &InfoCard {
@@ -76,7 +76,7 @@ fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
         let mut app = Headless::with_theme(Carded, theme);
         // With the pointer over the card, which it draws over, between
         // pixels.
-        let card = app.target(InfoCard::NAME);
+        let card = app.area(InfoCard::NAME);
         app.move_point(Point::new(card.x + 20.5, card.y + 10.25)).draw_pointer(true);
         let image = app.render(&mut gpu).unwrap();
         let pointer = app.ui.draw_list().pointer_quads();
@@ -100,7 +100,7 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
     let sprite = aseprite::load(&cursor_path()).unwrap();
     for theme in [ThemeKind::Light, ThemeKind::Dark] {
         let mut app = Headless::with_theme(Carded, theme);
-        let card = app.target(InfoCard::NAME);
+        let card = app.area(InfoCard::NAME);
         let at = Point::new(card.x + 30.0, card.y + 5.0);
         let without = app.move_point(at).render(&mut gpu).unwrap();
         let with = app.draw_pointer(true).render(&mut gpu).unwrap();
@@ -137,7 +137,7 @@ fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
     let overlap = |own: f32, pixel: f32| ((own + 1.0).min(pixel + 1.0) - own.max(pixel)).max(0.0);
     for theme in [ThemeKind::Light, ThemeKind::Dark] {
         let mut app = Headless::with_theme(Carded, theme);
-        let card = app.target(InfoCard::NAME);
+        let card = app.area(InfoCard::NAME);
         for (x, y) in [(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.004, 0.996)] {
             let at = Point::new(card.x + 30.0 + x, card.y + 5.0 + y);
             let without = app.draw_pointer(false).move_point(at).render(&mut gpu).unwrap();

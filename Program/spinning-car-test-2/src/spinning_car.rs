@@ -78,7 +78,7 @@ impl Program for SpinningCar {
         }
     }
 
-    fn view(&self, ui: &mut Ui) -> Tree<Message> {
+    fn view(&self, ui: &Ui) -> Tree {
         let mut tree = Tree::new();
         if self.text_shown {
             let car = if self.stationary { "Stationary" } else { "Moving" };

@@ -7,13 +7,10 @@
 // Ctrl+Shift+Alt+F11, which switches the cursor, and never reaches the
 // interface either.
 
-mod common;
+use gui_2::{Context, Event, Headless, Key, Program, Tree, Ui};
 
-use common::Button;
-use gui_2::{Context, Event, Headless, Key, Program, Rect, Tree, Ui};
-
-// A program that closes itself on Q, and counts the presses of A that no
-// widget takes, and the keys it was given.
+// A program that closes itself on Q, and counts the presses of A, and the keys
+// it was given.
 #[derive(Default)]
 struct Closing {
     typed: u32,
@@ -53,10 +50,8 @@ impl Program for Closing {
         }
     }
 
-    fn view(&self, _ui: &mut Ui) -> Tree<Message> {
-        let mut tree = Tree::new();
-        tree.add("Button", Rect::new(100.0, 100.0, 200.0, 32.0), Button::new("Button"));
-        tree
+    fn view(&self, _ui: &Ui) -> Tree {
+        Tree::new()
     }
 }
 

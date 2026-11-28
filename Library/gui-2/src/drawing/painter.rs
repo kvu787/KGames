@@ -1,12 +1,12 @@
 // What a frame draws: rectangles of whole pixels, each filled with a color,
 // or with a glyph of the pixel font, whose own pixels are each `scale` ×
-// `scale` of the screen's, on the screen's pixel grid. Nothing in their layers
-// is antialiased, filtered or blended across pixels' edges, so everything is
-// exactly where its pixels say, like Aseprite's GUI, which the library's
-// gui.aseprite draws the interface in.
+// `scale` of the screen's, on the screen's pixel grid. Nothing of the
+// interface's is antialiased, filtered or blended across pixels' edges, so
+// everything is exactly where its pixels say, like Aseprite's GUI, which the
+// library's gui.aseprite draws the interface in.
 //
-// Over every layer are the pointer's quads, which alone are antialiased, as
-// the pointer is anywhere between pixels (see widgets/pointer.rs): each is as
+// Over all of it are the pointer's quads, which alone are antialiased, as the
+// pointer is anywhere between pixels (see widgets/pointer.rs): each is as
 // transparent as its alpha says, and blends in linear light.
 //
 // Widgets draw with a Painter, in the theme's colors. What they draw is in
@@ -93,104 +93,55 @@ impl Quad {
     }
 }
 
-// A color as a layer's quad has it, opaque, as everything in the layers is.
+// A color as the interface's quads have it, opaque, as all of them are.
 pub fn pack(color: Color) -> u32 {
     let [r, g, b, _] = color.to_bytes();
     u32::from(r) | u32::from(g) << 8 | u32::from(b) << 16 | 0xFF << 24
 }
 
-// Layers draw in order: a dialog covers the page, a popup covers both, and
-// the tooltip's layer covers them all. Only the pointer draws over it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub enum Layer {
-    #[default]
-    Base,
-    Dialog,
-    Popup,
-    Tooltip,
-}
-
-impl Layer {
-    pub const ALL: [Layer; 4] = [Layer::Base, Layer::Dialog, Layer::Popup, Layer::Tooltip];
-}
-
-// Everything a frame draws, layer by layer.
+// Everything a frame draws.
 #[derive(Default)]
 pub struct DrawList {
-    layers: [Vec<Quad>; 4],
-    // The pointer's quads, which draw over every layer.
+    // The interface's quads, in the order they draw.
+    interface: Vec<Quad>,
+    // The pointer's quads, which draw over them all.
     pointer: Vec<Quad>,
     // The clips that are pushed, innermost last, under the frame's bounds.
     clips: Vec<PixelRect>,
     bounds: PixelRect,
-    layer: Layer,
 }
 
 impl DrawList {
     // Starts over for a frame of the size, whose bounds are the clip.
     pub fn clear(&mut self, size: Size) {
-        for layer in &mut self.layers {
-            layer.clear();
-        }
+        self.interface.clear();
         self.pointer.clear();
         self.clips.clear();
         self.bounds = PixelRect::new(0, 0, size.width.round() as i32, size.height.round() as i32);
-        self.layer = Layer::Base;
-    }
-
-    pub fn layer_quads(&self, layer: Layer) -> &[Quad] {
-        &self.layers[layer as usize]
     }
 
     pub fn pointer_quads(&self) -> &[Quad] {
         &self.pointer
     }
 
-    // Every quad, in the order they draw: the layers', then the pointer's.
+    // Every quad, in the order they draw: the interface's, then the
+    // pointer's.
     pub fn quads(&self) -> impl Iterator<Item = &Quad> {
-        self.layers.iter().flatten().chain(&self.pointer)
+        self.interface.iter().chain(&self.pointer)
     }
 
     pub fn instance_count(&self) -> usize {
-        self.layers.iter().map(Vec::len).sum::<usize>() + self.pointer.len()
-    }
-
-    pub fn layer(&self) -> Layer {
-        self.layer
-    }
-
-    // How many quads the current layer has, to mark a place in it.
-    pub fn layer_len(&self) -> usize {
-        self.layers[self.layer as usize].len()
-    }
-
-    // Moves the current layer's quads from `middle` on to before those from
-    // `first`, so that what was drawn last draws under what was drawn since
-    // `first`, like a card that's drawn after what's in it.
-    pub fn move_to_back(&mut self, first: usize, middle: usize) {
-        let layer = &mut self.layers[self.layer as usize];
-        let moved = layer.len() - middle;
-        layer[first..].rotate_right(moved);
-    }
-
-    pub fn set_layer(&mut self, layer: Layer) {
-        self.layer = layer;
+        self.interface.len() + self.pointer.len()
     }
 
     fn pixel_clip(&self) -> PixelRect {
         self.clips.last().copied().unwrap_or(self.bounds)
     }
 
-    pub fn clip(&self) -> Rect {
-        self.pixel_clip().to_rect()
-    }
-
     // Draws only inside the rectangle, and inside the clip it's in, until
-    // pop_clip. With `absolute`, the clip it's in doesn't matter, for what
-    // floats over everything, like a popup.
-    pub fn push_clip(&mut self, rect: Rect, absolute: bool) {
-        let rect = PixelRect::of(rect);
-        let rect = if absolute { rect } else { rect.intersection(self.pixel_clip()) };
+    // pop_clip.
+    pub fn push_clip(&mut self, rect: Rect) {
+        let rect = PixelRect::of(rect).intersection(self.pixel_clip());
         self.clips.push(rect);
     }
 
@@ -199,7 +150,7 @@ impl DrawList {
     }
 
     fn push(&mut self, quad: Quad) {
-        self.layers[self.layer as usize].push(quad);
+        self.interface.push(quad);
     }
 
     // Fills the area, as much of it as is in the clip.
@@ -235,7 +186,7 @@ impl DrawList {
     }
 
     // Draws one of the pointer's quads: as much of the area as is in the
-    // clip, over every layer, in the color, red, green, blue and alpha,
+    // clip, over the interface, in the color, red, green, blue and alpha,
     // blended in linear light, if it isn't wholly transparent.
     pub(crate) fn pointer_fill(&mut self, area: PixelRect, color: [u8; 4]) {
         let area = area.intersection(self.pixel_clip());
@@ -256,7 +207,7 @@ impl DrawList {
     pub fn draw_on_cpu(&self, font: &Font, width: u32, height: u32, background: [u8; 3]) -> Vec<[u8; 3]> {
         let mut pixels = vec![background; (width * height) as usize];
         let frame = PixelRect::new(0, 0, width as i32, height as i32);
-        for quad in self.layers.iter().flatten() {
+        for quad in &self.interface {
             let color = quad.rgb();
             let area = quad.area.intersection(frame);
             for y in area.top..area.bottom {
@@ -312,26 +263,10 @@ impl<'a> Painter<'a> {
         self.fonts
     }
 
-    pub fn layer(&self) -> Layer {
-        self.list.layer()
-    }
-
-    pub fn set_layer(&mut self, layer: Layer) {
-        self.list.set_layer(layer);
-    }
-
-    pub fn clip(&self) -> Rect {
-        self.list.clip()
-    }
-
+    // Draws only inside the rectangle, and inside the clip it's in, until
+    // pop_clip.
     pub fn push_clip(&mut self, rect: Rect) {
-        self.list.push_clip(rect, false);
-    }
-
-    // Draws only inside the rectangle, whatever clip it's in, until
-    // pop_clip, for what floats over everything.
-    pub fn push_clip_over(&mut self, rect: Rect) {
-        self.list.push_clip(rect, true);
+        self.list.push_clip(rect);
     }
 
     pub fn pop_clip(&mut self) {

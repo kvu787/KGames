@@ -25,7 +25,7 @@ impl Program for Test {
         self.shown = !self.shown;
     }
 
-    fn view(&self, ui: &mut Ui) -> Tree<()> {
+    fn view(&self, ui: &Ui) -> Tree {
         let mut tree = Tree::new();
         if self.shown {
             tree.info_card(ui, &InfoCard {
@@ -41,10 +41,10 @@ impl Program for Test {
 
 // The card's lines, as its texts' labels, from the top.
 fn lines(app: &Headless<Test>) -> Vec<String> {
-    let card = app.target(InfoCard::NAME);
-    let mut texts: Vec<_> = app.ui.targets().iter().filter(|target| target.kind == "Text" && card.contains(target.rect.center())).collect();
-    texts.sort_by(|a, b| a.rect.y.total_cmp(&b.rect.y));
-    texts.iter().map(|target| target.label.clone().unwrap()).collect()
+    let card = app.area(InfoCard::NAME);
+    let mut texts: Vec<_> = app.ui.widgets().iter().filter(|widget| widget.kind == "Text" && card.contains(widget.area.center())).collect();
+    texts.sort_by(|a, b| a.area.y.total_cmp(&b.area.y));
+    texts.iter().map(|widget| widget.label.clone().unwrap()).collect()
 }
 
 #[test]
@@ -54,9 +54,9 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
     startup.notify(Severity::Warning, "Settings.json", "Sphere is wrong, so it's the default.");
     let app = Headless::start(startup, |_| Ok(Test { shown: true }));
     let fonts = app.ui.fonts();
-    let card = app.target(InfoCard::NAME);
+    let card = app.area(InfoCard::NAME);
     assert_eq!(app.label("Notice/0").as_deref(), Some("Settings.json: Sphere is wrong, so it's the default."));
-    assert!(card.contains(app.target("Notice/0").center()));
+    assert!(card.contains(app.area("Notice/0").center()));
     // The named lines, and the card as big as the widest line and all of
     // them, inside its border and padding.
     let expected = [
@@ -83,11 +83,11 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
 fn the_card_floats_10_pixels_from_the_bottom_left_corner_and_f2_hides_it() {
     let mut app = Headless::new(Test { shown: true });
     assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("A test"));
-    let card = app.target(InfoCard::NAME);
+    let card = app.area(InfoCard::NAME);
     assert_eq!((card.x, card.bottom()), (CORNER_MARGIN, app.size().height - CORNER_MARGIN));
     assert_eq!(CORNER_MARGIN, 10.0);
     app.key(Key::F2);
-    assert!(!app.has_target(InfoCard::NAME));
+    assert!(!app.shows(InfoCard::NAME));
     app.key(Key::F2);
-    assert!(app.has_target(InfoCard::NAME));
+    assert!(app.shows(InfoCard::NAME));
 }

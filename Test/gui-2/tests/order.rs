@@ -1,16 +1,11 @@
 // Tests that a frame's input applies in the order it happened, each event on
 // the state that the events before it left, as a Win32 window's messages do:
-// clicks, shortcuts and the modifiers held as their key went down, a gamepad
+// presses, shortcuts and the modifiers held as their key went down, a gamepad
 // button tapped within a frame, and the frame's time, which passes once,
 // after its events, in its last step. Each test puts all of its input in one
-// frame, and checks everything it caused on that frame. gui-1's tests of the
-// order of typing, menus and dialogs are gui-1's, as gui-2 has none of them
-// yet.
+// frame, and checks everything it caused on that frame.
 
-mod common;
-
-use common::Button;
-use gui_2::{Context, Event, FrameInput, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Point, Program, Rect, Tree, Ui};
+use gui_2::{Context, Event, FrameInput, Gamepad, GamepadButtons, Headless, Key, Modifiers, MouseButton, Program, Tree, Ui};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -24,7 +19,7 @@ enum Msg {
 
 #[derive(Default)]
 struct Order {
-    clicks: u32,
+    presses: u32,
     undos: u32,
     jumps: u32,
     // Each step's time since the step before, its time, and whether it was
@@ -41,6 +36,9 @@ impl Program for Order {
 
     fn input(&self, ui: &Ui) -> Vec<Msg> {
         let mut messages = Vec::new();
+        if ui.input().button_pressed(MouseButton::Left) {
+            messages.push(Msg::Add);
+        }
         if ui.shortcut(Modifiers::CONTROL, Key::Z) {
             messages.push(Msg::Undo);
         }
@@ -53,7 +51,7 @@ impl Program for Order {
 
     fn update(&mut self, message: Msg, ui: &mut Context<Msg>) {
         match message {
-            Msg::Add => self.clicks += 1,
+            Msg::Add => self.presses += 1,
             Msg::Undo => self.undos += 1,
             Msg::Jump => self.jumps += 1,
             Msg::Tick(delta, time, last) => self.ticks.push((delta, time, last)),
@@ -61,48 +59,23 @@ impl Program for Order {
         }
     }
 
-    fn view(&self, ui: &mut Ui) -> Tree<Msg> {
-        let mut tree = Tree::new();
-        let top = ui.content_top();
-        tree.add("Add", Rect::new(10.0, top + 10.0, 100.0, 32.0), Button::new("Add").on_press(Msg::Add));
-        tree
+    fn view(&self, _ui: &Ui) -> Tree {
+        Tree::new()
     }
 }
-
-// Where nothing is.
-const AWAY: Point = Point::new(5.0, 900.0);
 
 fn press(key: Key) -> Event {
     Event::KeyPressed(key)
 }
 
-// Queues a click at the point, for the next frame.
-fn click_at(app: &mut Headless<Order>, point: Point) {
-    app.queue_move(point).queue(&[Event::ButtonPressed(MouseButton::Left), Event::ButtonReleased(MouseButton::Left)]);
-}
-
-// Two clicks on a button in one frame press it twice: an intent that comes
-// twice applies twice, and never collapses into one.
+// Two presses of a button in one frame are two: an intent that comes twice
+// applies twice, and never collapses into one.
 #[test]
-fn two_clicks_in_one_frame_are_two_presses() {
+fn two_presses_in_one_frame_are_two() {
     let mut app = Headless::new(Order::default());
-    let add = app.target("Add").center();
-    click_at(&mut app, add);
-    app.send(&[Event::ButtonPressed(MouseButton::Left), Event::ButtonReleased(MouseButton::Left)]);
-    assert_eq!(app.program.clicks, 2);
-}
-
-// A press lands where the pointer was as the button went down, not where it
-// went after, in the same frame.
-#[test]
-fn a_press_lands_where_the_pointer_was_as_it_went_down() {
-    let mut app = Headless::new(Order::default());
-    let add = app.target("Add").center();
-    app.queue_move(add).queue(&[Event::ButtonPressed(MouseButton::Left)]).queue_move(AWAY).frame();
-    assert_eq!(app.program.clicks, 1);
-    assert_eq!(app.pointer(), AWAY);
-    app.release();
-    assert_eq!(app.program.clicks, 1);
+    let click = [Event::ButtonPressed(MouseButton::Left), Event::ButtonReleased(MouseButton::Left)];
+    app.queue(&click).send(&click);
+    assert_eq!(app.program.presses, 2);
 }
 
 // A shortcut is its key's press with the modifiers held as the key went down,

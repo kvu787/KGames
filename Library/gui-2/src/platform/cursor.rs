@@ -11,10 +11,9 @@
 //   interface's pointer (see input/events.rs), which the frames draw, and
 //   Windows' cursor is hidden, out of the way.
 // - Windows': Windows moves its cursor, with its own speed and
-//   acceleration, and draws it over the frames, as its hardware cursor, in
-//   the shape that the widget under the pointer asks for, and the interface's
-//   pointer follows it, undrawn (see platform/window.rs). The mice's buttons
-//   and wheels still come from GameInput.
+//   acceleration, and draws it over the frames, as its hardware cursor, and
+//   the interface's pointer follows it, undrawn (see platform/window.rs). The
+//   mice's buttons and wheels still come from GameInput.
 //
 // In both:
 //
@@ -135,9 +134,8 @@ pub enum CursorAction {
     Release,
     // Hides it, at once, and over the client area from then on.
     Hide,
-    // Shows it over the client area again, at once while the window keeps
-    // it: in the pointer's shape while the window keeps it in Windows' mode,
-    // and as the arrow otherwise.
+    // Shows it over the client area again, as the arrow, at once while the
+    // window keeps it.
     Show,
     // Puts it there, in the screen's pixels, with SetCursorPos.
     Place(POINT),
@@ -240,8 +238,8 @@ impl CursorKeeper {
         self.mode
     }
 
-    // Whether the pointer follows Windows' cursor, which shows in the
-    // pointer's shape: while the window keeps it in Windows' mode.
+    // Whether the pointer follows Windows' cursor: while the window keeps it
+    // in Windows' mode.
     pub fn follows(&self) -> bool {
         self.kept.is_some() && self.mode == CursorMode::Windows
     }
