@@ -196,6 +196,11 @@ name = "gui-2"
 version = "0.1.0"
 dependencies = [
  "aseprite",
+ "graphics",
+ "present-timing",
+ "shader-compiler",
+ "windows-api-raw",
+ "windows-core",
 ]
 
 [[package]]
@@ -203,7 +208,9 @@ name = "gui-2-tests"
 version = "0.1.0"
 dependencies = [
  "aseprite",
+ "graphics",
  "gui-2",
+ "present-timing",
 ]
 
 [[package]]

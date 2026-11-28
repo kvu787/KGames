@@ -11,6 +11,15 @@ doctest = false
 
 [dependencies]
 aseprite = { path = "../aseprite" }
+graphics = { path = "../graphics" }
+present-timing = { path = "../present-timing" }
+windows-api-raw = { path = "../windows-api-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[build-dependencies]
+shader-compiler = { path = "../shader-compiler" }
 
 [lints]
 workspace = true
