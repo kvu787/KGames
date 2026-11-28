@@ -17,11 +17,16 @@ use std::ops::Deref;
 use crate::core::interface::Interface;
 use crate::drawing::geometry::Rect;
 use crate::drawing::painter::Painter;
+use crate::widgets::pointer::PointerSize;
 
-// The widgets of a frame, in the order they're drawn.
+// The widgets of a frame, in the order they're drawn, and the pointer over
+// them.
 #[derive(Default)]
 pub struct Tree {
     pub(crate) elements: Vec<Element>,
+    // Which of the pointer's sprites the frame draws, in GameInput's cursor
+    // mode. A container's children don't say: only the frame's tree does.
+    pub pointer: PointerSize,
 }
 
 impl Tree {

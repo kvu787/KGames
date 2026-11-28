@@ -100,6 +100,7 @@ pub use testing::headless::Headless;
 pub use testing::script::{Script, ScriptRunner};
 pub use widgets::card::Card;
 pub use widgets::info_card::InfoCard;
+pub use widgets::pointer::PointerSize;
 pub use widgets::shell::unsupported_setup;
 pub use widgets::text::Text;
 

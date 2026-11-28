@@ -7,8 +7,8 @@
 
 use aseprite::Canvas;
 use gui_2::input::events::{MOUSE_SENSITIVITY, motion_to, moved_pointer};
-use gui_2::widgets::pointer::{PointerSprite, cursor_path};
-use gui_2::{Context, Event, Headless, Input, Key, MouseButton, Point, Program, Size, Tree, Ui};
+use gui_2::widgets::pointer::{PointerSprite, PointerSprites};
+use gui_2::{Context, Event, Headless, Input, Key, MouseButton, Point, PointerSize, Program, Size, Tree, Ui};
 
 const SIZE: Size = Size::new(2560.0, 1440.0);
 const MIDDLE: Point = Point::new(1280.0, 720.0);
@@ -230,10 +230,61 @@ fn a_press_after_following_windows_cursor_lands_where_it_went() {
     assert_eq!(Input::default().steps(&events), vec![&events[..2], &events[2..]]);
 }
 
-// The pointer that every program draws, from cursor.aseprite.
+// The pointer that programs draw, at each of its sizes, from its file.
 #[test]
-fn cursor_aseprite_draws_a_pointer() {
-    PointerSprite::load(&cursor_path()).unwrap();
+fn each_size_s_file_draws_a_pointer_of_that_size() {
+    PointerSprites::load().unwrap();
+    for (size, side) in PointerSize::ALL.into_iter().zip([19, 13, 11]) {
+        let canvas = aseprite::load(&size.path()).unwrap();
+        assert_eq!((canvas.width, canvas.height), (side, side), "{}", size.name());
+    }
+}
+
+// A program whose S makes the pointer small.
+#[derive(Default)]
+struct Shrinking {
+    pointer: PointerSize,
+}
+
+impl Program for Shrinking {
+    type Message = ();
+
+    fn title(&self) -> String {
+        "Shrinking".to_string()
+    }
+
+    fn input(&self, ui: &Ui) -> Vec<()> {
+        ui.key_pressed(Key::S).then_some(()).into_iter().collect()
+    }
+
+    fn update(&mut self, _message: (), _ui: &mut Context<()>) {
+        self.pointer = PointerSize::Small;
+    }
+
+    fn view(&self, _ui: &Ui) -> Tree {
+        let mut tree = Tree::new();
+        tree.pointer = self.pointer;
+        tree
+    }
+}
+
+// The pointer's quads' width and height, together.
+fn drawn_size(app: &Headless<Shrinking>) -> (i32, i32) {
+    let areas: Vec<_> = app.ui.draw_list().pointer_quads().iter().map(|quad| quad.area).collect();
+    let across = areas.iter().map(|area| area.right).max().unwrap() - areas.iter().map(|area| area.left).min().unwrap();
+    let down = areas.iter().map(|area| area.bottom).max().unwrap() - areas.iter().map(|area| area.top).min().unwrap();
+    (across, down)
+}
+
+// The frame draws the pointer that its tree says, so the very frame of the
+// input that changes it shows the new one.
+#[test]
+fn the_frame_draws_the_pointer_that_its_tree_says() {
+    let mut app = Headless::new(Shrinking::default());
+    app.move_point(THERE).draw_pointer(true);
+    assert_eq!(drawn_size(&app), (19, 19));
+    app.hold(Key::S);
+    assert_eq!(drawn_size(&app), (11, 11));
 }
 
 // A sprite has to draw something, and it's pixel art, so each of its pixels

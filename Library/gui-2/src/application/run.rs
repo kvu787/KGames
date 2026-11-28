@@ -57,7 +57,7 @@ use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
 use crate::widgets::buttons::ButtonSprites;
-use crate::widgets::pointer::{PointerSprite, cursor_path};
+use crate::widgets::pointer::PointerSprites;
 use crate::widgets::shell::unsupported_setup;
 
 // Runs the program that `create` makes until its window closes or its script
@@ -109,9 +109,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // a run without input, which then also doesn't start the ETW session that
     // every process's presents would go through.
     let fonts = Fonts::new().map_err(|error| format!("Couldn't read the pixel font: {error}"))?;
-    let pointer_sprite = PointerSprite::load(&cursor_path()).map_err(|error| format!("Couldn't read the pointer: {error}"))?;
+    let pointer_sprites = PointerSprites::load().map_err(|error| format!("Couldn't read the pointer: {error}"))?;
     let button_sprites = ButtonSprites::load(&fonts).map_err(|error| format!("Couldn't read the buttons: {error}"))?;
-    let mut ui = Interface::new(fonts, pointer_sprite, button_sprites);
+    let mut ui = Interface::new(fonts, pointer_sprites, button_sprites);
     ui.performance = Some(match &source {
         Source::Script { .. } => Performance::without_latency("none in a scripted run"),
         Source::User { devices: None, .. } => Performance::without_latency("none without input"),

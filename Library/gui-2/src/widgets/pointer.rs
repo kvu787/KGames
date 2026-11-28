@@ -1,7 +1,8 @@
 // The pointer, which the interface draws over everything while the window
 // keeps Windows' cursor, hidden (see platform/cursor.rs), where the mice's
-// motion moved it (see input/events.rs): what cursor.aseprite, in this
-// crate's sprites folder, draws, which every program reads as it starts. It's pixel
+// motion moved it (see input/events.rs): what one of the .aseprite files in
+// this crate's sprites folder draws, the one of the size that the frame's tree
+// says (see PointerSize), which every program reads as it starts. It's pixel
 // art, each of the sprite's pixels as big as one of the screen's, in its own
 // color, with the canvas's top left corner, its hot spot, at the pointer, wherever between the screen's pixels that is: nothing snaps it
 // to them. So it's antialiased: each pixel of the screen shows the sprite's
@@ -9,8 +10,7 @@
 // all of it in linear light, so that the pointer is as bright wherever it is.
 // On a whole pixel, those are the sprite's own pixels. Each of the sprite's
 // pixels is opaque or transparent, so the only blending is from where the
-// pointer is. gui-2's widgets ask for no other cursor yet, so every cursor's
-// pointer is that one.
+// pointer is.
 
 use std::path::{Path, PathBuf};
 
@@ -20,9 +20,55 @@ use crate::drawing::geometry::{Color, Point};
 use crate::drawing::painter::{DrawList, PixelRect};
 use crate::drawing::sprite::Sprite;
 
-// sprites/cursor.aseprite, which draws the pointer.
-pub fn cursor_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("sprites/cursor.aseprite")
+// Which of the pointer's sprites a frame draws, as its tree's `pointer` says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PointerSize {
+    // 19 x 19 pixels.
+    #[default]
+    Large,
+    // 13 x 13 pixels.
+    Medium,
+    // 11 x 11 pixels, with an outline a pixel thick.
+    Small,
+}
+
+impl PointerSize {
+    pub const ALL: [PointerSize; 3] = [PointerSize::Large, PointerSize::Medium, PointerSize::Small];
+
+    // Like "Large".
+    pub fn name(self) -> &'static str {
+        match self {
+            PointerSize::Large => "Large",
+            PointerSize::Medium => "Medium",
+            PointerSize::Small => "Small",
+        }
+    }
+
+    // The .aseprite file that draws it, in this crate's sprites folder.
+    pub fn path(self) -> PathBuf {
+        let file = match self {
+            PointerSize::Large => "cursor.aseprite",
+            PointerSize::Medium => "cursor_medium.aseprite",
+            PointerSize::Small => "cursor_small.aseprite",
+        };
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("sprites").join(file)
+    }
+}
+
+// The pointer's sprite of each size.
+#[derive(Clone, Debug)]
+pub struct PointerSprites([PointerSprite; 3]);
+
+impl PointerSprites {
+    pub fn load() -> Result<PointerSprites, String> {
+        let [large, medium, small] = PointerSize::ALL.map(|size| PointerSprite::load(&size.path()));
+        Ok(PointerSprites([large?, medium?, small?]))
+    }
+
+    pub(crate) fn of(&self, size: PointerSize) -> &PointerSprite {
+        // In the order of PointerSize::ALL, which is the variants' own.
+        &self.0[size as usize]
+    }
 }
 
 #[derive(Clone, Debug)]

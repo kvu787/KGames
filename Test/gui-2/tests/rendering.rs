@@ -5,17 +5,19 @@
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, and the error page of a setup that isn't supported.
 // The pointer alone is antialiased, blended in linear light, which a GPU
-// does to within a step of each channel. And the pointer is what
-// cursor.aseprite draws, with its top left corner at the pointer, wherever
-// between pixels that is.
+// does to within a step of each channel. And the pointer is what its size's
+// file draws, with its top left corner at the pointer, wherever between
+// pixels that is.
 
 use gui_2::graphics::{AdapterChoice, Gpu, Image};
 use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
-use gui_2::widgets::pointer::cursor_path;
-use gui_2::{Color, Context, Headless, InfoCard, Point, Program, Quad, Tree, Ui};
+use gui_2::{Color, Context, Headless, InfoCard, Point, PointerSize, Program, Quad, Tree, Ui};
 
 // A program with a test program's card, which draws no 3D.
-struct Carded;
+#[derive(Default)]
+struct Carded {
+    pointer: PointerSize,
+}
 
 impl Program for Carded {
     type Message = ();
@@ -28,6 +30,7 @@ impl Program for Carded {
 
     fn view(&self, ui: &Ui) -> Tree {
         let mut tree = Tree::new();
+        tree.pointer = self.pointer;
         let printable: String = (0x20u8..0x7F).map(char::from).collect();
         tree.info_card(ui, &InfoCard {
             title: "Every character",
@@ -66,7 +69,7 @@ fn assert_matches(image: &Image, expected: &[[u8; 3]], pointer: &[Quad], what: &
 #[test]
 fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let mut app = Headless::new(Carded);
+    let mut app = Headless::new(Carded::default());
     // With the pointer over the card, which it draws over, between pixels.
     let card = app.area(InfoCard::NAME);
     app.move_point(Point::new(card.x + 20.5, card.y + 10.25)).draw_pointer(true);
@@ -81,33 +84,35 @@ fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
     assert_matches(&image, &on_cpu(&app), app.ui.draw_list().pointer_quads(), "unsupported");
 }
 
-// On a whole pixel, the pointer is cursor.aseprite's pixels, in their own
-// colors, with the top left one at the pointer's pixel, over
+// On a whole pixel, the pointer is the pixels of its size's file, in their
+// own colors, with the top left one at the pointer's pixel, over
 // everything. Where the sprite is transparent, and around it, the frame is as
 // it is without the pointer.
 #[test]
-fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
+fn on_a_whole_pixel_the_pointer_is_its_file_s_pixels() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let sprite = aseprite::load(&cursor_path()).unwrap();
-    let mut app = Headless::new(Carded);
-    let card = app.area(InfoCard::NAME);
-    let at = Point::new(card.x + 30.0, card.y + 5.0);
-    let without = app.move_point(at).render(&mut gpu).unwrap();
-    let with = app.draw_pointer(true).render(&mut gpu).unwrap();
-    let (x, y) = (at.x as u32, at.y as u32);
-    let around = 4;
-    for row in 0..sprite.height + 2 * around {
-        for column in 0..sprite.width + 2 * around {
-            let (left, top) = (x + column - around, y + row - around);
-            // The sprite's pixel there, if it has one that's opaque.
-            let own = column
-                .checked_sub(around)
-                .zip(row.checked_sub(around))
-                .filter(|&(column, row)| column < sprite.width && row < sprite.height)
-                .map(|(column, row)| sprite.pixel(column, row))
-                .filter(|pixel| pixel[3] == 255);
-            let expected = own.unwrap_or_else(|| without.pixel(left, top));
-            assert_eq!(with.pixel(left, top)[..3], expected[..3], "the frame's pixel {left}, {top}");
+    for size in PointerSize::ALL {
+        let sprite = aseprite::load(&size.path()).unwrap();
+        let mut app = Headless::new(Carded { pointer: size });
+        let card = app.area(InfoCard::NAME);
+        let at = Point::new(card.x + 30.0, card.y + 5.0);
+        let without = app.move_point(at).render(&mut gpu).unwrap();
+        let with = app.draw_pointer(true).render(&mut gpu).unwrap();
+        let (x, y) = (at.x as u32, at.y as u32);
+        let around = 4;
+        for row in 0..sprite.height + 2 * around {
+            for column in 0..sprite.width + 2 * around {
+                let (left, top) = (x + column - around, y + row - around);
+                // The sprite's pixel there, if it has one that's opaque.
+                let own = column
+                    .checked_sub(around)
+                    .zip(row.checked_sub(around))
+                    .filter(|&(column, row)| column < sprite.width && row < sprite.height)
+                    .map(|(column, row)| sprite.pixel(column, row))
+                    .filter(|pixel| pixel[3] == 255);
+                let expected = own.unwrap_or_else(|| without.pixel(left, top));
+                assert_eq!(with.pixel(left, top)[..3], expected[..3], "{}: the frame's pixel {left}, {top}", size.name());
+            }
         }
     }
 }
@@ -119,12 +124,12 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
-    let sprite = aseprite::load(&cursor_path()).unwrap();
+    let sprite = aseprite::load(&PointerSize::Large.path()).unwrap();
     let linear = |pixel: [u8; 4]| Color::from_bytes(pixel).to_linear();
     // How much of the pixel from `pixel` a pixel of the sprite from `own`
     // covers, across or down.
     let overlap = |own: f32, pixel: f32| ((own + 1.0).min(pixel + 1.0) - own.max(pixel)).max(0.0);
-    let mut app = Headless::new(Carded);
+    let mut app = Headless::new(Carded::default());
     let card = app.area(InfoCard::NAME);
     for (x, y) in [(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.004, 0.996)] {
         let at = Point::new(card.x + 30.0 + x, card.y + 5.0 + y);
