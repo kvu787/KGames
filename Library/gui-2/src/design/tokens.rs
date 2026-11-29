@@ -5,7 +5,9 @@
 // - Everything else is 2 pixels apart: lines of text from each other, text
 //   from the edges of what it's in, like the PerfBar's and a card's, and
 //   widgets from each other, but a card in a corner of the window, like a
-//   test program's, which is 10 pixels from the window's edges.
+//   test program's, which is 10 pixels from the window's edges, and the
+//   window's buttons, which fill the PerfBar's height against the window's
+//   top and right edges.
 // - Lines, like the PerfBar's divider and a card's border, are a pixel
 //   thick.
 //

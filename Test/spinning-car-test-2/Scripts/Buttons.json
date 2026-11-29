@@ -1,6 +1,6 @@
 {
   "Steps": [
-    { "Frame": 1, "Expect": { "Interface": { "VerticalSync": true, "CursorMode": "GameInput", "Widgets": { "CursorButton": { "Area": [2515, 2, 13, 13] }, "VSyncButton": { "Area": [2530, 2, 13, 13] }, "CloseButton": { "Area": [2545, 2, 13, 13] } } } } },
+    { "Frame": 1, "Expect": { "Interface": { "VerticalSync": true, "CursorMode": "GameInput", "Widgets": { "CursorButton": { "Area": [2505, 0, 17, 17] }, "VSyncButton": { "Area": [2524, 0, 17, 17] }, "CloseButton": { "Area": [2543, 0, 17, 17] } } } } },
     { "Frame": 2, "Press": "CursorButton" },
     { "Frame": 2, "Expect": { "Interface": { "CursorMode": "Windows" } } },
     { "Frame": 3, "Release": true },

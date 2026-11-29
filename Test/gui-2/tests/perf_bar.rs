@@ -171,14 +171,14 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
 }
 
 // The window's buttons go at the bar's right end: three squares as tall as
-// the text, 2 pixels apart, the last 2 pixels from the window's right edge.
-// Text that runs into them stops 2 pixels before them, at the last whole
+// the bar, 2 pixels apart, the last against the window's right edge. Text
+// that runs into them stops 2 pixels before them, at the last whole
 // character that fits, and none is cut.
 #[test]
 fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
     let fonts = Fonts::new().unwrap();
-    let height = fonts.glyph_height();
-    assert_eq!(buttons_left(&fonts, WINDOW_WIDTH), WINDOW_WIDTH - 2.0 - 3.0 * height - 2.0 * 2.0);
+    let height = bar_height(&fonts);
+    assert_eq!(buttons_left(&fonts, WINDOW_WIDTH), WINDOW_WIDTH - 3.0 * height - 2.0 * 2.0);
     let advance = fonts.advance();
     let spacing = advance - fonts.font().glyph_width as f32;
     // The room for so many characters, from the bar's left edge to the

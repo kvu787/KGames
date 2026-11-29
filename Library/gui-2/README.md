@@ -106,6 +106,8 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 | Lines of text                                                   | 2      |
 | A card in a corner of the window, like a test program's, and    | 10     |
 | the window's edges                                              |        |
+| The PerfBar's [buttons](#buttons), which fill its height, and   | 0      |
+| the window's top and right edges                                |        |
 | Everything else: text and the edges of what it's in, like the   | 2      |
 | PerfBar's and a card's, and widgets                             |        |
 
@@ -509,7 +511,7 @@ in place when it comes and goes. It changes what it says 10 times a second, but 
 frame that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
-the last whole character that fits, 358 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
+the last whole character that fits, 357 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
 and no character is cut.
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
@@ -558,9 +560,9 @@ no input latency.
 ## Buttons
 
 Every program's window has three buttons at the PerfBar's right end (`widgets/buttons.rs`), as
-gui.aseprite draws them: squares as tall as the text, 2 pixels apart and 2 pixels from the window's
-top, the last 2 pixels from its right edge. Each is what its file in [sprites](sprites) draws, from
-left to right:
+gui.aseprite draws them: squares as tall as the bar, 2 pixels apart, from the window's top edge,
+the last against its right edge. Each is what its file in [sprites](sprites) draws, from left to
+right:
 
 | Button         | Its sprite                                               | What it does                |
 | -------------- | -------------------------------------------------------- | --------------------------- |
@@ -585,7 +587,7 @@ new mode's GameInput mice, or Windows' cursor, move it from the next frame on.
 
 Programs read the sprites as they start, with [Library/aseprite](../aseprite/README.md): each
 file's first frame, with its visible layers flattened. Each has to be a square as tall as the
-text, 13 × 13 pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and
+bar, 17 × 17 pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and
 at least one opaque. If a file can't be read, or any of that doesn't hold, a program doesn't open,
 and prints what's wrong.
 
