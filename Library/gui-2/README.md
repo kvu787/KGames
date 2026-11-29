@@ -177,9 +177,8 @@ finds the cells in the grid, rather than at fixed places, so rows and cells can 
 - `glyphs.txt` has as many lines as the grid has rows, each with as many characters as its row has
   cells, and each character once, of ASCII's printable characters and tab.
 
-If any of that doesn't hold, a program doesn't open, and prints what's wrong. The gaps between the
-cells are the font's own spacing. The interface's characters are 1 pixel apart, and its lines 2,
-whatever they are.
+If any of that doesn't hold, a program doesn't open, and prints what's wrong. The interface's
+characters are 1 pixel apart, and its lines 2, whatever the gaps between the cells are.
 
 ## The pointer's sprite
 

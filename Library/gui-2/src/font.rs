@@ -16,9 +16,6 @@
 //   monospaced. The grid's lines are over the glyph's pixels, not around
 //   them, and the glyph is every pixel of the glyphs layer in its cell, with
 //   its alpha as its coverage.
-// - A character advances by a glyph's width and the narrowest gap between two
-//   cells side by side, and a line by a glyph's height and the narrowest gap
-//   between two rows of cells.
 //
 // glyphs.txt's lines are the grid's rows of cells, top to bottom, and each
 // line's characters are its row's cells, left to right. Space has a cell,
@@ -58,10 +55,6 @@ pub struct Font {
     // A glyph's size, in the font's pixels.
     pub glyph_width: u32,
     pub glyph_height: u32,
-    // How far a character moves the next one right, and a line the next one
-    // down, in the font's pixels.
-    pub advance: u32,
-    pub line_height: u32,
     // Each ASCII character's glyph: its coverage, from 0 to 255, a row at a
     // time from the top.
     glyphs: Vec<Vec<u8>>,
@@ -207,9 +200,6 @@ impl Font {
                 }
             }
         }
-        let column_gap = cells.iter().flat_map(|row| row.windows(2).map(|pair| pair[1].columns.first - pair[0].columns.last - 1)).min().unwrap_or(0);
-        let row_gap = bands.windows(2).map(|pair| pair[1].first - pair[0].last - 1).min().unwrap_or(0);
-
         // Every pixel that the glyphs layer draws is in a cell.
         let mut in_cell = vec![false; (grid.width * grid.height) as usize];
         for cell in cells.iter().flatten() {
@@ -247,17 +237,9 @@ impl Font {
         Ok(Font {
             glyph_width,
             glyph_height,
-            advance: glyph_width + column_gap,
-            line_height: glyph_height + row_gap,
             glyphs: font_glyphs,
             own,
         })
-    }
-
-    // The pixels between characters that the sheet has: the narrowest gap
-    // between its cells.
-    pub fn spacing(&self) -> u32 {
-        self.advance - self.glyph_width
     }
 
     // A character's glyph: glyph_width × glyph_height coverage, from 0 to

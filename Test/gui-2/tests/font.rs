@@ -14,16 +14,9 @@ fn clear(canvas: &mut Canvas, x: u32, y: u32) {
 }
 
 #[test]
-fn the_metrics_come_from_the_cells_and_the_gaps_between_them() {
+fn a_glyphs_size_is_its_cells() {
     let font = sheet_font();
     assert_eq!((font.glyph_width, font.glyph_height), (CELL_WIDTH, CELL_HEIGHT));
-    // The narrowest gaps, 2, though the gap before the capitals' E is 3,
-    // and so is the one before the last row.
-    assert_eq!(cell_left(1, 4) - cell_left(1, 3) - CELL_WIDTH, 3);
-    assert_eq!(ROW_TOPS[2] - ROW_TOPS[1] - CELL_HEIGHT, 3);
-    assert_eq!(font.advance, CELL_WIDTH + 2);
-    assert_eq!(font.line_height, CELL_HEIGHT + 2);
-    assert_eq!(font.spacing(), 2);
 }
 
 #[test]
@@ -119,7 +112,6 @@ fn a_sheet_it_can_t_read_says_why() {
 #[test]
 fn glyphs_aseprite_has_a_glyph_for_every_printable_character() {
     let font = real_font();
-    assert!(font.advance > font.glyph_width && font.line_height > font.glyph_height);
     let the_box = the_box(&font);
     assert!(font.glyph(b' ').iter().all(|&coverage| coverage == 0), "space isn't blank");
     for character in b'!'..=b'~' {
