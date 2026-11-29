@@ -9,9 +9,9 @@
 // takes the pointer there from where it is as the frame's input comes to it,
 // which lands on the place exactly, if it's inside the frame.
 
-use crate::drawing::geometry::{Point, Size};
+use crate::drawing::geometry::Point;
 use crate::input::devices::{Key, Modifiers, MouseButton};
-use crate::input::events::{Event, motion_to, moved_pointer};
+use crate::input::events::{Event, Input, motion_to};
 
 // Input as a test or a script makes it: events, and moves of the pointer to
 // places.
@@ -23,23 +23,18 @@ pub(crate) enum Made {
 
 pub(crate) type Frames = Vec<Vec<Made>>;
 
-// A frame's events from its made-up input, with the pointer where it is as
-// the frame's input comes to it, in a frame of the size: each move becomes
-// the motion that takes the pointer there from where the input before it
-// left it.
-pub(crate) fn events(made: Vec<Made>, mut pointer: Option<Point>, size: Size) -> Vec<Event> {
+// A frame's events from its made-up input, from the input as the frame's
+// input comes to it: each move becomes the motion that takes the pointer there
+// from where the input before it left it, which this follows by applying each
+// event to its copy of the input, as the interface will.
+pub(crate) fn events(made: Vec<Made>, mut input: Input) -> Vec<Event> {
     made.into_iter()
         .map(|made| {
             let event = match made {
                 Made::Event(event) => event,
-                Made::PointTo(point) => motion_to(pointer, point, size),
+                Made::PointTo(point) => motion_to(input.pointer, point, input.size),
             };
-            match event {
-                Event::MouseMoved { x, y } => pointer = Some(moved_pointer(pointer, x, y, size)),
-                Event::PointerPlaced(at) | Event::PointerMoved(at) => pointer = Some(moved_pointer(Some(at), 0.0, 0.0, size)),
-                Event::ButtonPressed(_) | Event::ButtonReleased(_) | Event::Wheel(_) if pointer.is_none() => pointer = Some(moved_pointer(None, 0.0, 0.0, size)),
-                _ => {}
-            }
+            input.apply(&event);
             event
         })
         .collect()

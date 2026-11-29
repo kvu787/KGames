@@ -269,7 +269,7 @@ impl ScriptRunner {
                 }
             }
         }
-        output.events = gestures::events(made, ui.pointer(), ui.size());
+        output.events = gestures::events(made, ui.input().clone());
         // The gamepad reads every frame, like a real one.
         output.events.push(Event::Gamepad(self.gamepad));
         Ok(output)

@@ -25,7 +25,7 @@ use crate::design::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::renderer::Renderer;
 use crate::input::devices::{Gamepad, Key, Modifiers};
-use crate::input::events::{Event, FrameInput, moved_pointer};
+use crate::input::events::{Event, FrameInput, Input};
 use crate::testing::gestures::{self, Frames, Made};
 use crate::testing::script::DEFAULT_FRAME_TIME;
 use crate::widgets::shell::unsupported_setup;
@@ -202,22 +202,20 @@ impl<P: Program> Headless<P> {
         self.ui.pointer().unwrap_or(Point::ZERO)
     }
 
-    // Where the pointer will be once the input queued for the next frame
-    // moves it.
-    fn queued_pointer(&self) -> Option<Point> {
-        let size = self.size();
-        self.pending.iter().fold(self.ui.pointer(), |pointer, event| match event {
-            Event::MouseMoved { x, y } => Some(moved_pointer(pointer, *x, *y, size)),
-            Event::PointerPlaced(at) | Event::PointerMoved(at) => Some(moved_pointer(Some(*at), 0.0, 0.0, size)),
-            Event::ButtonPressed(_) | Event::ButtonReleased(_) | Event::Wheel(_) => Some(pointer.unwrap_or_else(|| moved_pointer(None, 0.0, 0.0, size))),
-            _ => pointer,
-        })
+    // The input as the events queued for the next frame will leave it, like
+    // where they'll have moved the pointer.
+    fn queued_input(&self) -> Input {
+        let mut input = self.ui.input().clone();
+        for event in &self.pending {
+            input.apply(event);
+        }
+        input
     }
 
     // Queues made-up input for the next frame: moves of the pointer become
     // the mice's motion that takes it there.
     fn queue_made(&mut self, made: Vec<Made>) {
-        let events = gestures::events(made, self.queued_pointer(), self.size());
+        let events = gestures::events(made, self.queued_input());
         self.pending.extend(events);
     }
 

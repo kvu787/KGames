@@ -224,7 +224,10 @@ impl Input {
         };
     }
 
-    fn apply(&mut self, event: &Event) {
+    // What one event does to what's held, to the pointer and to the wheel's
+    // turn: `begin` applies a step's, and made-up input applies those before a
+    // move, to know where it moves from (see testing/gestures.rs).
+    pub(crate) fn apply(&mut self, event: &Event) {
         // The pointer starts with the mice's first event.
         if matches!(event, Event::MouseMoved { .. } | Event::ButtonPressed(_) | Event::ButtonReleased(_) | Event::Wheel(_)) && self.pointer.is_none() {
             self.pointer = Some(moved_pointer(None, 0.0, 0.0, self.size));
