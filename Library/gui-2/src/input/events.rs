@@ -27,14 +27,15 @@
 // that point exactly (see testing/gestures.rs).
 //
 // The mouse's sensitivity is MOUSE_SENSITIVITY until Ctrl+Shift+Alt changes
-// it: a notch of the wheel away from the user doubles it, a notch toward them
-// halves it, and the middle button sets it back. It's kept as how many times
-// it's been doubled, and worked out from MOUSE_SENSITIVITY by a power of two,
-// so changing it never adds up rounding errors. It changes in the events'
-// order too, so motion before a turn moves the pointer as far as it did, and
-// motion after it as far as the turn makes it. The turn and the middle
-// button's press are the library's: nothing after this sees them, or the
-// button's release.
+// it: a notch of the wheel away from the user doubles it, the middle button
+// halves it, and a notch of the wheel toward them sets it back. It's kept as
+// how many times it's been doubled, less how many times it's been halved, and
+// worked out from MOUSE_SENSITIVITY by a power of two, so changing it never
+// adds up rounding errors. It changes in the events' order too, so motion
+// before a turn or a press moves the pointer as far as it did, and motion
+// after it as far as it then does. The wheel's turn and the middle button's
+// press are the library's: nothing after this sees them, or the button's
+// release.
 
 use windows_api_raw::WHEEL_DELTA;
 
@@ -150,9 +151,10 @@ pub struct Input {
     // How many times the sensitivity has been doubled from MOUSE_SENSITIVITY,
     // less how many times it's been halved.
     sensitivity_doublings: i32,
-    // How far the wheel has turned toward the next doubling, or halving, below
-    // 0, in Windows' units of WHEEL_DELTA a notch, for wheels that turn by
-    // parts of a notch: whole numbers, which add up exactly.
+    // How far the wheel has turned toward the next doubling, or toward setting
+    // the sensitivity back, below 0, in Windows' units of WHEEL_DELTA a notch,
+    // for wheels that turn by parts of a notch: whole numbers, which add up
+    // exactly.
     sensitivity_turn: i32,
     pub gamepad: Gamepad,
     // The gamepad as the step before left it.
@@ -273,11 +275,10 @@ impl Input {
         match event {
             Event::MouseMoved { x, y } => self.pointer = Some(moved_pointer(self.pointer, *x, *y, sensitivity, self.size)),
             Event::PointerPlaced(at) | Event::PointerMoved(at) => self.pointer = Some(moved_pointer(Some(*at), 0.0, 0.0, sensitivity, self.size)),
-            // Sets the sensitivity back. The press goes no further, so the
-            // button never went down, and its release does nothing either.
+            // Halves the sensitivity. The press goes no further, so the button
+            // never went down, and its release does nothing either.
             Event::ButtonPressed(MouseButton::Middle) if self.modifiers() == SENSITIVITY_MODIFIERS => {
-                self.sensitivity_doublings = 0;
-                self.sensitivity_turn = 0;
+                self.sensitivity_doublings = (self.sensitivity_doublings - 1).max(-MOST_SENSITIVITY_DOUBLINGS);
             }
             Event::ButtonPressed(button) => {
                 let state = &mut self.buttons[button.index()];
@@ -320,15 +321,17 @@ impl Input {
     }
 
     // Doubles the sensitivity for each whole notch that the wheel has turned
-    // away from the user, and halves it for each toward them, as far as
-    // MOST_SENSITIVITY_DOUBLINGS either way.
+    // away from the user, as far as MOST_SENSITIVITY_DOUBLINGS, or sets it back
+    // once it's turned a whole notch toward them.
     fn turn_sensitivity(&mut self, notches: f32) {
         let turn = self.sensitivity_turn.saturating_add((notches * WHEEL_DELTA as f32).round() as i32);
-        self.sensitivity_turn = turn % WHEEL_DELTA;
-        self.sensitivity_doublings = self
-            .sensitivity_doublings
-            .saturating_add(turn / WHEEL_DELTA)
-            .clamp(-MOST_SENSITIVITY_DOUBLINGS, MOST_SENSITIVITY_DOUBLINGS);
+        if turn <= -WHEEL_DELTA {
+            self.sensitivity_doublings = 0;
+            self.sensitivity_turn = 0;
+        } else {
+            self.sensitivity_doublings = (self.sensitivity_doublings + turn / WHEEL_DELTA).min(MOST_SENSITIVITY_DOUBLINGS);
+            self.sensitivity_turn = turn % WHEEL_DELTA;
+        }
     }
 
     // How far the pointer moves for each count of the mice's motion now, in

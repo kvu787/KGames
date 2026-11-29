@@ -379,14 +379,14 @@ change it, in every program:
 | Shortcut                             | What it does                    |
 | ------------------------------------ | ------------------------------- |
 | `Ctrl+Shift+Alt` and the wheel up    | Doubles it, for each notch      |
-| `Ctrl+Shift+Alt` and the wheel down  | Halves it, for each notch       |
-| `Ctrl+Shift+Alt` and a middle click  | Sets it back to the default     |
+| `Ctrl+Shift+Alt` and a middle click  | Halves it                       |
+| `Ctrl+Shift+Alt` and the wheel down  | Sets it back to the default     |
 
 - It's doubled up to 8 times, to 256 times the default, and halved up to 8 times, to a 256th of
   it. It's kept as how many times it's been doubled, and worked out from the default by a power of
   two, so it's exact however often it changes: rounding errors never add up.
-- It changes at its point in the frame's input, so motion before a turn moves the pointer as far
-  as it did, and motion after it as far as it then does, on the same frame.
+- It changes at its point in the frame's input, so motion before a turn or a click moves the
+  pointer as far as it did, and motion after it as far as it then does, on the same frame.
 - The library takes the wheel's turn up or down, and the middle button's press, so a program sees
   neither, nor the button's release. The modifiers' presses reach it, as any keys do, and so does
   the wheel's turn to the side.

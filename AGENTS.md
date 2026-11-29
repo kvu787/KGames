@@ -77,8 +77,8 @@ Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must di
   - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
 - These are owned by `Library/gui-2` alone, and their wheel turns and clicks never reach a program:
   - `Ctrl + Shift + Alt + mouse wheel up`: Doubles the mouse sensitivity.
-  - `Ctrl + Shift + Alt + mouse wheel down`: Halves the mouse sensitivity.
-  - `Ctrl + Shift + Alt + middle click`: Sets the mouse sensitivity back to its default.
+  - `Ctrl + Shift + Alt + middle click`: Halves the mouse sensitivity.
+  - `Ctrl + Shift + Alt + mouse wheel down`: Sets the mouse sensitivity back to its default.
 
 ## Supported window setup
 
