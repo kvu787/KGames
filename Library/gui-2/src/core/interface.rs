@@ -25,7 +25,7 @@ use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton};
 use crate::input::events::{Event, FrameInput, Input};
 use crate::platform::cursor::CursorMode;
 use crate::widgets::buttons::{BarButton, ButtonSprites};
-use crate::widgets::pointer::PointerSprite;
+use crate::widgets::pointer::{PointerSprite, cursor_path};
 
 // What the program runs on, for its bars and its title.
 #[derive(Clone, Debug, Default)]
@@ -102,8 +102,13 @@ pub struct Interface {
 }
 
 impl Interface {
-    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite, button_sprites: ButtonSprites) -> Self {
-        Self {
+    // Reads what it draws with from their files, the pixel font, the pointer
+    // and the PerfBar's buttons, or says which of them can't be read, and why.
+    pub(crate) fn load() -> Result<Self, String> {
+        let fonts = Fonts::new().map_err(|error| format!("Couldn't read the pixel font: {error}"))?;
+        let pointer_sprite = PointerSprite::load(&cursor_path()).map_err(|error| format!("Couldn't read the pointer: {error}"))?;
+        let button_sprites = ButtonSprites::load(&fonts).map_err(|error| format!("Couldn't read the buttons: {error}"))?;
+        Ok(Self {
             fonts,
             pointer_sprite,
             button_sprites,
@@ -117,7 +122,7 @@ impl Interface {
             performance: None,
             keeps_cursor: false,
             last_step: true,
-        }
+        })
     }
 
     // Runs a frame of the program: its input in steps, then the drawing of
