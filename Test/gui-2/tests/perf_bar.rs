@@ -167,7 +167,7 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
         .collect();
     let glyphs: Vec<(u32, [i32; 2])> = text_quads(&app).iter().map(|quad| (quad.glyph, quad.origin)).collect();
     assert_eq!(glyphs, expected, "{text}");
-    assert!(text_quads(&app).iter().all(|quad| quad.scale == 1 && quad.rgb() == rgb(Color::BLACK)));
+    assert!(text_quads(&app).iter().all(|quad| quad.rgb() == rgb(Color::BLACK)));
 }
 
 // The window's buttons go at the bar's right end: three squares as tall as

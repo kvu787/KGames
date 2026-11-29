@@ -1,10 +1,10 @@
 // Draws the interface's pixels: each glyph, and each rectangle, like the
 // PerfBar's and its divider, is an instance of one quad, which covers whole
 // pixels, with integer corners. A glyph's quad finds the glyph's pixel under
-// each of its pixels with integer math, so each pixel of a glyph is exactly
-// `scale` × `scale` pixels of the screen, and nothing is filtered or blended
-// across pixels' edges. The pointer, which is antialiased, is quads too, with
-// the colors and alphas that widgets/pointer.rs works out for them.
+// each of its pixels with integer math, so each pixel of a glyph is exactly a
+// pixel of the screen, and nothing is filtered or blended across pixels'
+// edges. The pointer, which is antialiased, is quads too, with the colors and
+// alphas that widgets/pointer.rs works out for them.
 //
 // The quads are in a structured buffer, laid out like drawing/painter.rs'
 // Quad. Their colors are sRGB, and what the shader outputs is premultiplied:
@@ -35,7 +35,6 @@ struct Quad {
     int4 area;
     // Where its glyph's top left pixel is on the screen.
     int2 origin;
-    uint scale;
     uint glyph;
     // Red, green, blue and alpha, a byte each, red lowest.
     uint color;
@@ -80,7 +79,7 @@ float4 PSMain(Varyings input) : SV_Target {
         // The pixel's own coordinates: its center is at .5, and it's inside
         // the area, which is inside the glyph, so the offset isn't negative.
         int2 pixel = int2(input.position.xy);
-        uint2 texel = uint2(pixel - quad.origin) / quad.scale;
+        uint2 texel = uint2(pixel - quad.origin);
         color.a *= atlas.Load(int3(quad.glyph * glyphWidth + texel.x, texel.y, 0));
     }
     return float4(color.rgb * color.a, color.a);

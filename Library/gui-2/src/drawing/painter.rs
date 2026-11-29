@@ -1,9 +1,8 @@
 // What a frame draws: rectangles of whole pixels, each filled with a color,
-// or with a glyph of the pixel font, whose own pixels are each `scale` ×
-// `scale` of the screen's, on the screen's pixel grid. Nothing of the
-// interface's is antialiased, filtered or blended across pixels' edges, so
-// everything is exactly where its pixels say, like Aseprite's GUI, which the
-// library's gui.aseprite draws the interface in.
+// or with a glyph of the pixel font, whose own pixels are each a pixel of the
+// screen. Nothing of the interface's is antialiased, filtered or blended
+// across pixels' edges, so everything is exactly where its pixels say, like
+// Aseprite's GUI, which the library's gui.aseprite draws the interface in.
 //
 // Over all of it are the pointer's quads, which alone are antialiased, as the
 // pointer is anywhere between pixels (see widgets/pointer.rs): each is as
@@ -74,7 +73,6 @@ pub struct Quad {
     // Where its glyph's top left pixel is on the screen, which may be
     // outside the area, when the glyph is cut.
     pub origin: [i32; 2],
-    pub scale: u32,
     // The character whose glyph it draws, or SOLID.
     pub glyph: u32,
     // Red, green, blue and alpha, a byte each, red lowest.
@@ -151,7 +149,6 @@ impl DrawList {
             self.push(Quad {
                 area,
                 origin: [area.left, area.top],
-                scale: 1,
                 glyph: SOLID,
                 color: pack(color),
             });
@@ -170,7 +167,6 @@ impl DrawList {
         self.push(Quad {
             area,
             origin: [x, y],
-            scale: 1,
             glyph: u32::from(character),
             color: pack(color),
         });
@@ -185,7 +181,6 @@ impl DrawList {
             self.pointer.push(Quad {
                 area,
                 origin: [area.left, area.top],
-                scale: 1,
                 glyph: SOLID,
                 color: u32::from_le_bytes(color),
             });
@@ -207,8 +202,8 @@ impl DrawList {
                     let coverage = if quad.glyph == SOLID {
                         255
                     } else {
-                        let texel_x = ((x - quad.origin[0]) / quad.scale as i32) as u32;
-                        let texel_y = ((y - quad.origin[1]) / quad.scale as i32) as u32;
+                        let texel_x = (x - quad.origin[0]) as u32;
+                        let texel_y = (y - quad.origin[1]) as u32;
                         u32::from(font.coverage(quad.glyph as u8, texel_x, texel_y))
                     };
                     for channel in 0..3 {
