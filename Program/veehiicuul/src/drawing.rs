@@ -11,7 +11,7 @@
 // GPU at a time, so by the time a frame is drawn, the GPU is done with what
 // the last one read, and the buffers can be written again.
 
-use graphics::{DEPTH_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer};
+use graphics::{DEPTH_FORMAT, TARGET_FORMAT, TARGET_SRGB_FORMAT, DepthBuffer, Frame, Gpu, UploadBuffer};
 use math::Matrix;
 use meshes::Mesh as Triangles;
 use simple_paint::direct3d12::{Mesh, OBJECT_SIZE, Pipeline, Target, UnlitColor, materials_size, unlit_colors_size};
@@ -143,30 +143,22 @@ fn invalid(error: simple_paint::Error) -> Error {
     Error::new(E_INVALIDARG, error.0)
 }
 
-// An sRGB channel, as linear.
-fn linear(channel: f32) -> f32 {
-    if channel <= 0.04045 {
-        channel / 12.92
-    } else {
-        ((channel + 0.055) / 1.055).powf(2.4)
-    }
-}
-
 impl Drawing {
     // The pipelines, and the models' meshes, copied to the GPU.
     pub fn new(gpu: &mut Gpu, models: &Models) -> Result<Self> {
         unsafe {
             let device = gpu.device.clone();
-            // The models' linear colors, and the ground's, are encoded to
-            // sRGB, through the frame's sRGB view.
-            let target = |depth_format| Target {
-                format: TARGET_SRGB_FORMAT,
+            // The models' linear colors are encoded to sRGB, through the
+            // frame's sRGB view. The ground's are sRGB already, so they're
+            // stored as they are, through its plain one.
+            let target = |format, depth_format| Target {
+                format,
                 depth_format,
                 sample_count: 1,
                 cull_mode: D3D12_CULL_MODE_NONE,
             };
-            let paint = Pipeline::new(&device, PAINT_VERTEX_SHADER, PAINT_PIXEL_SHADER, &target(Some(DEPTH_FORMAT)))?;
-            let ground = Pipeline::new(&device, UNLIT_VERTEX_SHADER, UNLIT_PIXEL_SHADER, &target(None))?;
+            let paint = Pipeline::new(&device, PAINT_VERTEX_SHADER, PAINT_PIXEL_SHADER, &target(TARGET_SRGB_FORMAT, Some(DEPTH_FORMAT)))?;
+            let ground = Pipeline::new(&device, UNLIT_VERTEX_SHADER, UNLIT_PIXEL_SHADER, &target(TARGET_FORMAT, None))?;
             let mut meshes = Vec::with_capacity(models.list.len());
             for model in &models.list {
                 meshes.push(Mesh::new(gpu, &model.vertices, &model.indices, MOST_SLOTS as u32)?);
@@ -213,14 +205,12 @@ impl Drawing {
                 self.track_of = Some(ground.track.clone());
             }
             self.constants.write(0, &[transforms(Matrix::IDENTITY)?]);
-            let colors: [UnlitColor; ground::COLOR_COUNT] = ground::colors(ground.terrain, ground.track).map(|color| {
-                let [red, green, blue] = color.map(linear);
-                [red, green, blue, 1.0]
-            });
+            let colors: [UnlitColor; ground::COLOR_COUNT] =
+                ground::colors(ground.terrain, ground.track).map(|[red, green, blue]| [red, green, blue, 1.0]);
             self.constants.write(COLORS_OFFSET, &colors);
             let [object, colors] = [self.constants.gpu_address(0), self.constants.gpu_address(COLORS_OFFSET)];
             unsafe {
-                frame.bind(true, None);
+                frame.bind(false, None);
                 self.ground.bind(list);
                 self.terrain.draw(list, object, colors);
                 self.track.draw(list, object, colors);
