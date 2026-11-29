@@ -65,8 +65,7 @@ pub mod widgets {
     pub mod text;
 }
 
-// The pixel font, which every program's text is in, and PixelFontTester
-// shows at any size.
+// The pixel font, which every program's text is in.
 pub mod font;
 
 pub mod testing {

@@ -1,7 +1,6 @@
 // The pixel font: its glyphs, as Font/glyphs.aseprite, in this crate's
 // folder, draws them, and Font/glyphs.txt, next to it, maps them to
-// characters. Every program on the library draws its text in it, and so does
-// PixelFontTester, which shows it at any size.
+// characters. Every program on the library draws its text in it.
 //
 // glyphs.aseprite's grid layer marks a cell for each glyph, and its glyphs
 // layer draws them, each in its cell; its other layers, like the background,

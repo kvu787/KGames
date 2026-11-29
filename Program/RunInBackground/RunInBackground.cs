@@ -202,7 +202,7 @@ static void Run(string[] arguments) {
     var sync = verticalSync ? " --vsync" : " --no-vsync";
     // Light, whatever the program's settings say, so that every run starts the same way.
     // --arguments come after this, so they can say otherwise. Only Library/gui-1's programs
-    // need it: gui-2's have no themes, and PixelFontTester starts light by itself.
+    // need it: gui-2's have no themes.
     var light = !winUi && DependsOn(Path.Combine(repository, "Program", program, "Cargo.toml"), "gui-1") ? " --theme Light" : "";
 
     if (scripts.Count > 0) {

@@ -144,10 +144,9 @@ A program can make widgets of its own.
 
 The font is what [Font/glyphs.aseprite](Font/glyphs.aseprite) draws and
 [Font/glyphs.txt](Font/glyphs.txt) maps, which programs read as they start, with
-[Library/aseprite](../aseprite/README.md) (`src/font.rs`), and
-[PixelFontTester](../../Program/pixel-font-tester/README.md) shows at any size. It reads two of
-`glyphs.aseprite`'s layers, in its first frame, whether they're visible or not, and leaves out the
-rest, like its background:
+[Library/aseprite](../aseprite/README.md) (`src/font.rs`). It reads two of `glyphs.aseprite`'s
+layers, in its first frame, whether they're visible or not, and leaves out the rest, like its
+background:
 
 | Layer    | What it has                                                                   |
 | -------- | ----------------------------------------------------------------------------- |
@@ -179,8 +178,8 @@ finds the cells in the grid, rather than at fixed places, so rows and cells can 
   cells, and each character once, of ASCII's printable characters and tab.
 
 If any of that doesn't hold, a program doesn't open, and prints what's wrong. The gaps between the
-cells are the font's own spacing, which PixelFontTester starts with. The interface's characters are 1
-pixel apart, and its lines 2, whatever they are.
+cells are the font's own spacing. The interface's characters are 1 pixel apart, and its lines 2,
+whatever they are.
 
 ## The pointer's sprite
 
