@@ -134,7 +134,7 @@ degrees from +Z toward +X, and colors are sRGB, like `"#1CDA61"`.
 |                        | vehicles, background and cameras                                         |
 | `Settings.json`        | The settings, which the game writes if it's missing                      |
 
-[Library/meshes](../../Library/meshes/README.md) makes its car, which SpinningCarTest draws, from
+[Library/meshes](../../Library/meshes/README.md) makes its car, which SpinningCarTest2 draws, from
 `Models/SlopeCar.glb` as it builds, by its materials' names.
 
 ### Vehicles

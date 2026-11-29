@@ -32,7 +32,6 @@ pub struct Modeler {
 pub struct GameInput;
 pub struct Racing;
 pub struct Sphere;
-pub struct Car;
 
 // Where programs that would save files would save them, which none of these
 // benchmarks make them do.
@@ -112,16 +111,6 @@ impl Subject for Sphere {
     }
 }
 
-impl Subject for Car {
-    type P = spinning_car_test::spinning_car::SpinningCar;
-    fn name(&self) -> &'static str {
-        "SpinningCarTest"
-    }
-    fn make(&self) -> Headless<Self::P> {
-        Headless::new(spinning_car_test::spinning_car::SpinningCar::new(spinning_car_test::settings::SceneSettings::default()))
-    }
-}
-
 // A frame's update with nothing changing, which is what most frames are:
 // the layouts are cached, and the widgets draw what they drew.
 fn steady<S: Subject>(subject: &S, budget: Budget) -> Measurement {
@@ -197,7 +186,6 @@ pub fn frames(budget: Budget) -> Vec<Measurement> {
         steady(&Racing, budget),
         first(&Racing, budget),
         steady(&Sphere, budget),
-        steady(&Car, budget),
     ]
 }
 
@@ -211,7 +199,6 @@ pub fn draws(budget: Budget) -> Vec<Measurement> {
     all.extend(draw(&GameInput, &mut gpu, budget));
     all.extend(draw(&Racing, &mut gpu, budget));
     all.extend(draw(&Sphere, &mut gpu, budget));
-    all.extend(draw(&Car, &mut gpu, budget));
     all
 }
 

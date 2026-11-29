@@ -1,9 +1,5 @@
 # SpinningCarTest2
 
-[SpinningCarTest](../spinning-car-test/README.md) on [Library/gui-2](../../Library/gui-2/README.md),
-in the exact pixel style that [gui.aseprite](../../Library/gui-2/gui.aseprite) draws, whose only
-widgets are the PerfBar and the card of text at the bottom left.
-
 A car moves back and forth at 8 units per second while it turns at 90 degrees per second, past a
 sphere and a red cube, on green ground, seen by an orthographic camera. The car and the sphere
 are painted with [SimplePaint](../../Library/simple-paint/README.md), and the ground and the cube
@@ -11,7 +7,9 @@ are each one color, unlit, as SimplePaint's
 [unlit shader](../../Library/simple-paint/Usage.md#unlit-models) draws them. Every frame draws
 all of it. It's built on [Library/gui-2](../../Library/gui-2/README.md), with Win32 and
 Direct3D 12, ignores input without focus, and supports the one
-[window setup](../../Library/gui-2/README.md#window-setup).
+[window setup](../../Library/gui-2/README.md#window-setup). The interface is in the exact pixel
+style that [gui.aseprite](../../Library/gui-2/gui.aseprite) draws, and its only widgets are the
+PerfBar and the card of text at the bottom left.
 
 ## Scene
 

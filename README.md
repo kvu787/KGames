@@ -96,8 +96,7 @@ it seems like clipcursor is a requirement even despite its unreliability
 | [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it        |
 | [WinUi3Sample](Program/WinUi3Sample/README.md)            | A real WinUI 3 app, in C# and XAML, to compare the UI framework with     |
 | [MinimalSceneTest](Program/minimal-scene-test/README.md)  | A sphere moving over a ground plane, for checking smooth motion          |
-| [SpinningCarTest](Program/spinning-car-test/README.md)    | A car moving and spinning past a sphere, painted with SimplePaint        |
-| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | SpinningCarTest on gui-2, in the exact pixel style                       |
+| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint        |
 | [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`          |
 | [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it              |
 | [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter             |

@@ -1,8 +1,8 @@
 // The card that a test program floats over its scene's bottom left corner,
 // which the scene never crosses: the program's name and what it shows, the
 // frame rate, the GPU, the display, the keys, and what's wrong with
-// Settings.json, if anything. MinimalSceneTest and
-// SpinningCarTest show one, and F2 shows and hides it.
+// Settings.json, if anything. MinimalSceneTest shows one, and F2 shows and
+// hides it.
 
 use crate::application::program::Notice;
 use crate::core::interface::Ui;

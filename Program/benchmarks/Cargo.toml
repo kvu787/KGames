@@ -28,7 +28,6 @@ polygon-mesh = { path = "../../Library/polygon-mesh" }
 present-timing = { path = "../../Library/present-timing" }
 simple-paint = { path = "../../Library/simple-paint" }
 simple-paint-demo = { path = "../simple-paint-demo" }
-spinning-car-test = { path = "../spinning-car-test" }
 ui-showcase = { path = "../ui-showcase" }
 veehiicuul = { path = "../veehiicuul" }
 windows-api-raw = { path = "../../Library/windows-api-raw" }

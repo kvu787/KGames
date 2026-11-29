@@ -29,7 +29,6 @@ dependencies = [
  "present-timing",
  "simple-paint",
  "simple-paint-demo",
- "spinning-car-test",
  "ui-showcase",
  "veehiicuul",
  "windows-api-raw",
@@ -471,22 +470,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "spinning-car-test"
-version = "0.1.0"
-dependencies = [
- "graphics",
- "gui-1",
- "json",
- "math",
- "meshes",
- "paint-settings",
- "shader-compiler",
- "simple-paint",
- "windows-api-raw",
- "windows-core",
-]
-
-[[package]]
 name = "spinning-car-test-2"
 version = "0.1.0"
 dependencies = [
@@ -509,15 +492,6 @@ dependencies = [
  "gui-2",
  "simple-paint",
  "spinning-car-test-2",
-]
-
-[[package]]
-name = "spinning-car-test-tests"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "simple-paint",
- "spinning-car-test",
 ]
 
 [[package]]
