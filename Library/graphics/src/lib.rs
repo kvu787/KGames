@@ -35,5 +35,3 @@ pub const TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
 pub const TARGET_SRGB_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
 // For the depth buffers of 3D views.
 pub const DEPTH_FORMAT: DXGI_FORMAT = DXGI_FORMAT_D32_FLOAT;
-// Where constant buffers may start in a buffer.
-pub const CONSTANT_ALIGNMENT: usize = 256;
