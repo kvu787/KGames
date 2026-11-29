@@ -43,10 +43,9 @@ pub fn mapping_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("Font").join("glyphs.txt")
 }
 
-// Whether a character can be mapped to a cell, or be in text that the font
-// draws: ASCII's printable characters, from space to tilde, and tab, which
-// has the box.
-pub fn is_text(character: char) -> bool {
+// Whether the mapping can give a character a cell: ASCII's printable
+// characters, from space to tilde, and tab.
+fn is_mappable(character: char) -> bool {
     character == '\t' || (' '..='~').contains(&character)
 }
 
@@ -112,7 +111,7 @@ fn rows_of_characters(mapping: &str) -> Result<Vec<Vec<u8>>, String> {
     for (line, text) in mapping.lines().enumerate() {
         let mut row = Vec::new();
         for character in text.chars() {
-            if !is_text(character) {
+            if !is_mappable(character) {
                 return Err(format!(
                     "Line {} of the mapping has {character:?}, which isn't one of ASCII's printable characters or tab.",
                     line + 1
