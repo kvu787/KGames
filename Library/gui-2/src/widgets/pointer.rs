@@ -9,8 +9,7 @@
 // all of it in linear light, so that the pointer is as bright wherever it is.
 // On a whole pixel, those are the sprite's own pixels. Each of the sprite's
 // pixels is opaque or transparent, so the only blending is from where the
-// pointer is. gui-2's widgets ask for no other cursor yet, so every cursor's
-// pointer is that one.
+// pointer is.
 
 use std::path::{Path, PathBuf};
 
