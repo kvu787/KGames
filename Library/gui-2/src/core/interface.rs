@@ -73,8 +73,9 @@ const MOST_MESSAGES: usize = 10_000;
 
 pub struct Interface {
     pub(crate) fonts: Fonts,
-    // What the pointer looks like, from cursor.aseprite.
-    pointer_sprite: PointerSprite,
+    // What the pointer looks like, from cursor.aseprite, which the renderer
+    // draws it with.
+    pub(crate) pointer_sprite: PointerSprite,
     // What the PerfBar's buttons look like, from their .aseprite files.
     pub(crate) button_sprites: ButtonSprites,
     pub(crate) draw: DrawList,
@@ -240,7 +241,7 @@ impl Interface {
             && self.environment.cursor_mode == CursorMode::GameInput
             && let Some(at) = self.input.pointer
         {
-            self.pointer_sprite.draw(&mut self.draw, at);
+            self.draw.draw_pointer(at);
         }
     }
 

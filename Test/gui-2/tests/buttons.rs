@@ -84,7 +84,7 @@ fn drawn_bar_text(app: &Headless<Watching>) -> String {
     let advance = app.ui.fonts().advance() as i32;
     let bottom = app.ui.content_top() as i32;
     let mut text = Vec::new();
-    for quad in app.ui.draw_list().quads().filter(|quad| quad.glyph != SOLID && quad.area.top < bottom) {
+    for quad in app.ui.draw_list().quads().iter().filter(|quad| quad.glyph != SOLID && quad.area.top < bottom) {
         let column = ((quad.origin[0] - 2) / advance) as usize;
         text.resize(text.len().max(column + 1), b' ');
         text[column] = quad.glyph as u8;
@@ -181,7 +181,7 @@ fn the_cursor_button_switches_the_cursor_s_mode_on_the_frame_of_its_press() {
     assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
     press(&mut app, BarButton::Cursor);
     assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
-    assert!(app.ui.draw_list().pointer_quads().is_empty(), "Windows draws its own cursor");
+    assert!(app.ui.draw_list().pointer().is_none(), "Windows draws its own cursor");
     assert_eq!(interface_state(&app, "CursorMode"), Value::from("Windows"));
     // It stays, through its release and the frames after it.
     app.send(&[RELEASE]).frames(2);
@@ -191,7 +191,7 @@ fn the_cursor_button_switches_the_cursor_s_mode_on_the_frame_of_its_press() {
     let at = app.area("CursorButton").center();
     app.send(&[Event::PointerMoved(at), PRESS]);
     assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
-    assert!(!app.ui.draw_list().pointer_quads().is_empty());
+    assert!(app.ui.draw_list().pointer().is_some());
     assert_eq!(interface_state(&app, "CursorMode"), Value::from("GameInput"));
 }
 
