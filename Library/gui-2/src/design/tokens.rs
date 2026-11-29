@@ -8,7 +8,7 @@
 //   test program's, which is 10 pixels from the window's edges, and the
 //   window's buttons, which fill the PerfBar's height against the window's
 //   top and right edges.
-// - Lines, like the PerfBar's divider and a card's border, are a pixel
+// - Lines, like the PerfBar's divider and a card's border, are 2 pixels
 //   thick.
 //
 // So every size comes from the font's glyphs and these, and the layout
@@ -28,4 +28,4 @@ pub const PADDING: f32 = 2.0;
 // Between a card in a corner of the window and the window's edges.
 pub const CORNER_MARGIN: f32 = 10.0;
 // Dividers' and borders' thickness.
-pub const LINE: f32 = 1.0;
+pub const LINE: f32 = 2.0;

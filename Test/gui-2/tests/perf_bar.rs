@@ -2,7 +2,7 @@
 // every label and value stays in the same columns whatever the stats are,
 // each value padded on its left to its longest's width, numbers that aren't
 // known yet are dashes, the bar's text is 2 pixels inside it, a pixel
-// between characters, over a line a pixel tall, and stops in whole
+// between characters, over a line 2 pixels tall, and stops in whole
 // characters 2 pixels before the window's buttons. It goes on measuring over
 // the error page of a setup that isn't supported, and says VSync from the
 // frame that F10 switches it. What holds here holds however the font's
@@ -144,7 +144,7 @@ fn rgb(color: Color) -> [u8; 3] {
 }
 
 #[test]
-fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
+fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_2_pixels_tall() {
     let app = Headless::new(Empty);
     let fonts = app.ui.fonts();
     let (height, width) = (bar_height(fonts) as i32, WINDOW_WIDTH as i32);
@@ -154,7 +154,7 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_a_pixel_tall() {
     // Black on white, as gui.aseprite draws it.
     let quads = bar_quads(&app);
     assert_eq!((quads[0].area, quads[0].rgb()), (PixelRect::new(0, 0, width, height), rgb(Color::WHITE)));
-    assert_eq!((quads[1].area, quads[1].rgb()), (PixelRect::new(0, height, width, height + 1), rgb(Color::BLACK)));
+    assert_eq!((quads[1].area, quads[1].rgb()), (PixelRect::new(0, height, width, height + 2), rgb(Color::BLACK)));
     // The text's glyphs, a pixel apart, from 2 pixels inside the bar's top
     // left corner: blank ones, like space's, draw nothing.
     let text = app.ui.perf_bar_text().unwrap();

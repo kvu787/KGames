@@ -1,5 +1,5 @@
 // A card, as the library's gui.aseprite draws one: a white box with a black
-// border a pixel thick, and what's in it 2 pixels inside the border.
+// border 2 pixels thick, and what's in it 2 pixels inside the border.
 //
 //     tree.card(Some("Settings"), rect, |tree, content| {
 //         tree.draw(Rect::new(content.x, content.y, content.width, 13.0), Text::new("Settings"));

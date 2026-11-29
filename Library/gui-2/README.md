@@ -111,8 +111,8 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 | Everything else: text and the edges of what it's in, like the   | 2      |
 | PerfBar's and a card's, and widgets                             |        |
 
-Lines, like the PerfBar's divider and a card's border, are a pixel thick. Text is the pixel font at
-its own size, in one style. So every size comes from the font's glyphs and these, and follows the
+Lines, like the PerfBar's divider and a card's border, are 2 pixels thick. Text is the pixel font
+at its own size, in one style. So every size comes from the font's glyphs and these, and follows the
 font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 15. A
 widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
@@ -129,7 +129,7 @@ tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-
 
 | Widget                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |
-| `Card` (`widgets/card.rs`)      | A white box with a black border a pixel thick, and what's in it    |
+| `Card` (`widgets/card.rs`)      | A white box with a black border 2 pixels thick, and what's in it   |
 |                                 | 2 pixels inside the border, `tree.card`                            |
 | `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
@@ -410,9 +410,9 @@ along its top meanwhile, goes on measuring its frames, and its [buttons](#button
 `Headless::unsupported_frame` runs a frame of the error page in a test.
 
 The top of every program's client area is the library's: its [PerfBar](#perfbar), and the line
-under it, 18 pixels with the font's 13-pixel glyphs. The program has the rest, `ui.bounds()`, which
+under it, 19 pixels with the font's 13-pixel glyphs. The program has the rest, `ui.bounds()`, which
 starts at `ui.content_top()`. Lay out cards in fixed pixels for the client area, which leaves the
-program 2560 × 1422. A 3D view may still fill the window, under the PerfBar. The error page says
+program 2560 × 1421. A 3D view may still fill the window, under the PerfBar. The error page says
 what's wrong in the pixel font, a line each, from 2 pixels inside the program's part of the
 window.
 
@@ -480,7 +480,7 @@ processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
 
 Every program's window shows its performance along its top, in the PerfBar
 (`application/performance.rs`, drawn by `widgets/shell.rs`), exactly as gui.aseprite draws it: one
-line of text, black, 2 pixels inside a white bar, with a black line a pixel tall under it, across
+line of text, black, 2 pixels inside a white bar, with a black line 2 pixels tall under it, across
 the window. It shows the frames over the last second, and the input latency over the second before
 the newest frame known on the screen, since Windows' events about presents come late: about 15 ms,
 as PresentTiming flushes ETW's buffers every 8 ms. Its sections go one after another from its left,
