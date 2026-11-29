@@ -210,6 +210,7 @@ impl Modifiers {
     pub const SHIFT: Modifiers = Modifiers::new(false, true, false);
     pub const ALT: Modifiers = Modifiers::new(false, false, true);
     pub const CONTROL_SHIFT: Modifiers = Modifiers::new(true, true, false);
+    pub const CONTROL_SHIFT_ALT: Modifiers = Modifiers::new(true, true, true);
 
     pub const fn new(control: bool, shift: bool, alt: bool) -> Self {
         Self { control, shift, alt }
@@ -228,6 +229,10 @@ pub struct Shortcut {
 }
 
 impl Shortcut {
+    // The interface's, which switches vertical sync (see input/events.rs):
+    // F10's press while Ctrl, Shift and Alt are held. No program gets it.
+    pub const TOGGLE_VERTICAL_SYNC: Shortcut = Shortcut::new(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
+
     // The platform's, which quits (see input/reader.rs): F12's press while
     // Ctrl, Shift and Alt are held. It never reaches the interface.
     pub const QUIT: Shortcut = Shortcut::new(Modifiers::new(true, true, true), Key::F12);

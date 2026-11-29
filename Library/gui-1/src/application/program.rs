@@ -81,7 +81,7 @@ pub trait Program {
 
 // How the library runs a program. Every program starts in the theme and
 // vertical sync that its Settings.json says, unless the command line says
-// otherwise, and F9 and F10 switch them.
+// otherwise, and F9 and Ctrl+Shift+Alt+F10 switch them.
 #[derive(Clone, Debug)]
 pub struct Options {
     // The program's name, like "SimplePaintDemo".

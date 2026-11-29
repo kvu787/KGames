@@ -18,8 +18,9 @@
 // DXGI's queue has room again only once the last frame has gone to the
 // screen, so the loop waits for that, and for messages, instead of spinning:
 // a frame couldn't begin any sooner, and the input is still read as soon as
-// one can. F10 switches it on and off. Without it, frames present as soon as
-// they're drawn, and may tear, and the loop spins, for the lowest latency.
+// one can. Ctrl+Shift+Alt+F10 switches it on and off. Without it, frames
+// present as soon as they're drawn, and may tear, and the loop spins, for the
+// lowest latency.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is

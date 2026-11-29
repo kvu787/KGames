@@ -377,8 +377,8 @@ impl Interface {
             ThemeKind::Light => (Color::hex(0xFFFFFF), Color::hex(0x000000)),
             ThemeKind::Dark => (Color::hex(0x000000), Color::hex(0xFFFFFF)),
         };
-        // Vertical sync from this frame on, as F10 switches it, not as of the
-        // summary, as wide whether it's on or off.
+        // Vertical sync from this frame on, as Ctrl+Shift+Alt+F10 switches
+        // it, not as of the summary, as wide whether it's on or off.
         let vertical_sync = if self.environment.vertical_sync { "on " } else { "off" };
         {
             let mut painter = self.painter();

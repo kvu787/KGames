@@ -61,16 +61,16 @@ Shortcuts, while the demo's window has focus:
 | `F2`                 | Clear the event log                                                    |
 | `F3`                 | Rumble test on or off. The gamepad's sticks then drive its grip motors |
 | `F9`                 | Switches between the light and dark themes                             |
-| `F10`                | Switches vertical sync on or off                                       |
+| `Ctrl+Shift+Alt+F10` | Switches vertical sync on or off, as in every KGames program           |
 | `Ctrl+Shift+Alt+F11` | Switches between the drawn pointer and Windows' cursor, as in every    |
 |                      | KGames program                                                         |
 | `Ctrl+Shift+Alt+F12` | Quits, as in every KGames program                                      |
 
-The demo reads `F2` and `F3` from GameInput's readings, like any other key. `F9` and `F10` are
-Library/gui-1's, which reads them from the same readings, as in every KGames program, so
-the demo doesn't also switch on them, which would switch them back. `Ctrl+Shift+Alt+F11` and
-`Ctrl+Shift+Alt+F12` are too, and the demo's cards show their keys as GameInput read them, like
-any keys, but do nothing with them.
+The demo reads `F2` and `F3` from GameInput's readings, like any other key. `F9` and
+`Ctrl+Shift+Alt+F10` are Library/gui-1's, which reads them from the same readings, as in every
+KGames program, so the demo doesn't also switch on them, which would switch them back.
+`Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are too, and the demo's cards show their keys as
+GameInput read them, like any keys, but do nothing with them.
 
 ### Rumble test
 
@@ -229,7 +229,7 @@ it doesn't exist, the demo writes it with the defaults:
 | ------------------------- | --------------------------------------------------------------------------- |
 | `Display`                 | `"Primary"`, or the identifier of the display to open on                    |
 | `VerticalSync`            | Whether frames wait for the screen's refresh, and never tear, or present at |
-|                           | once, and may tear. `F10` switches it                                       |
+|                           | once, and may tear. `Ctrl+Shift+Alt+F10` switches it                        |
 | `Theme`                   | `"Light"` or `"Dark"`, the theme that the demo starts in. `F9` switches it  |
 | `Cursor`                  | `"GameInput"` or `"Windows"`, the cursor that the demo starts with: the     |
 |                           | pointer that it draws, or Windows' own. `Ctrl+Shift+Alt+F11` switches it    |
@@ -353,8 +353,8 @@ Library/gui-1's main loop does most of it (see its
 time, the loop waits until the GPU and DXGI can take another, and only then reads GameInput,
 whose readings the demo's `update` takes, so no readings age during the wait. The demo starts with vertical
 sync on, as its settings say, so its frames wait for the screen's refresh, and never tear. With
-`F10`, or `"VerticalSync": false` in the [settings](#settings-file), they're presented without
-waiting, and the loop spins instead of waiting, so the demo draws thousands of frames a second, and
+`Ctrl+Shift+Alt+F10`, or `"VerticalSync": false` in the [settings](#settings-file), they're
+presented without waiting, and the loop spins instead of waiting, so the demo draws thousands of frames a second, and
 whenever the screen takes a frame, the newest one read its input a fraction of a millisecond
 earlier. The window draws with the GPU that its monitor is an output of, and the process opts out
 of power throttling, so its frames are paced the same in the background. On the development
@@ -443,7 +443,7 @@ readings are at the time of its frame.
 |              | the start, at the frame's time                                                  |
 
 The window's own keys and mouse are the script's `Key`, `Click`, `Move` and other steps, which the
-combo box, the Devices card's rows and the library's `F9` and `F10` read, like
+combo box, the Devices card's rows and the library's `F9` and `Ctrl+Shift+Alt+F10` read, like
 `{ "Frame": 2, "Key": "F9" }`.
 
 The state that scripts save and check has what the cards show, the log's 10 newest lines, and the
@@ -463,7 +463,7 @@ nothing on it.
 | --------------- | ------------------------------------------------------------------------------- |
 | `DeviceTooltip` | Rests the pointer on two devices' rows, and shows their tooltips                |
 | `Gamepad`       | Presses buttons and moves sticks and triggers, lets go, and disconnects         |
-| `Keyboard`      | Holds keys, clears the log with `F2`, and logs `F10`, which is the library's    |
+| `Keyboard`      | Holds keys, clears the log with `F2`, and logs the library's VSync shortcut     |
 | `Mouse`         | Moves a mouse, presses its buttons, and turns its wheel                         |
 | `Overview`      | Gives every card something to show, for a look at the whole window              |
 | `Picker`        | Picks gamepads with the combo box, with clicks and keys, and closes its list    |

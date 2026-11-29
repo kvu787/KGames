@@ -1,7 +1,7 @@
 // What the mouse and the window do to GameInputDemo's cards: the combo box
 // that picks which gamepad to listen to, what its list offers, the Devices
-// card's list, its rows and their tooltips, focus and F10, through the
-// cards' real layout, which Library/gui-1's Headless draws without a
+// card's list, its rows and their tooltips, focus and vertical sync's
+// shortcut, through the cards' real layout, which Library/gui-1's Headless draws without a
 // window. And one frame drawn with the GPU, offscreen.
 
 use game_input_demo::cards::{DEVICE_ROWS, GAMEPAD_COLUMN, GAMEPAD_COMBO_BOX, STICK_GRAPH};
@@ -14,7 +14,7 @@ use gui_1::tokens::{
     APP_BAR_HEIGHT, BODY, CARD_HEADER_GAP, CARD_HEADER_HEIGHT, CARD_PADDING, PAGE_PADDING, PERF_BAR_HEIGHT, SPACE_S, STATUS_BAR_HEIGHT,
     WINDOW_HEIGHT, WINDOW_WIDTH,
 };
-use gui_1::{Event, Headless, Key, Point, Program, Rect, Theme, ThemeKind};
+use gui_1::{Event, Headless, Key, Modifiers, Point, Program, Rect, Theme, ThemeKind};
 use json::Value;
 
 // The demo, drawn once, with gamepads of these names connected, so that the
@@ -200,16 +200,16 @@ fn without_game_input_there_is_nothing_to_point_at() {
 }
 
 #[test]
-fn f10_switches_vertical_sync_from_the_window_and_not_through_game_input() {
+fn ctrl_shift_alt_f10_switches_vertical_sync_from_the_window_and_not_through_game_input() {
     let mut app = demo(&[]);
     step(&mut app, r#"{ "Connect": { "Id": 9, "Name": "Keys", "Input": ["Keyboard"] } }"#);
-    app.key(Key::F10);
+    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
     assert!(!app.vertical_sync());
-    // GameInput reads the same key, which mustn't switch it back.
-    step(&mut app, r#"{ "Keyboard": { "Id": 9, "Down": ["F10"] } }"#);
+    // GameInput reads the same keys, which mustn't switch it back.
+    step(&mut app, r#"{ "Keyboard": { "Id": 9, "Down": ["Ctrl", "Shift", "Alt", "F10"] } }"#);
     step(&mut app, r#"{ "Keyboard": { "Id": 9, "Down": [] } }"#);
     assert!(!app.vertical_sync());
-    assert_eq!(input(&app).log[1].text, "Keys: F10 down");
+    assert_eq!(input(&app).log[1].text, "Keys: Ctrl down, Shift down, Alt down, F10 down");
 }
 
 #[test]

@@ -21,7 +21,7 @@ pub struct CommonSettings {
     // "Primary", or the identifier of the display to open on.
     pub display: String,
     // Whether frames start waiting for vertical sync, unless the command
-    // line says otherwise. F10 switches it.
+    // line says otherwise. Ctrl+Shift+Alt+F10 switches it.
     pub vertical_sync: bool,
     // The theme that the program starts in, which F9 switches.
     pub theme: ThemeKind,

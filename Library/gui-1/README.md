@@ -53,7 +53,7 @@ impl Program for Volume {
 
     fn view(&self, ui: &mut Ui) -> Tree<Message> {
         let mut tree = Tree::new();
-        let shell = tree.shell(ui, AppBar::new(Icon::Volume, "Volume"), false, Some(vec![Status::shortcut("F10", "VSync")]));
+        let shell = tree.shell(ui, AppBar::new(Icon::Volume, "Volume"), false, Some(vec![Status::shortcut("F9", "Theme")]));
         tree.card(ui, None, shell.page.left_strip(400.0).top_strip(200.0), Card::new("Output"), |_, card, area| {
             let mut area = area.content;
             let slider = Slider::new(self.level, 0.0, 100.0).step(1.0).header("Level").show_value(0).on_change(Message::Set);
@@ -370,8 +370,12 @@ before, but reports gamepads' whole state, their held buttons too.
   frame, `view` too, so no frame mixes the two; `ui.theme().kind` says which it is. Every widget,
   card and color role follows by itself, as long as the program colors with `ui.theme()` each
   frame.
-- `F10` switches vertical sync on or off, whatever `VerticalSync`, `--vsync` or `--no-vsync`
-  started it as, and the [PerfBar](#perfbar) says which. A program's own command for it calls
+- `Ctrl+Shift+Alt+F10` switches vertical sync on or off, whatever `VerticalSync`, `--vsync` or
+  `--no-vsync` started it as, and the [PerfBar](#perfbar) says which. It's the interface's: it's
+  `F10`'s press while Ctrl, Shift and Alt are held, which the interface takes in its step, so no
+  program gets that press, or the key's release. The presses of the modifiers before it reach the
+  program, as any keys do, and `F10` alone, with fewer of them, or pressed before them, is a key
+  like any other. Scripts and tests press it like any shortcut. A program's own command for it calls
   `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says whether it's on.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
@@ -392,8 +396,9 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `F9` and `F10` are the library's in every program, even while a text field has focus or a
-  dialog is open, so a program mustn't also use them for something else.
+- `F9` and `Ctrl+Shift+Alt+F10` are the library's in every program, even while a text field has
+  focus or a dialog is open, so a program mustn't also use `F9` for something else, and never gets
+  the other.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -473,9 +478,9 @@ Programs start with vertical sync on or off as `VerticalSync` says, unless `--vs
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
 another only once the last one has gone to the screen, so the loop waits for that, and for
 messages, instead of spinning: a frame couldn't begin any sooner, and the input is still read as
-soon as one can. `F10` switches it on and off while the program runs. With it off, frames present
-as soon as they're drawn, and may tear, and the loop spins, so that the input that reaches the
-screen is as fresh as it can be.
+soon as one can. `Ctrl+Shift+Alt+F10` switches it on and off while the program runs. With it off,
+frames present as soon as they're drawn, and may tear, and the loop spins, so that the input that
+reaches the screen is as fresh as it can be.
 
 RunInBackground's test runs also start light, with `--theme Light`, whatever the program's
 settings say, so that scripts start the same way whatever someone set for themselves. They use
@@ -505,7 +510,7 @@ between each label and its value, as in `FPS = 100.00`. It changes what it says 
 | `Lookback`      | How many seconds back the stats look, 1                                                       |
 | `Mode`          | How frames reach the screen, one of PresentTiming's present modes                             |
 | `Flip`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh |
-| `VSync`         | Whether frames wait for vertical sync, `on` or `off`. `F10` switches it                       |
+| `VSync`         | Whether frames wait for vertical sync, `on` or `off`. `Ctrl+Shift+Alt+F10` switches it        |
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
 PresentMon's `AllowsTearing`, not whether the program lets frames tear. Without a variable refresh
@@ -579,8 +584,8 @@ real pipeline:
 let mut app = Headless::new(Volume { level: 50.0 });
 app.click("Mute");
 assert_eq!(app.program.level, 0.0);
-app.key(Key::F10);
-assert!(!app.vertical_sync());
+app.key(Key::F9);
+assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
 ```
 
 `render` draws the last frame offscreen with the GPU, with the program's 3D, for tests that check

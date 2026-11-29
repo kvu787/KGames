@@ -359,7 +359,7 @@ fn text_lays_out_with_directwrite() {
 
 // The README's example program, which must keep working as it says.
 mod readme {
-    use gui_1::{AppBar, Button, Card, Context, Headless, Icon, Key, Program, Slider, Status, Tree, Ui};
+    use gui_1::{AppBar, Button, Card, Context, Headless, Icon, Key, Program, Slider, Status, ThemeKind, Tree, Ui};
 
     #[derive(Clone)]
     enum Message {
@@ -387,7 +387,7 @@ mod readme {
 
         fn view(&self, ui: &mut Ui) -> Tree<Message> {
             let mut tree = Tree::new();
-            let shell = tree.shell(ui, AppBar::new(Icon::Volume, "Volume"), false, Some(vec![Status::shortcut("F10", "VSync")]));
+            let shell = tree.shell(ui, AppBar::new(Icon::Volume, "Volume"), false, Some(vec![Status::shortcut("F9", "Theme")]));
             tree.card(ui, None, shell.page.left_strip(400.0).top_strip(200.0), Card::new("Output"), |_, card, area| {
                 let mut area = area.content;
                 let slider = Slider::new(self.level, 0.0, 100.0).step(1.0).header("Level").show_value(0).on_change(Message::Level);
@@ -404,8 +404,8 @@ mod readme {
         app.frame();
         app.click("Mute");
         assert_eq!(app.program.level, 0.0);
-        app.key(Key::F10);
-        assert!(!app.vertical_sync());
+        app.key(Key::F9);
+        assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
     }
 }
 

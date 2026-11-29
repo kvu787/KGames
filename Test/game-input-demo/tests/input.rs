@@ -726,11 +726,11 @@ fn shortcuts_run_once_for_each_press() {
     input.update(true);
     assert!(!input.rumble_enabled);
 
-    // F10 is the library's, which reads the same readings, so to the demo
-    // it's only a key, which is logged.
-    step(&mut input, r#"{ "Keyboard": { "Id": 3, "Down": ["F10"] } }"#);
+    // Ctrl+Shift+Alt+F10 is the library's, which reads the same readings, so
+    // to the demo they're only keys, which are logged.
+    step(&mut input, r#"{ "Keyboard": { "Id": 3, "Down": ["Ctrl", "Shift", "Alt", "F10"] } }"#);
     input.update(true);
-    assert!(log(&input)[0].starts_with("Keys: F10 down"), "{:?}", log(&input));
+    assert!(log(&input)[0].starts_with("Keys: Ctrl down, Shift down, Alt down, F10 down"), "{:?}", log(&input));
 
     // The log is cleared after the key press is logged.
     step(&mut input, r#"{ "Keyboard": { "Id": 3, "Down": ["F2"] } }"#);

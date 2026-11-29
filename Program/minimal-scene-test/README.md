@@ -24,8 +24,8 @@ ignores input without focus, and supports the one
 |            | and the cube's paint their color on faces that face up, and the sphere's    |
 |            | has equal Dark and Light Points, a constant color                           |
 | Background | #4c4c4c                                                                     |
-| Frames     | Waiting for vertical sync or not, as `Settings.json` says, until `F10`      |
-|            | switches it. Without antialiasing                                           |
+| Frames     | Waiting for vertical sync or not, as `Settings.json` says, until            |
+|            | `Ctrl+Shift+Alt+F10` switches it. Without antialiasing                      |
 
 The scene fills the window, with its own depth buffer, and the card goes over it.
 Library/gui-1's main loop reads the input and the time right before it draws a frame, and

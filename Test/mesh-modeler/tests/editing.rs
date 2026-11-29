@@ -869,12 +869,12 @@ fn menus_run_commands() {
 }
 
 #[test]
-fn f10_and_the_view_menu_switch_vertical_sync_once() {
+fn ctrl_shift_alt_f10_and_the_view_menu_switch_vertical_sync_once() {
     let mut app = modeler("VerticalSync");
-    // The library switches it on F10, and the modeler's keys leave F10 to
-    // it, so one press switches it once, from the on that it starts as.
+    // The library switches it on Ctrl+Shift+Alt+F10, which never reaches the
+    // modeler, so one press switches it once, from the on that it starts as.
     assert!(app.vertical_sync());
-    app.key(Key::F10);
+    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
     assert!(!app.vertical_sync());
     app.click("Menu/View");
     app.click("Menu/View/Menu/VSync");

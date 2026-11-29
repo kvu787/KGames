@@ -14,7 +14,7 @@ use gui_1::controls::MENU_BAR_HEIGHT;
 use gui_1::graphics::{AdapterChoice, Gpu, Image, write_png};
 use gui_1::tokens::PERF_BAR_HEIGHT;
 use gui_1::{
-    Button, Canvas, Card, CheckBox, Color, ComboBox, Context, Cursor, Event, Headless, Icon, Interface, Key, ListView, MenuBar, MenuItem, MouseButton, Palette,
+    Button, Canvas, Card, CheckBox, Color, ComboBox, Context, Cursor, Event, Headless, Icon, Interface, Key, ListView, MenuBar, MenuItem, Modifiers, MouseButton, Palette,
     Point, Program, RadioGroup, Rect, ScrollArea, Segmented, SelectorBar, Sense, Slider, Text, Theme, ThemeKind, ToggleSwitch, Tree, Ui, View, Widget, unsupported_setup,
 };
 
@@ -522,7 +522,7 @@ fn the_perf_bar_says_whether_vertical_sync_is_on() {
     // A second of frames, so that the PerfBar has a frame rate to show.
     app.wait(1.0);
     let on = app.render(&mut gpu).unwrap();
-    app.key(Key::F10);
+    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
     let off = app.render(&mut gpu).unwrap();
     save(&on, "VerticalSyncOn");
     save(&off, "VerticalSyncOff");

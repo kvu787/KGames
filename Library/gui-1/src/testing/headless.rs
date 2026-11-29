@@ -9,8 +9,8 @@
 // it does:
 //
 //     let mut app = Headless::new(program);
-//     app.click("Save").key(Key::F10);
-//     assert!(!app.vertical_sync());
+//     app.click("Save").key(Key::F9);
+//     assert_eq!(app.ui.theme().kind, ThemeKind::Dark);
 //
 // Most run one frame, whose output came from their input. A gesture runs one
 // for each of its frames: a click or a key two, the second with the
@@ -111,7 +111,7 @@ impl<P: Program> Headless<P> {
     }
 
     // Whether frames would wait for vertical sync, which a test's frames
-    // start with, as a real run's do, and F10 switches.
+    // start with, as a real run's do, and Ctrl+Shift+Alt+F10 switches.
     pub fn vertical_sync(&self) -> bool {
         self.ui.vertical_sync()
     }

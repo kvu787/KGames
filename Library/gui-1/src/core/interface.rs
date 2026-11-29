@@ -47,7 +47,7 @@ pub struct Environment {
     pub display: String,
     pub display_name: String,
     // Whether frames wait for the screen, and never tear, or present at
-    // once, and may tear, which F10 switches.
+    // once, and may tear, which Ctrl+Shift+Alt+F10 switches.
     pub vertical_sync: bool,
     // Whether input comes from a script instead of the user.
     pub scripted: bool,
@@ -633,7 +633,7 @@ impl Interface {
             self.active_buttons.retain(|button| input.button_down(*button));
             self.active = self.active_buttons.last().map(|button| (active, *button));
         }
-        if self.input.key_pressed(Key::F10) {
+        if self.input.vertical_sync_shortcut() {
             // The frame presents with the new setting, so the PerfBar says
             // it from this very frame; the loop re-reads the truth after.
             self.environment.vertical_sync = !self.environment.vertical_sync;
@@ -1077,7 +1077,7 @@ impl Interface {
 
     // Whether a text field with focus takes the key: every key pressed
     // without Ctrl, but the function keys. Ctrl's shortcuts, like Ctrl+S,
-    // and F9 and F10, stay the program's and the window's.
+    // and the function keys, like F9, stay the program's and the window's.
     fn is_typed(&self, key: Key) -> bool {
         self.typing && !key.is_function() && !self.input.modifiers().control
     }
@@ -1387,7 +1387,8 @@ impl<M> Context<'_, M> {
         self.inner.toggle_theme();
     }
 
-    // Switches vertical sync, as F10 does, from this frame's present on.
+    // Switches vertical sync, as Ctrl+Shift+Alt+F10 does, from this frame's
+    // present on.
     pub fn toggle_vertical_sync(&mut self) {
         self.inner.environment.vertical_sync = !self.inner.environment.vertical_sync;
         self.inner.requests.push(Request::ToggleVerticalSync);

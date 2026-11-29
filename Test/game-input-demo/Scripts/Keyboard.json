@@ -10,8 +10,8 @@
     { "Frame": 6, "Expect": { "Keyboard": { "Keys": [] }, "Latest": ["A up", "Left up", "Shift up", "7 up"] } },
     { "Frame": 8, "Program": { "Keyboard": { "Id": 1, "Down": ["F2"] } } },
     { "Frame": 8, "Expect": { "Log": [] } },
-    { "Frame": 10, "Program": { "Keyboard": { "Id": 1, "Down": ["F10"] } } },
+    { "Frame": 10, "Program": { "Keyboard": { "Id": 1, "Down": ["Ctrl", "Shift", "Alt", "F10"] } } },
     { "Frame": 11, "Program": { "Keyboard": { "Id": 1, "Down": [] } } },
-    { "Frame": 11, "Expect": { "Interface": { "VerticalSync": true }, "Log": ["Keys: F10 up", "Keys: F10 down, F2 up"] } }
+    { "Frame": 11, "Expect": { "Interface": { "VerticalSync": true }, "Log": ["Keys: Ctrl up, Shift up, Alt up, F10 up", "Keys: Ctrl down, Shift down, Alt down, F10 down, F2 up"] } }
   ]
 }

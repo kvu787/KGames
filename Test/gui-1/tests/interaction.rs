@@ -1098,26 +1098,71 @@ fn a_number_box_takes_what_was_typed_with_enter_only() {
     assert_eq!(app.program.number, 5, "05 is 5, without the 7 that was left");
 }
 
-// F10's very frame already says the new setting, PerfBar and state alike.
+// The keys that each step gave a program, as pressed and as let go of.
+#[derive(Default)]
+struct Recorder {
+    pressed: Vec<Key>,
+    released: Vec<Key>,
+}
+
+impl Program for Recorder {
+    type Message = (Vec<Key>, Vec<Key>);
+
+    fn title(&self) -> String {
+        "Recorder".to_string()
+    }
+
+    fn input(&self, ui: &Ui) -> Vec<Self::Message> {
+        vec![(ui.input().keys_pressed().to_vec(), ui.input().keys_released().to_vec())]
+    }
+
+    fn update(&mut self, (pressed, released): Self::Message, _ui: &mut Context<Self::Message>) {
+        self.pressed.extend(pressed);
+        self.released.extend(released);
+    }
+
+    fn view(&self, _ui: &mut Ui) -> Tree<Self::Message> {
+        Tree::new()
+    }
+}
+
+// Ctrl+Shift+Alt+F10's very frame already says the new setting, and the
+// program gets the modifiers, but neither F10's press nor its release.
 #[test]
-fn f10_shows_the_new_vertical_sync_on_its_own_frame() {
-    let mut app = Headless::new(Test::default());
-    app.frame();
-    app.queue(&[Event::KeyPressed(Key::F10)]).frame();
+fn ctrl_shift_alt_f10_switches_vertical_sync_on_its_own_frame_and_never_reaches_the_program() {
+    let mut app = Headless::new(Recorder::default());
+    app.queue(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]).frame();
     assert!(!app.vertical_sync());
     assert_eq!(app.ui.state().get("VerticalSync"), Some(&Value::Bool(false)));
+    assert_eq!(app.program.pressed, [Key::CONTROL, Key::SHIFT, Key::ALT]);
+    assert!(!app.ui.input().key_down(Key::F10));
+    app.send(&[Event::KeyReleased(Key::F10)]);
+    assert!(app.program.released.is_empty());
+    assert!(!app.vertical_sync());
+}
+
+// F10 alone, with fewer of the modifiers, or pressed before them, is a key
+// like any other, which switches nothing.
+#[test]
+fn f10_otherwise_is_only_a_key() {
+    let mut app = Headless::new(Recorder::default());
+    app.send(&[Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    app.send(&[Event::KeyPressed(Key::F10), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F10)]);
+    assert!(app.vertical_sync());
+    assert_eq!(app.program.pressed, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
+    assert_eq!(app.program.released, [Key::F10; 3]);
 }
 
 #[test]
-fn f10_switches_vertical_sync_even_while_a_text_field_has_focus() {
+fn ctrl_shift_alt_f10_switches_vertical_sync_even_while_a_text_field_has_focus() {
     let mut app = Headless::new(Test::default());
     // It starts on, as Headless::new starts a program.
     assert!(app.vertical_sync());
-    app.key(Key::F10);
+    app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
     assert!(!app.vertical_sync());
     assert_eq!(app.ui.state().get("VerticalSync"), Some(&Value::Bool(false)));
-    // A text field takes what's typed, but not the function keys.
-    app.click("Field").key(Key::F10);
+    app.click("Field").key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
     assert!(app.vertical_sync());
     assert_eq!(app.ui.state().get("VerticalSync"), Some(&Value::Bool(true)));
     assert!(app.program.text.is_empty());
