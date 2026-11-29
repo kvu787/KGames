@@ -108,8 +108,9 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 | the window's edges                                              |        |
 | The PerfBar's [buttons](#buttons), which fill its height, and   | 0      |
 | the window's top and right edges                                |        |
+| A card's border and what's in it                                | 4      |
 | Everything else: text and the edges of what it's in, like the   | 2      |
-| PerfBar's and a card's, and widgets                             |        |
+| PerfBar's, and widgets                                          |        |
 
 Lines, like the PerfBar's divider and a card's border, are 2 pixels thick. Text is the pixel font
 at its own size, in one style. So every size comes from the font's glyphs and these, and follows the
@@ -130,7 +131,7 @@ tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-
 | Widget                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |
 | `Card` (`widgets/card.rs`)      | A white box with a black border 2 pixels thick, and what's in it   |
-|                                 | 2 pixels inside the border, `tree.card`                            |
+|                                 | 4 pixels inside the border, `tree.card`                            |
 | `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
 | (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |

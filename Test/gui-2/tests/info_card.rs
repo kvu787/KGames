@@ -3,7 +3,7 @@
 // left corner, and F2, which shows and hides it. What holds here holds
 // however the font's glyphs are drawn.
 
-use gui_2::tokens::{CORNER_MARGIN, LINE, PADDING};
+use gui_2::tokens::{CARD_PADDING, CORNER_MARGIN, LINE};
 use gui_2::{Card, Context, Headless, InfoCard, Key, Program, Size, Startup, Tree, Ui};
 
 struct Test {
@@ -75,8 +75,12 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
         assert!(line.starts_with(expected), "{line:?} isn't {expected:?}");
     }
     let content = fonts.measure_lines(shown.iter().map(String::as_str));
-    assert_eq!(Size::new(card.width, card.height), Size::new(content.width + 2.0 * (LINE + PADDING), content.height + 2.0 * (LINE + PADDING)));
+    assert_eq!(Size::new(card.width, card.height), Size::new(content.width + 2.0 * (LINE + CARD_PADDING), content.height + 2.0 * (LINE + CARD_PADDING)));
     assert_eq!(Card::size_around(content), Size::new(card.width, card.height));
+    // The first line starts inside the 2-pixel border and 4 pixels of
+    // padding.
+    let first = app.area(&format!("{}/0", InfoCard::NAME));
+    assert_eq!((first.x - card.x, first.y - card.y), (6.0, 6.0));
 }
 
 #[test]

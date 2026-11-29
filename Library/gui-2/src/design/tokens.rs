@@ -2,12 +2,12 @@
 // gui.aseprite draws it:
 //
 // - Text is the pixel font at its own size, with 1 pixel between characters.
+// - What's in a card is 4 pixels inside the card's border.
 // - Everything else is 2 pixels apart: lines of text from each other, text
-//   from the edges of what it's in, like the PerfBar's and a card's, and
-//   widgets from each other, but a card in a corner of the window, like a
-//   test program's, which is 10 pixels from the window's edges, and the
-//   window's buttons, which fill the PerfBar's height against the window's
-//   top and right edges.
+//   from the edges of what it's in, like the PerfBar's, and widgets from each
+//   other, but a card in a corner of the window, like a test program's, which
+//   is 10 pixels from the window's edges, and the window's buttons, which
+//   fill the PerfBar's height against the window's top and right edges.
 // - Lines, like the PerfBar's divider and a card's border, are 2 pixels
 //   thick.
 //
@@ -23,6 +23,8 @@ pub const WINDOW_HEIGHT: f32 = 1440.0;
 pub const CHARACTER_SPACING: u32 = 1;
 // Between lines of text.
 pub const LINE_SPACING: f32 = 2.0;
+// Between a card's border and what's in it.
+pub const CARD_PADDING: f32 = 4.0;
 // Everywhere else.
 pub const PADDING: f32 = 2.0;
 // Between a card in a corner of the window and the window's edges.
