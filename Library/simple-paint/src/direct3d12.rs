@@ -32,15 +32,17 @@ pub const fn unlit_colors_size(count: usize) -> usize {
     (count * size_of::<UnlitColor>()).next_multiple_of(CONSTANT_BUFFER_ALIGNMENT)
 }
 
-// A material's color for Unlit.hlsl: red, green and blue, as the view takes
-// them, and a fourth float that the shader doesn't read.
+// A material's color for Unlit.hlsl: red, green and blue in sRGB, from 0 to
+// 1, which is a hex code's bytes divided by 255, and a fourth float that the
+// shader doesn't read.
 pub type UnlitColor = [f32; 4];
 
 // What a pipeline draws into, and how.
 pub struct Target {
     // SimplePaint's shader outputs linear colors, so for it, this should be
     // an sRGB format, which encodes them once for display. Unlit.hlsl outputs
-    // its colors as they're given, for either kind of format.
+    // sRGB colors, so for it, this should be a format that stores them as
+    // they are, not an sRGB one.
     pub format: DXGI_FORMAT,
     // With a depth buffer, nearer surfaces hide farther ones.
     pub depth_format: Option<DXGI_FORMAT>,

@@ -122,12 +122,21 @@ The shader returns **linear RGB**, with alpha 1 supplied by the adapter. Encode 
 
 Every 3D model that isn't painted with SimplePaint is drawn with `Shaders/Unlit.hlsl`, as the [AGENTS.md](../../AGENTS.md) at the root of the repository says. Its pixel shader returns one value per material: each triangle is its material's color, as the host gives it, and no light, normal, position or view changes it.
 
-It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Define `UNLIT_COLOR_COUNT` when compiling both stages, and upload that many colors; it defaults to one. Give the colors as the render-target view takes them: linear for an sRGB view, which encodes them, or sRGB for a view that stores them as they are.
+It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Define `UNLIT_COLOR_COUNT` when compiling both stages, and upload that many colors; it defaults to one.
 
 ```rust
 let shaders = PathBuf::from(std::env::var("DEP_SIMPLE_PAINT_SHADERS").unwrap());
 shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-WX", "-D", "UNLIT_COLOR_COUNT=2"], "Unlit");
 ```
+
+Its colors are **sRGB**, as color pickers and hex codes say them, and its pipeline draws into a view that stores them as they are: `graphics::TARGET_FORMAT`, through a frame's `view`, not its `srgb_view`, which would wash them out. Divide each byte of a hex code by 255, convert nothing else, and the pixels are exactly that color:
+
+```rust
+// #3A7BD5
+const BLUE: UnlitColor = [0x3A as f32 / 255.0, 0x7B as f32 / 255.0, 0xD5 as f32 / 255.0, 1.0];
+```
+
+SimplePaint's output is linear instead, so a host that draws both binds each one's view before its draws.
 
 ## Build and verify
 
@@ -143,6 +152,6 @@ The tests include 81,940 curve comparisons, 20,000 comparisons between the speci
 
 The `shader_compilation` test compiles both shader stages of SimplePaint.hlsl and of Unlit.hlsl with the default count of one and an explicit count of three. A count of zero must fail shader compilation.
 
-The `unlit` test draws a sphere and a turned cube with Unlit.hlsl, on the preferred adapter and on WARP, through a view that stores colors as they are and through an sRGB one, and checks that every pixel they cover is exactly its material's color.
+The `unlit` test draws a sphere and a turned cube with Unlit.hlsl, on the preferred adapter and on WARP, through a view that stores colors as they are, and checks that every pixel they cover is exactly its material's sRGB color.
 
 The `model_shaders` test lists every shader in the repository, with what it draws, and fails on one that isn't listed, or on HLSL written into Rust, so that a shader for models can't come in beside SimplePaint.hlsl and Unlit.hlsl without the rule in the root's AGENTS.md being read.

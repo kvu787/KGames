@@ -6,10 +6,14 @@
 // It takes the vertices and the constant buffers that SimplePaint.hlsl's
 // adapter does, so SimplePaint's Pipeline and Mesh draw with it: an object's
 // transforms at b0, and the materials' colors at b1, as float4s, 16 bytes
-// apart, whose alpha isn't used. The host gives the colors as its view takes
-// them: linear for an sRGB view, which encodes them, or sRGB for a view that
-// stores them as they are. Define the count when compiling both entry points;
-// the host uploads that many colors.
+// apart, whose alpha isn't used. Define the count when compiling both entry
+// points; the host uploads that many colors.
+//
+// The colors are sRGB, as color pickers and hex codes say them, and the
+// target is a view that stores them as they are, like graphics'
+// TARGET_FORMAT, so nothing converts them. Unlike SimplePaint.hlsl's linear
+// output, they mustn't go through an sRGB view, which would encode them a
+// second time.
 #ifndef UNLIT_COLOR_COUNT
 #define UNLIT_COLOR_COUNT 1
 #endif

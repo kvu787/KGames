@@ -64,7 +64,9 @@ names in `DEP_SIMPLE_PAINT_SHADERS`. [Usage.md](Usage.md#use-from-a-rust-package
 `direct3d12::Mesh` validates a mesh, copies it into the GPU's own memory once with
 `Gpu::run`, and draws it with its constant buffers. The copy waits for the GPU, so make
 meshes at setup. Both work with `Shaders/Unlit.hlsl` too, which takes the same vertices and
-binds `b0` and `b1` the same way, with an array of `direct3d12::UnlitColor` at `b1`.
+binds `b0` and `b1` the same way, with an array of `direct3d12::UnlitColor` at `b1`. Unlike
+SimplePaint's, its colors are sRGB, and it draws into a view that stores them as they are, as
+[Usage.md](Usage.md#unlit-models) shows.
 
 ## Validate geometry and transforms
 

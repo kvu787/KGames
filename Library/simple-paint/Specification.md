@@ -239,8 +239,8 @@ Run the module's six tests with `cargo test -p simple-paint-tests`, as [Usage.md
 | ShaderCompilation      | Both stages of the adapter and of Unlit.hlsl, each with the default count of     |
 |                        | one, an explicit three, and a rejected zero                                      |
 | Unlit                  | A sphere and a turned cube drawn with Unlit.hlsl on the preferred hardware       |
-|                        | adapter and on WARP, through a view that stores colors as they are and an sRGB   |
-|                        | one: every pixel they cover is its material's color                              |
+|                        | adapter and on WARP, through a view that stores colors as they are: every pixel  |
+|                        | they cover is exactly its material's sRGB color                                  |
 | ModelShaders           | Every shader in the repository is listed with what it draws, and no HLSL is      |
 |                        | written into Rust                                                                |
 

@@ -26,9 +26,10 @@ widgets go on top.
 ## Frames
 
 Every frame's target is `TARGET_FORMAT`, 8-bit BGRA, with two views: `Frame::view`, which stores
-colors as they are, for the interface, whose colors are sRGB already, and `Frame::srgb_view`, which
-encodes linear colors to sRGB, for 3D shading like SimplePaint's. `DEPTH_FORMAT` is for 3D views'
-depth buffers. A frame's target is in the render target state while its commands are recorded.
+colors as they are, for colors that are sRGB already, like the interface's and unlit 3D models', and
+`Frame::srgb_view`, which encodes linear colors to sRGB, for 3D shading like SimplePaint's.
+`DEPTH_FORMAT` is for 3D views' depth buffers. A frame's target is in the render target state while
+its commands are recorded.
 
 `Presenter::present` returns the fence value that the GPU signals once it has drawn the frame, which
 a `Readback` of the frame reads after. When Present fails, it waits for the GPU to finish the frame

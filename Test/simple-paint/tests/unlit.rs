@@ -3,12 +3,11 @@
 // preferred hardware adapter and on WARP. Unlit means a pixel shader that's
 // equivalent to returning one value per material, so every pixel that they
 // cover must be its material's color, the same whichever way its triangle
-// faces. They're drawn through a frame's view that stores colors as they are,
-// with sRGB colors, which must come out exactly, and through its sRGB view,
-// with the same colors as linear, which it encodes back to within one step.
-// It fails on D3D12 debug-layer errors when the debug layer is installed.
+// faces. The colors are sRGB, drawn through a frame's view that stores them
+// as they are, so each must come out exactly. It fails on D3D12 debug-layer
+// errors when the debug layer is installed.
 
-use graphics::{AdapterChoice, Gpu, Image, Offscreen, Readback, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer};
+use graphics::{AdapterChoice, Gpu, Image, Offscreen, Readback, TARGET_FORMAT, UploadBuffer};
 use math::Matrix;
 use simple_paint::direct3d12::{Mesh, OBJECT_SIZE, Pipeline, Target, UnlitColor, unlit_colors_size};
 use simple_paint::orthographic::{build_object_transforms, make_projection};
@@ -32,19 +31,12 @@ const HEIGHT: u32 = 128;
 const PIXELS_PER_UNIT: f32 = 64.0;
 const SPHERE_RADIUS: f32 = 0.8;
 
-// An sRGB channel, as linear.
-fn linear(channel: u8) -> f32 {
-    let value = channel as f64 / 255.0;
-    let linear = if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) };
-    linear as f32
-}
-
-// Draws the sphere and the cube into a new offscreen frame, through its sRGB
-// view or the one that stores colors as they are, and reads it back.
-fn draw(gpu: &mut Gpu, srgb: bool) -> Result<Image> {
+// Draws the sphere and the cube into a new offscreen frame, through its view
+// that stores colors as they are, and reads it back.
+fn draw(gpu: &mut Gpu) -> Result<Image> {
     unsafe {
         let target = Target {
-            format: if srgb { TARGET_SRGB_FORMAT } else { TARGET_FORMAT },
+            format: TARGET_FORMAT,
             depth_format: None,
             sample_count: 1,
             // The models are convex, so without their back faces, nothing
@@ -71,7 +63,7 @@ fn draw(gpu: &mut Gpu, srgb: bool) -> Result<Image> {
             constants.write(OBJECT_SIZE * index, &[build_object_transforms(&(*world * view), &projection).unwrap()]);
         }
         let colors: [UnlitColor; COLOR_COUNT] = COLORS.map(|color| {
-            let [red, green, blue] = color.map(|channel| if srgb { linear(channel) } else { channel as f32 / 255.0 });
+            let [red, green, blue] = color.map(|channel| channel as f32 / 255.0);
             [red, green, blue, 1.0]
         });
         constants.write(colors_at, &colors);
@@ -79,7 +71,7 @@ fn draw(gpu: &mut Gpu, srgb: bool) -> Result<Image> {
         let mut offscreen = Offscreen::new(gpu, WIDTH, HEIGHT, [0.0, 0.0, 0.0, 1.0])?;
         let frame = offscreen.begin()?;
         frame.clear([0.0, 0.0, 0.0, 1.0]);
-        frame.bind(srgb, None);
+        frame.bind(false, None);
         pipeline.bind(&frame.list);
         sphere.draw(&frame.list, constants.gpu_address(0), constants.gpu_address(colors_at));
         cube.draw(&frame.list, constants.gpu_address(OBJECT_SIZE), constants.gpu_address(colors_at));
@@ -94,7 +86,7 @@ fn draw(gpu: &mut Gpu, srgb: bool) -> Result<Image> {
 // Checks that every pixel is the background or, in the sphere's half or the
 // cube's, one color, which is its material's, and returns how many pixels
 // each covers.
-fn check(image: &Image, srgb: bool) -> [usize; 2] {
+fn check(image: &Image) -> [usize; 2] {
     let names = ["sphere", "cube"];
     let mut counts = [0; 2];
     let mut drawn: [Option<[u8; 3]>; 2] = [None; 2];
@@ -110,8 +102,7 @@ fn check(image: &Image, srgb: bool) -> [usize; 2] {
             let first = *drawn[half].get_or_insert(pixel);
             assert_eq!(pixel, first, "the {} has two colors, the second at ({x}, {y})", names[half]);
             let expected = COLORS[[SPHERE, CUBE][half] as usize];
-            let off = pixel.iter().zip(expected).map(|(drawn, expected)| drawn.abs_diff(expected)).max().unwrap();
-            assert!(off <= u8::from(srgb), "the {} is {pixel:?}, not {expected:?}", names[half]);
+            assert_eq!(pixel, expected, "the {} isn't its material's color", names[half]);
             counts[half] += 1;
         }
     }
@@ -121,17 +112,14 @@ fn check(image: &Image, srgb: bool) -> [usize; 2] {
 fn main() {
     for adapter in [AdapterChoice::HighPerformance, AdapterChoice::Warp] {
         let mut gpu = Gpu::new(adapter).unwrap();
-        for srgb in [false, true] {
-            let image = draw(&mut gpu, srgb).unwrap();
-            let [sphere, cube] = check(&image, srgb);
-            // A disc of the sphere's radius, which its 32 sides cut a little
-            // short of.
-            let disc = std::f32::consts::PI * (SPHERE_RADIUS * PIXELS_PER_UNIT).powi(2);
-            assert!((disc * 0.97..=disc * 1.01).contains(&(sphere as f32)), "the sphere covers {sphere} pixels, not about {disc}");
-            // More than one face's worth.
-            assert!(cube > (PIXELS_PER_UNIT * PIXELS_PER_UNIT) as usize * 5 / 4, "the cube covers {cube} pixels");
-            let view = if srgb { "sRGB view" } else { "view that stores colors as they are" };
-            println!("{}: through the {view}, the sphere's {sphere} pixels and the cube's {cube} are each one color, its material's.", gpu.name);
-        }
+        let image = draw(&mut gpu).unwrap();
+        let [sphere, cube] = check(&image);
+        // A disc of the sphere's radius, which its 32 sides cut a little
+        // short of.
+        let disc = std::f32::consts::PI * (SPHERE_RADIUS * PIXELS_PER_UNIT).powi(2);
+        assert!((disc * 0.97..=disc * 1.01).contains(&(sphere as f32)), "the sphere covers {sphere} pixels, not about {disc}");
+        // More than one face's worth.
+        assert!(cube > (PIXELS_PER_UNIT * PIXELS_PER_UNIT) as usize * 5 / 4, "the cube covers {cube} pixels");
+        println!("{}: the sphere's {sphere} pixels and the cube's {cube} are each exactly its material's color.", gpu.name);
     }
 }

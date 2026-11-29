@@ -29,8 +29,9 @@ use windows_api_raw::*;
 
 // The format of every frame's target, swap chain or offscreen. Flip model
 // swap chains can't be sRGB, so frames have two views: this one, which
-// stores colors as they are, for the interface, whose colors are sRGB
-// already, and an sRGB one, which encodes linear colors, for 3D shading.
+// stores colors as they are, for colors that are sRGB already, like the
+// interface's and unlit 3D models', and an sRGB one, which encodes linear
+// colors, for 3D shading.
 pub const TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
 pub const TARGET_SRGB_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
 // For the depth buffers of 3D views.
