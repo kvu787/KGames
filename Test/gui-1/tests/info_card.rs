@@ -29,8 +29,6 @@ impl Program for Test {
             tree.info_card(ui, &InfoCard {
                 title: "A test",
                 description: "What it shows",
-                rows: &[("Row", "Value")],
-                keys: &[("S", "Something")],
             });
         }
         tree

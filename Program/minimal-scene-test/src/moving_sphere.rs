@@ -75,8 +75,6 @@ impl Program for MovingSphere {
                 &InfoCard {
                     title: NAME,
                     description: DESCRIPTION,
-                    rows: &[],
-                    keys: &[],
                 },
             );
         }

@@ -23,11 +23,6 @@ pub struct InfoCard<'a> {
     pub title: &'a str,
     // What the scene shows, like "A sphere moving at 8 units per second".
     pub description: &'a str,
-    // Fields after the display's, each a label and its value.
-    pub rows: &'a [(&'a str, &'a str)],
-    // The program's own keys, each with what it does, on a row under the
-    // library's: F2's, F9's and F10's.
-    pub keys: &'a [(&'a str, &'a str)],
 }
 
 impl InfoCard<'_> {
@@ -57,29 +52,23 @@ impl<M: Clone + 'static> Tree<M> {
             "Measuring".to_string()
         };
         let display = format!("{} {}", environment.display, environment.display_name);
-        let mut rows = vec![("Frame rate", rate.as_str()), ("GPU", environment.gpu.as_str()), ("Display", display.trim())];
-        rows.extend_from_slice(contents.rows);
-        let library_keys: &[(&str, &str)] = &[("F2", "Hide this"), ("F9", "Theme"), ("F10", "VSync")];
-        let key_rows: Vec<&[(&str, &str)]> = [library_keys, contents.keys].into_iter().filter(|keys| !keys.is_empty()).collect();
+        let rows = [("Frame rate", rate.as_str()), ("GPU", environment.gpu.as_str()), ("Display", display.trim())];
+        let keys = [("F2", "Hide this"), ("F9", "Theme"), ("F10", "VSync")];
         // Each key's keycaps' width, and its action's.
-        let key_widths: Vec<Vec<(f32, f32)>> = key_rows
-            .iter()
-            .map(|keys| keys.iter().map(|(key, action)| (Keycaps::width(ui.fonts(), key), ui.measure(action, CAPTION).width)).collect())
-            .collect();
+        let key_widths = keys.map(|(key, action)| (Keycaps::width(ui.fonts(), key), ui.measure(action, CAPTION).width));
         let notices = ui.notices().to_vec();
         let width = InfoCard::WIDTH;
         let notice_heights: Vec<f32> = notices.iter().map(|notice| info_bar::<M>(notice).height(ui, width - CARD_PADDING * 2.0)).collect();
 
         // The card sizes itself to its content, which goes from its top, so
         // its top is as far above the window's bottom as the card is tall:
-        // under its header, the description, the fields and the rows of
+        // under its header, the description, the fields and the row of
         // keys, SPACE_M apart, then each notice, SPACE_M under what's above
         // it.
         let line = BODY.line_height;
         let fields = rows.len() as f32 * (line + SPACE_XS) - SPACE_XS;
-        let keys_height = key_rows.len() as f32 * (SPACE_M + KEYCAP_HEIGHT);
         let notices_height: f32 = notice_heights.iter().map(|height| SPACE_M + height).sum();
-        let content = line + SPACE_M + fields + keys_height + notices_height;
+        let content = line + SPACE_M + fields + SPACE_M + KEYCAP_HEIGHT + notices_height;
         let height = CARD_PADDING * 2.0 + CARD_HEADER_HEIGHT + CARD_HEADER_GAP + content;
         let rect = Rect::new(PAGE_PADDING, ui.size().height - PAGE_PADDING - height, width, height);
         self.sized_card(ui, Some(InfoCard::NAME), rect, Card::new(contents.title).floating(), |_, card, area| {
@@ -91,17 +80,15 @@ impl<M: Clone + 'static> Tree<M> {
             }
 
             // Each key on its keycap, and what it does.
-            for (keys, widths) in key_rows.iter().zip(&key_widths) {
-                area.cut_top(SPACE_M, 0.0);
-                let row = area.cut_top(KEYCAP_HEIGHT, 0.0);
-                let mut x = row.x;
-                for ((key, action), (key_width, action_width)) in keys.iter().zip(widths) {
-                    card.draw(Rect::new(x, row.y, *key_width, row.height), Keycaps::new(*key));
-                    x += key_width + SPACE_S;
-                    let room = (row.right() - x).max(0.0);
-                    card.draw(Rect::new(x, row.y, action_width.min(room), row.height), Text::caption(*action));
-                    x += action_width.min(room) + SPACE_L;
-                }
+            area.cut_top(SPACE_M, 0.0);
+            let row = area.cut_top(KEYCAP_HEIGHT, 0.0);
+            let mut x = row.x;
+            for ((key, action), (key_width, action_width)) in keys.iter().zip(&key_widths) {
+                card.draw(Rect::new(x, row.y, *key_width, row.height), Keycaps::new(*key));
+                x += key_width + SPACE_S;
+                let room = (row.right() - x).max(0.0);
+                card.draw(Rect::new(x, row.y, action_width.min(room), row.height), Text::caption(*action));
+                x += action_width.min(room) + SPACE_L;
             }
 
             for (index, (notice, height)) in notices.iter().zip(&notice_heights).enumerate() {
