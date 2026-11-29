@@ -449,16 +449,6 @@ pub unsafe fn GetKeyNameTextW(lparam: i32, lpstring: windows_core::PWSTR, cchsiz
     unsafe { GetKeyNameTextW(lparam, lpstring, cchsize) }
 }
 #[inline]
-pub unsafe fn GetKeyState(nvirtkey: i32) -> i16 {
-    windows_core::link!("user32.dll" "system" fn GetKeyState(nvirtkey : i32) -> i16);
-    unsafe { GetKeyState(nvirtkey) }
-}
-#[inline]
-pub unsafe fn GetKeyboardLayout(idthread: u32) -> HKL {
-    windows_core::link!("user32.dll" "system" fn GetKeyboardLayout(idthread : u32) -> HKL);
-    unsafe { GetKeyboardLayout(idthread) }
-}
-#[inline]
 pub unsafe fn GetModuleFileNameW(
     hmodule: Option<HMODULE>,
     lpfilename: windows_core::PWSTR,
@@ -843,42 +833,9 @@ pub unsafe fn TdhGetEventInformation(
     }
 }
 #[inline]
-pub unsafe fn ToUnicodeEx(
-    wvirtkey: u32,
-    wscancode: u32,
-    lpkeystate: *const u8,
-    pwszbuff: windows_core::PWSTR,
-    cchbuff: i32,
-    wflags: u32,
-    dwhkl: Option<HKL>,
-) -> i32 {
-    windows_core::link!("user32.dll" "system" fn ToUnicodeEx(wvirtkey : u32, wscancode : u32, lpkeystate : *const u8, pwszbuff : windows_core::PWSTR, cchbuff : i32, wflags : u32, dwhkl : HKL) -> i32);
-    unsafe {
-        ToUnicodeEx(
-            wvirtkey,
-            wscancode,
-            lpkeystate,
-            pwszbuff,
-            cchbuff,
-            wflags,
-            dwhkl.unwrap_or(core::mem::zeroed()) as _,
-        )
-    }
-}
-#[inline]
 pub unsafe fn UpdateWindow(hwnd: HWND) -> windows_core::BOOL {
     windows_core::link!("user32.dll" "system" fn UpdateWindow(hwnd : HWND) -> windows_core::BOOL);
     unsafe { UpdateWindow(hwnd) }
-}
-#[inline]
-pub unsafe fn ValidateRect(hwnd: Option<HWND>, lprect: Option<*const RECT>) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn ValidateRect(hwnd : HWND, lprect : *const RECT) -> windows_core::BOOL);
-    unsafe {
-        ValidateRect(
-            hwnd.unwrap_or(core::mem::zeroed()) as _,
-            lprect.unwrap_or(core::mem::zeroed()) as _,
-        )
-    }
 }
 #[inline]
 pub unsafe fn WaitForSingleObject(hhandle: HANDLE, dwmilliseconds: u32) -> u32 {
@@ -2747,17 +2704,6 @@ pub const DWRITE_FONT_WEIGHT_ULTRA_BLACK: DWRITE_FONT_WEIGHT = 950;
 pub const DWRITE_FONT_WEIGHT_ULTRA_BOLD: DWRITE_FONT_WEIGHT = 800;
 pub const DWRITE_FONT_WEIGHT_ULTRA_LIGHT: DWRITE_FONT_WEIGHT = 200;
 #[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct DWRITE_GLYPH_METRICS {
-    pub leftSideBearing: i32,
-    pub advanceWidth: u32,
-    pub rightSideBearing: i32,
-    pub topSideBearing: i32,
-    pub advanceHeight: u32,
-    pub bottomSideBearing: i32,
-    pub verticalOriginY: i32,
-}
-#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DWRITE_GLYPH_OFFSET {
     pub advanceOffset: f32,
@@ -3641,9 +3587,6 @@ pub struct HICON(pub *mut core::ffi::c_void);
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct HINSTANCE(pub *mut core::ffi::c_void);
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct HKL(pub *mut core::ffi::c_void);
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct HMENU(pub *mut core::ffi::c_void);
@@ -6712,38 +6655,6 @@ impl IDWriteFontFace {
             );
         }
     }
-    pub unsafe fn GetDesignGlyphMetrics(
-        &self,
-        glyphindices: *const u16,
-        glyphcount: u32,
-        glyphmetrics: *mut DWRITE_GLYPH_METRICS,
-        issideways: bool,
-    ) -> windows_core::HRESULT {
-        unsafe {
-            (windows_core::Interface::vtable(self).GetDesignGlyphMetrics)(
-                windows_core::Interface::as_raw(self),
-                glyphindices,
-                glyphcount,
-                glyphmetrics as _,
-                issideways.into(),
-            )
-        }
-    }
-    pub unsafe fn GetGlyphIndices(
-        &self,
-        codepoints: *const u32,
-        codepointcount: u32,
-        glyphindices: *mut u16,
-    ) -> windows_core::HRESULT {
-        unsafe {
-            (windows_core::Interface::vtable(self).GetGlyphIndices)(
-                windows_core::Interface::as_raw(self),
-                codepoints,
-                codepointcount,
-                glyphindices as _,
-            )
-        }
-    }
 }
 #[repr(C)]
 pub struct IDWriteFontFace_Vtbl {
@@ -6755,19 +6666,8 @@ pub struct IDWriteFontFace_Vtbl {
     IsSymbolFont: usize,
     pub GetMetrics: unsafe extern "system" fn(*mut core::ffi::c_void, *mut DWRITE_FONT_METRICS),
     GetGlyphCount: usize,
-    pub GetDesignGlyphMetrics: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *const u16,
-        u32,
-        *mut DWRITE_GLYPH_METRICS,
-        windows_core::BOOL,
-    ) -> windows_core::HRESULT,
-    pub GetGlyphIndices: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *const u32,
-        u32,
-        *mut u16,
-    ) -> windows_core::HRESULT,
+    GetDesignGlyphMetrics: usize,
+    GetGlyphIndices: usize,
     TryGetFontTable: usize,
     ReleaseFontTable: usize,
     GetGlyphRunOutline: usize,
@@ -8374,23 +8274,10 @@ windows_core::imp::interface_hierarchy!(
     IDXGIDeviceSubObject,
     IDXGISwapChain
 );
-impl IDXGISwapChain1 {
-    pub unsafe fn GetDesc1(&self, pdesc: *mut DXGI_SWAP_CHAIN_DESC1) -> windows_core::HRESULT {
-        unsafe {
-            (windows_core::Interface::vtable(self).GetDesc1)(
-                windows_core::Interface::as_raw(self),
-                pdesc as _,
-            )
-        }
-    }
-}
 #[repr(C)]
 pub struct IDXGISwapChain1_Vtbl {
     pub base__: IDXGISwapChain_Vtbl,
-    pub GetDesc1: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut DXGI_SWAP_CHAIN_DESC1,
-    ) -> windows_core::HRESULT,
+    GetDesc1: usize,
     GetFullscreenDesc: usize,
     GetHwnd: usize,
     GetCoreWindow: usize,
