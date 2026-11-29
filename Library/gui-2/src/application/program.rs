@@ -75,8 +75,8 @@ pub trait Program {
 }
 
 // How the library runs a program. Every program starts with the vertical sync
-// that its Settings.json says, unless the command line says otherwise, and F10
-// and the PerfBar's button switch it.
+// that its Settings.json says, unless the command line says otherwise, and
+// Ctrl+Shift+Alt+F10 and the PerfBar's button switch it.
 #[derive(Clone, Debug)]
 pub struct Options {
     // The program's name, like "SimplePaintDemo".

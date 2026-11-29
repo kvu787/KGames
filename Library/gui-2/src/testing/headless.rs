@@ -8,7 +8,7 @@
 // it does:
 //
 //     let mut app = Headless::new(program);
-//     app.key(Key::SPACE).key(Key::F10);
+//     app.key(Key::SPACE).key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
 //     assert!(!app.vertical_sync());
 //
 // Most run one frame, whose output came from their input. A key is a gesture
@@ -84,7 +84,7 @@ impl<P: Program> Headless<P> {
     }
 
     // Whether frames would wait for vertical sync, which a test's frames
-    // start with, as a real run's do, and F10 switches.
+    // start with, as a real run's do, and Ctrl+Shift+Alt+F10 switches.
     pub fn vertical_sync(&self) -> bool {
         self.ui.vertical_sync()
     }

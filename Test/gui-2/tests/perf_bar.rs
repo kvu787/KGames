@@ -5,15 +5,15 @@
 // between characters, over a line 2 pixels tall, and stops in whole
 // characters 2 pixels before the window's buttons. It goes on measuring over
 // the error page of a setup that isn't supported, and says VSync from the
-// frame that F10 switches it. What holds here holds however the font's
-// glyphs are drawn.
+// frame that Ctrl+Shift+Alt+F10 switches it. What holds here holds however
+// the font's glyphs are drawn.
 
 use gui_2::drawing::painter::SOLID;
 use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
 use gui_2::widgets::buttons::buttons_left;
 use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, perf_bar_text};
-use gui_2::{Color, Context, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
+use gui_2::{Color, Context, Event, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
 use present_timing::PresentMode;
 
 fn starting() -> Summary {
@@ -201,12 +201,13 @@ fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
     assert_eq!(glyphs.len(), shown);
 }
 
-// F10 switches vertical sync, which the bar says on that frame.
+// Ctrl+Shift+Alt+F10 switches vertical sync, which the bar says on that
+// frame.
 #[test]
 fn the_bar_says_vertical_sync_from_the_frame_that_switches_it() {
     let mut app = Headless::new(Empty);
     assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on"));
-    app.key(Key::F10);
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
     assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off"));
 }
 

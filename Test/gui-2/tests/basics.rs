@@ -280,7 +280,7 @@ fn text_is_measured_in_the_pixel_font() {
 
 // The README's example program, which must keep working as it says.
 mod readme {
-    use gui_2::{Context, Headless, InfoCard, Key, Program, Tree, Ui};
+    use gui_2::{Context, Headless, InfoCard, Key, Modifiers, Program, Tree, Ui};
 
     #[derive(Clone)]
     enum Message {
@@ -329,7 +329,7 @@ mod readme {
         app.key(Key::SPACE).key(Key::SPACE);
         assert_eq!(app.program.count, 2);
         assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("Counter"));
-        app.key(Key::F10);
+        app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
         assert!(!app.vertical_sync());
     }
 }

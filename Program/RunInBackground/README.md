@@ -35,11 +35,11 @@ no themes.
 
 Scripts run on their own fixed clock, so their frames and expectations are the same with vertical
 sync or without. `--no-vsync` runs the program with `--no-vsync`, as fast as it can draw, like for
-measuring frame times, which keeps a core and the GPU busy. A script's `F10`, or press on gui-2's
-vertical sync button, switches vertical sync as the user's would, so the program draws as fast as
-it can from then until the script switches it back, or ends. The state's `VerticalSync` says which.
-It starts on, or off with `--no-vsync`, and UiShowcase's `VerticalSync.json` expects it to start
-on.
+measuring frame times, which keeps a core and the GPU busy. A script's `Ctrl+Shift+Alt+F10`, or
+press on gui-2's vertical sync button, switches vertical sync as the user's would, so the program
+draws as fast as it can from then until the script switches it back, or ends. The state's
+`VerticalSync` says which. It starts on, or off with `--no-vsync`, and UiShowcase's
+`VerticalSync.json` expects it to start on.
 
 RunInBackground runs [lightly](../RunLightly/README.md), and so do the build and the program that it
 starts: only on the CPU's efficiency cores, at idle priority, with at most a third of the CPU's time.

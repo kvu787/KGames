@@ -48,7 +48,9 @@ program's Settings.json, or `--no-vsync`, frames present without waiting, and ma
 reach the screen mid-refresh when Windows flips it straight there. There's no way between the two,
 of frames that don't wait and don't tear either, and `Presenter::new` fails where Windows can't
 present frames that tear. `Presenter::set_vsync` switches between the two from the next frame on,
-as `F10` does in every program. DXGI's Alt+Enter, which would switch the display's mode, is off.
+as `Ctrl+Shift+Alt+F10` does in programs on [Library/gui-1](../gui-1/README.md) and
+[Library/gui-2](../gui-2/README.md). DXGI's Alt+Enter, which would switch the display's mode, is
+off.
 `Presenter::wait_ready` waits, without spinning, until the GPU finishes the last frame or DXGI has
 room for another, a window message comes, or the time it's given passes, whichever is first, in one
 `MsgWaitForMultipleObjects` on the frame latency waitable object and an event that the GPU's fence

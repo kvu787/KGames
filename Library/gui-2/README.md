@@ -336,10 +336,14 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- `F10`, or the [vertical sync button](#buttons), switches vertical sync on or off, whatever
-  `VerticalSync`, `--vsync` or `--no-vsync` started it as, and the [PerfBar](#perfbar) says which.
-  A program's own command for it calls `ui.toggle_vertical_sync()`, and `ui.vertical_sync()` says
-  whether it's on.
+- `Ctrl+Shift+Alt+F10`, or the [vertical sync button](#buttons), switches vertical sync on or off,
+  whatever `VerticalSync`, `--vsync` or `--no-vsync` started it as, and the [PerfBar](#perfbar)
+  says which. The shortcut is the interface's: it's `F10`'s press while Ctrl, Shift and Alt are
+  held, which the interface takes in its step, so no program gets that press, or the key's release.
+  The presses of the modifiers before it reach the program, as any keys do, and `F10` alone, with
+  fewer of them, or pressed before them, is a key like any other. Scripts and tests press it like
+  any shortcut. A program's own command for it calls `ui.toggle_vertical_sync()`, and
+  `ui.vertical_sync()` says whether it's on.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
   [close button](#buttons) quits at once too. The frame's input before it happens, and nothing
@@ -360,7 +364,7 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `F10` is the library's in every program, so a program mustn't also use it for something else.
+- `Ctrl+Shift+Alt+F10` is the library's in every program, which never gets it.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -463,9 +467,9 @@ Programs start with vertical sync on or off as `VerticalSync` says, unless `--vs
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
 another only once the last one has gone to the screen, so the loop waits for that, and for
 messages, instead of spinning: a frame couldn't begin any sooner, and the input is still read as
-soon as one can. `F10` and the vertical sync button switch it on and off while the program runs.
-With it off, frames present as soon as they're drawn, and may tear, and the loop spins, so that the
-input that reaches the screen is as fresh as it can be.
+soon as one can. `Ctrl+Shift+Alt+F10` and the vertical sync button switch it on and off while the
+program runs. With it off, frames present as soon as they're drawn, and may tear, and the loop
+spins, so that the input that reaches the screen is as fresh as it can be.
 
 RunInBackground's test runs use `--no-activate`, `--vsync` and `--no-input`, so that they share the
 computer lightly with someone using it, like playing a game: the window opens beneath the others
@@ -501,8 +505,8 @@ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Compose
 |                 |                       | modes                                                            |
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
 |                 |                       | `at refresh` at its next refresh                                 |
-| `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`. `F10` and  |
-|                 |                       | the vertical sync button switch it                               |
+| `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`.            |
+|                 |                       | `Ctrl+Shift+Alt+F10` and the vertical sync button switch it      |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
@@ -571,7 +575,7 @@ right:
 |                |                                                          | as `Ctrl+Shift+Alt+F11`     |
 |                |                                                          | does                        |
 | `VSyncButton`  | [vsync_button.aseprite](sprites/vsync_button.aseprite)   | Switches vertical sync, as  |
-|                |                                                          | `F10` does                  |
+|                |                                                          | `Ctrl+Shift+Alt+F10` does   |
 | `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)   | Quits at once, as           |
 |                |                                                          | `Ctrl+Shift+Alt+F12` does   |
 
@@ -611,7 +615,7 @@ queues events, for `frame` to run, and `queue_move` the mice's motion to a place
 let mut app = Headless::new(Counter { count: 0 });
 app.key(Key::SPACE);
 assert_eq!(app.program.count, 1);
-app.key(Key::F10);
+app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
 assert!(!app.vertical_sync());
 ```
 
@@ -630,7 +634,7 @@ nothing is left held that the script doesn't hold.
   "Steps": [
     { "Frame": 1, "Key": "Space" },
     { "Frame": 1, "Expect": { "Interface": { "Widgets": { "InfoCard/4": { "Label": "Presses = 1" } } } } },
-    { "Frame": 3, "Key": "F10" },
+    { "Frame": 3, "Key": "Ctrl+Shift+Alt+F10" },
     { "Frame": 3, "Expect": { "Interface": { "VerticalSync": false } } },
     { "Frame": 4, "Capture": "VSyncOff" }
   ]

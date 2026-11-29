@@ -172,6 +172,35 @@ fn the_vsync_button_switches_vertical_sync_on_the_frame_of_its_press() {
     assert!(drawn_bar_text(&app).contains("VSync =  on"));
 }
 
+// Ctrl+Shift+Alt+F10 does what the vertical sync button does, on the frame of
+// its press, and the program gets the modifiers, but neither F10's press nor
+// its release.
+#[test]
+fn ctrl_shift_alt_f10_switches_vertical_sync_and_never_reaches_the_program() {
+    let mut app = new_app();
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
+    assert!(!app.vertical_sync());
+    assert!(drawn_bar_text(&app).contains("VSync = off"), "{}", drawn_bar_text(&app));
+    assert_eq!(interface_state(&app, "VerticalSync"), Value::from(false));
+    assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
+    assert!(!app.ui.input().key_down(Key::F10));
+    app.send(&[Event::KeyReleased(Key::F10)]);
+    assert!(app.ui.input().keys_released().is_empty());
+    assert!(!app.vertical_sync());
+}
+
+// F10 alone, with fewer of the modifiers, or pressed before them, is a key
+// like any other, which switches nothing.
+#[test]
+fn f10_otherwise_is_only_a_key() {
+    let mut app = new_app();
+    app.send(&[Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
+    app.send(&[Event::KeyPressed(Key::F10), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F10)]);
+    assert!(app.vertical_sync());
+    assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
+}
+
 // The frame that switches the mode draws the pointer, or doesn't, as the new
 // mode has it, while the window keeps Windows' cursor.
 #[test]

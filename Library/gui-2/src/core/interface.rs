@@ -36,7 +36,8 @@ pub struct Environment {
     pub display: String,
     pub display_name: String,
     // Whether frames wait for the screen, and never tear, or present at
-    // once, and may tear, which F10 and the PerfBar's button switch.
+    // once, and may tear, which Ctrl+Shift+Alt+F10 and the PerfBar's button
+    // switch.
     pub vertical_sync: bool,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.
@@ -147,13 +148,14 @@ impl Interface {
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own key, F10, and buttons, and
-    // then what `step` does. Once a step closes the window, with the PerfBar's
-    // button or Context::close, the frame's later steps don't happen: their
-    // input came after the program closed, and mustn't change what it closed
-    // with. The frame's time is the frames' deltas added up, which every step
-    // sees, and the PerfBar takes what's known about the frames presented so
-    // far, so that it goes on measuring whatever the window shows.
+    // steps: each step's input, the interface's own shortcut,
+    // Ctrl+Shift+Alt+F10, and buttons, and then what `step` does. Once a step
+    // closes the window, with the PerfBar's button or Context::close, the
+    // frame's later steps don't happen: their input came after the program
+    // closed, and mustn't change what it closed with. The frame's time is the
+    // frames' deltas added up, which every step sees, and the PerfBar takes
+    // what's known about the frames presented so far, so that it goes on
+    // measuring whatever the window shows.
     fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface)) {
         no_platform_shortcut(self.input.modifiers(), &input.events);
         let time = self.input.time + input.delta.max(0.0);
@@ -173,7 +175,7 @@ impl Interface {
             self.input.delta = if self.last_step { delta } else { 0.0 };
             // The frame presents with the new setting, so the PerfBar says it
             // from this very frame; the loop re-reads the truth after.
-            if self.input.key_pressed(Key::F10) {
+            if self.input.vertical_sync_shortcut() {
                 self.toggle_vertical_sync();
             }
             self.press_bar_button();
@@ -280,8 +282,8 @@ impl Interface {
         }
     }
 
-    // Switches vertical sync, as F10 and the PerfBar's button do, from this
-    // frame's present on.
+    // Switches vertical sync, as Ctrl+Shift+Alt+F10 and the PerfBar's button
+    // do, from this frame's present on.
     pub(crate) fn toggle_vertical_sync(&mut self) {
         self.environment.vertical_sync = !self.environment.vertical_sync;
         self.requests.push(Request::ToggleVerticalSync);
@@ -481,8 +483,8 @@ impl<M> Context<'_, M> {
         self.queue.push_back(message);
     }
 
-    // Switches vertical sync, as F10 and the PerfBar's button do, from this
-    // frame's present on.
+    // Switches vertical sync, as Ctrl+Shift+Alt+F10 and the PerfBar's button
+    // do, from this frame's present on.
     pub fn toggle_vertical_sync(&mut self) {
         self.inner.toggle_vertical_sync();
     }

@@ -20,7 +20,7 @@ pub struct CommonSettings {
     // "Primary", or the identifier of the display to open on.
     pub display: String,
     // Whether frames start waiting for vertical sync, unless the command
-    // line says otherwise. F10 switches it.
+    // line says otherwise. Ctrl+Shift+Alt+F10 switches it.
     pub vertical_sync: bool,
     // The cursor's mode that the program starts in, which
     // Ctrl+Shift+Alt+F11 switches (see platform/cursor.rs).
