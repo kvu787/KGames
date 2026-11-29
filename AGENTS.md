@@ -53,7 +53,7 @@ Run `git lfs checkout` after creating a new worktree.
 - The law of the frame: given the state and the frame's input at its start, everything the input causes is in that frame's output.
   - This applies to the GUI, the game simulation, and everything.
 - An effect delayed any number of frames is a bug.
-- Test a cause by asserting its whole consequence graph on the frame that caused it.
+- When you test what an input or event does, run the one frame it happens in, then check everything it should lead to in that frame's output.
 
 # Markdown
 
