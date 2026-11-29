@@ -11,8 +11,8 @@
 // - input: keys, buttons and the gamepad, and a frame's input from GameInput,
 //   in steps.
 // - design: the spacing that every size comes from.
-// - drawing: geometry, the pixel font's text, the painter of whole pixels,
-//   and the GPU renderer.
+// - drawing: geometry, the pixel font and its text, the painter of whole
+//   pixels, and the GPU renderer.
 // - core: a frame, in steps, with its messages, and the tree of widgets that
 //   the program shows after them.
 // - widgets: the PerfBar and its buttons, cards, text, a test program's card,
@@ -44,6 +44,7 @@ pub mod design {
 }
 
 pub mod drawing {
+    pub mod font;
     pub mod geometry;
     pub mod painter;
     pub mod renderer;
@@ -64,9 +65,6 @@ pub mod widgets {
     pub mod shell;
     pub mod text;
 }
-
-// The pixel font, which every program's text is in.
-pub mod font;
 
 pub mod testing {
     mod gestures;

@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use aseprite::Canvas;
-use gui_2::font::{Font, glyphs_path, mapping_path};
+use gui_2::drawing::font::{Font, glyphs_path, mapping_path};
 
 // The made-up sheet's mapping: rows of cells of different lengths, like
 // glyphs.txt's, with space's blank cell in the last.

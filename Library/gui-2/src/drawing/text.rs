@@ -4,8 +4,8 @@
 // as wide as every other, and every line as tall, so measuring is counting.
 
 use crate::design::tokens::{CHARACTER_SPACING, LINE_SPACING};
+use crate::drawing::font::{Font, glyphs_path, mapping_path};
 use crate::drawing::geometry::Size;
-use crate::font::{Font, glyphs_path, mapping_path};
 
 pub struct Fonts {
     font: Font,

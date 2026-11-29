@@ -144,9 +144,9 @@ A program can make widgets of its own.
 
 The font is what [Font/glyphs.aseprite](Font/glyphs.aseprite) draws and
 [Font/glyphs.txt](Font/glyphs.txt) maps, which programs read as they start, with
-[Library/aseprite](../aseprite/README.md) (`src/font.rs`). It reads two of `glyphs.aseprite`'s
-layers, in its first frame, whether they're visible or not, and leaves out the rest, like its
-background:
+[Library/aseprite](../aseprite/README.md) (`src/drawing/font.rs`). It reads two of
+`glyphs.aseprite`'s layers, in its first frame, whether they're visible or not, and leaves out the
+rest, like its background:
 
 | Layer    | What it has                                                                   |
 | -------- | ----------------------------------------------------------------------------- |
@@ -693,7 +693,7 @@ against the same frame drawn on the CPU, and the pointer's against what its spri
 |                                  | mouse's sensitivity                                                        |
 | `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
 | `src/design/tokens.rs`           | The spacing that every size comes from                                     |
-| `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
+| `src/drawing/font.rs`            | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
 | `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
 | `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
 | `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |

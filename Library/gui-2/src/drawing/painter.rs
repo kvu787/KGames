@@ -13,9 +13,9 @@
 // and everything is cut to the clip that it's drawn in, as its quads are
 // made, so that the renderer draws each quad as it is.
 
+use crate::drawing::font::Font;
 use crate::drawing::geometry::{Color, Point, Rect, Size};
 use crate::drawing::text::Fonts;
-use crate::font::Font;
 
 // A quad's glyph when it's a rectangle of its color.
 pub const SOLID: u32 = u32::MAX;

@@ -6,7 +6,7 @@ mod common;
 
 use aseprite::Canvas;
 use common::{CELL_HEIGHT, CELL_WIDTH, MAPPING, ROW_TOPS, alpha, cell_left, glyphs, grid, mapped, real_font, sheet_font, the_box};
-use gui_2::font::{CHARACTERS, Font};
+use gui_2::drawing::font::{CHARACTERS, Font};
 
 fn clear(canvas: &mut Canvas, x: u32, y: u32) {
     let index = (y * canvas.width + x) as usize;
