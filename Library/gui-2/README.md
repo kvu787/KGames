@@ -255,10 +255,10 @@ before, but reports gamepads' whole state, their held buttons too.
   that, except that as the window starts to keep Windows' cursor, below, it's placed where
   Windows' cursor is, or in the middle if that's outside the window, as `Event::PointerPlaced`,
   which isn't motion and isn't in `Input::pointer_delta`. The motion moves it, its counts times
-  `MOUSE_SENSITIVITY` in `input/events.rs`, in parts of a pixel, worked out in f64, inside the
-  window, in the events' order, so a press lands where the pointer was as its button went down,
-  and a key after a move sees the pointer where it went. Only mice's relative motion moves it,
-  not a pen's or a touch screen's absolute positions. Tests and scripts point at places, which
+  the [mouse's sensitivity](#mouse-sensitivity), in parts of a pixel, worked out in f64, inside
+  the window, in the events' order, so a press lands where the pointer was as its button went
+  down, and a key after a move sees the pointer where it went. Only mice's relative motion moves
+  it, not a pen's or a touch screen's absolute positions. Tests and scripts point at places, which
   become the motion that takes the pointer there from where it is, and lands on the place exactly.
   In Windows' cursor mode, below, Windows' cursor moves it instead.
 - In GameInput's cursor mode, which programs start in by default, while the window has focus and is
@@ -366,6 +366,32 @@ before, but reports gamepads' whole state, their held buttons too.
   frame's readings and device events from `startup.devices`, which the interface reads them with,
   and the devices connected now, `connected()`, for the frames that they don't run in, like those
   that show the error page of a wrong window setup.
+
+### Mouse sensitivity
+
+The mouse's sensitivity is how far the pointer moves for each count of the mice's motion, in
+pixels. Every run starts with `MOUSE_SENSITIVITY` in `input/events.rs`, the default, and these
+change it, in every program:
+
+| Shortcut                             | What it does                    |
+| ------------------------------------ | ------------------------------- |
+| `Ctrl+Shift+Alt` and the wheel up    | Doubles it, for each notch      |
+| `Ctrl+Shift+Alt` and the wheel down  | Halves it, for each notch       |
+| `Ctrl+Shift+Alt` and a middle click  | Sets it back to the default     |
+
+- It's doubled up to 8 times, to 256 times the default, and halved up to 8 times, to a 256th of
+  it. It's kept as how many times it's been doubled, and worked out from the default by a power of
+  two, so it's exact however often it changes: rounding errors never add up.
+- It changes at its point in the frame's input, so motion before a turn moves the pointer as far
+  as it did, and motion after it as far as it then does, on the same frame.
+- The library takes the wheel's turn up or down, and the middle button's press, so a program sees
+  neither, nor the button's release. The modifiers' presses reach it, as any keys do, and so does
+  the wheel's turn to the side.
+- A wheel that turns by parts of a notch adds them up while the three modifiers stay held.
+- `ui.input().mouse_sensitivity()` is the sensitivity, and `Input::pointer_delta` is in pixels, so
+  it changes with it, as a camera that it turns does. Windows' cursor mode doesn't use it:
+  Windows' own pointer speed moves its cursor.
+- It isn't kept in `Settings.json`.
 
 ## Window setup
 
@@ -633,8 +659,8 @@ Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
 The state is the program's, and the interface's as `Interface`: the `Size`, `VerticalSync`,
-`CursorMode`, `"GameInput"` or `"Windows"`, the `Pointer`, and `Widgets`: every named widget's
-`Area`, `Kind` and `Label`, by name.
+`CursorMode`, `"GameInput"` or `"Windows"`, the `MouseSensitivity`, the `Pointer`, and `Widgets`:
+every named widget's `Area`, `Kind` and `Label`, by name.
 A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
 says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The
 PerfBar's [buttons](#buttons) are `CursorButton`, `VSyncButton` and `CloseButton`. A scripted run
@@ -662,7 +688,8 @@ against the same frame drawn on the CPU.
 | `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame            |
 | `src/platform/clock.rs`          | The performance counter, which input and frames are timed on               |
 | `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                             |
-| `src/input/events.rs`            | A frame's events in steps, and each step's input, from its events          |
+| `src/input/events.rs`            | A frame's events in steps, each step's input, from its events, and the     |
+|                                  | mouse's sensitivity                                                        |
 | `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
 | `src/design/tokens.rs`           | The spacing that every size comes from                                     |
 | `src/font.rs`                    | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |

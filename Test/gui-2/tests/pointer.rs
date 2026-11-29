@@ -1,5 +1,6 @@
 // Tests the pointer, which is the interface's (input/events.rs): the mice's
-// motion moves it, in GameInput's counts times MOUSE_SENSITIVITY, inside the
+// motion moves it, in GameInput's counts times the mouse's sensitivity, which
+// is MOUSE_SENSITIVITY unless it's changed (see sensitivity.rs), inside the
 // frame, from the frame's middle, where it starts with the mice's first
 // event. And the motion that tests and scripts make to point at a place,
 // which lands on it exactly, and the pointer that follows Windows' cursor.
@@ -128,17 +129,20 @@ fn a_placement_is_in_the_step_of_what_comes_after_it() {
 fn motion_to_a_place_lands_on_it_exactly() {
     let places = [Point::new(0.0, 0.0), Point::new(2559.0, 1439.0), Point::new(123.25, 456.75), Point::new(1279.5, 719.5), Point::new(0.1, 1438.9), Point::new(2000.3, 3.7)];
     let froms = [None, Some(MIDDLE), Some(Point::new(0.3, 0.7)), Some(Point::new(2558.9, 1.1))];
-    for from in froms {
-        for to in places {
-            let Event::MouseMoved { x, y } = motion_to(from, to, SIZE) else {
+    // The default sensitivity, and as far as it's halved and doubled.
+    for sensitivity in [MOUSE_SENSITIVITY / 256.0, MOUSE_SENSITIVITY, MOUSE_SENSITIVITY * 256.0] {
+        for from in froms {
+            for to in places {
+                let Event::MouseMoved { x, y } = motion_to(from, to, sensitivity, SIZE) else {
+                    unreachable!()
+                };
+                assert_eq!(moved_pointer(from, x, y, sensitivity, SIZE), to, "from {from:?} at {sensitivity}");
+            }
+            let Event::MouseMoved { x, y } = motion_to(from, Point::new(-50.0, 2000.0), sensitivity, SIZE) else {
                 unreachable!()
             };
-            assert_eq!(moved_pointer(from, x, y, SIZE), to, "from {from:?}");
+            assert_eq!(moved_pointer(from, x, y, sensitivity, SIZE), Point::new(0.0, 1439.0));
         }
-        let Event::MouseMoved { x, y } = motion_to(from, Point::new(-50.0, 2000.0), SIZE) else {
-            unreachable!()
-        };
-        assert_eq!(moved_pointer(from, x, y, SIZE), Point::new(0.0, 1439.0));
     }
 }
 

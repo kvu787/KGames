@@ -80,7 +80,7 @@ fn lands(app: &Headless<Page>, event: &Event) -> Point {
     let Event::MouseMoved { x, y } = event else {
         panic!("{event:?} isn't the mice's motion");
     };
-    moved_pointer(app.ui.pointer(), *x, *y, app.size())
+    moved_pointer(app.ui.pointer(), *x, *y, app.ui.input().mouse_sensitivity(), app.size())
 }
 
 #[test]

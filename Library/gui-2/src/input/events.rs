@@ -14,8 +14,8 @@
 // is ever stuck.
 //
 // The pointer is the interface's: the mice's motion moves it, in GameInput's
-// counts times MOUSE_SENSITIVITY, inside the frame, as SDL's relative mode
-// keeps one. It starts in the frame's middle with the first of the mice's
+// counts times the mouse's sensitivity, inside the frame, as SDL's relative
+// mode keeps one. It starts in the frame's middle with the first of the mice's
 // events, and carries on from where it is after that, except where it's
 // placed: a window places it where Windows' cursor is, or in the middle if
 // that's outside the window, as it starts to keep the cursor, like as it
@@ -25,12 +25,40 @@
 // pointer was as the button went down. It's worked out in f64, so that a
 // test's motion, worked out from where the pointer is to a point, lands on
 // that point exactly (see testing/gestures.rs).
+//
+// The mouse's sensitivity is MOUSE_SENSITIVITY until Ctrl+Shift+Alt changes
+// it: a notch of the wheel away from the user doubles it, a notch toward them
+// halves it, and the middle button sets it back. It's kept as how many times
+// it's been doubled, and worked out from MOUSE_SENSITIVITY by a power of two,
+// so changing it never adds up rounding errors. It changes in the events'
+// order too, so motion before a turn moves the pointer as far as it did, and
+// motion after it as far as the turn makes it. The turn and the middle
+// button's press are the library's: nothing after this sees them, or the
+// button's release.
+
+use windows_api_raw::WHEEL_DELTA;
 
 use crate::drawing::geometry::{Point, Size};
 use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
 
-// How far the pointer moves for each count of the mice's motion, in pixels.
+// How far the pointer moves for each count of the mice's motion, in pixels,
+// unless Ctrl+Shift+Alt has doubled or halved it.
 pub const MOUSE_SENSITIVITY: f64 = 0.7777777;
+
+// The most times that MOUSE_SENSITIVITY can be doubled, and halved: from a
+// 256th of it to 256 times it.
+pub const MOST_SENSITIVITY_DOUBLINGS: i32 = 8;
+
+// The modifiers that make the wheel and the middle button change the
+// sensitivity.
+const SENSITIVITY_MODIFIERS: Modifiers = Modifiers::CONTROL_SHIFT_ALT;
+
+// MOUSE_SENSITIVITY doubled so many times, or halved, below 0: by one power of
+// two, which is exact, however it got there.
+fn doubled_sensitivity(doublings: i32) -> f64 {
+    let power = f64::from(1u32 << doublings.unsigned_abs());
+    if doublings < 0 { MOUSE_SENSITIVITY / power } else { MOUSE_SENSITIVITY * power }
+}
 
 // A frame's input.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -44,7 +72,7 @@ pub struct FrameInput {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
-    // The mice's motion, in GameInput's counts, before MOUSE_SENSITIVITY. A
+    // The mice's motion, in GameInput's counts, before the sensitivity. A
     // real mouse moves by whole counts; a test may move by parts of one, to
     // land the pointer on a point.
     MouseMoved { x: f64, y: f64 },
@@ -119,6 +147,13 @@ pub struct Input {
     pub pointer_delta: Point,
     // Notches of the wheel in this step.
     pub wheel: Point,
+    // How many times the sensitivity has been doubled from MOUSE_SENSITIVITY,
+    // less how many times it's been halved.
+    sensitivity_doublings: i32,
+    // How far the wheel has turned toward the next doubling, or halving, below
+    // 0, in Windows' units of WHEEL_DELTA a notch, for wheels that turn by
+    // parts of a notch: whole numbers, which add up exactly.
+    sensitivity_turn: i32,
     pub gamepad: Gamepad,
     // The gamepad as the step before left it.
     pub previous_gamepad: Gamepad,
@@ -142,6 +177,8 @@ impl Default for Input {
             pointer: None,
             pointer_delta: Point::ZERO,
             wheel: Point::ZERO,
+            sensitivity_doublings: 0,
+            sensitivity_turn: 0,
             gamepad: Gamepad::default(),
             previous_gamepad: Gamepad::default(),
             buttons: [ButtonState::default(); 3],
@@ -228,13 +265,20 @@ impl Input {
     // turn: `begin` applies a step's, and made-up input applies those before a
     // move, to know where it moves from (see testing/gestures.rs).
     pub(crate) fn apply(&mut self, event: &Event) {
+        let sensitivity = self.mouse_sensitivity();
         // The pointer starts with the mice's first event.
         if matches!(event, Event::MouseMoved { .. } | Event::ButtonPressed(_) | Event::ButtonReleased(_) | Event::Wheel(_)) && self.pointer.is_none() {
-            self.pointer = Some(moved_pointer(None, 0.0, 0.0, self.size));
+            self.pointer = Some(moved_pointer(None, 0.0, 0.0, sensitivity, self.size));
         }
         match event {
-            Event::MouseMoved { x, y } => self.pointer = Some(moved_pointer(self.pointer, *x, *y, self.size)),
-            Event::PointerPlaced(at) | Event::PointerMoved(at) => self.pointer = Some(moved_pointer(Some(*at), 0.0, 0.0, self.size)),
+            Event::MouseMoved { x, y } => self.pointer = Some(moved_pointer(self.pointer, *x, *y, sensitivity, self.size)),
+            Event::PointerPlaced(at) | Event::PointerMoved(at) => self.pointer = Some(moved_pointer(Some(*at), 0.0, 0.0, sensitivity, self.size)),
+            // Sets the sensitivity back. The press goes no further, so the
+            // button never went down, and its release does nothing either.
+            Event::ButtonPressed(MouseButton::Middle) if self.modifiers() == SENSITIVITY_MODIFIERS => {
+                self.sensitivity_doublings = 0;
+                self.sensitivity_turn = 0;
+            }
             Event::ButtonPressed(button) => {
                 let state = &mut self.buttons[button.index()];
                 state.down = true;
@@ -247,7 +291,15 @@ impl Input {
                     state.released = true;
                 }
             }
-            Event::Wheel(notches) => self.wheel += *notches,
+            Event::Wheel(notches) => {
+                let mut notches = *notches;
+                // The turn up or down changes the sensitivity, and goes no
+                // further. A turn to the side is still the program's.
+                if self.modifiers() == SENSITIVITY_MODIFIERS {
+                    self.turn_sensitivity(std::mem::take(&mut notches.y));
+                }
+                self.wheel += notches;
+            }
             Event::KeyPressed(key) => {
                 self.keys_down[key.0 as usize] = true;
                 self.keys_pressed.push(*key);
@@ -258,9 +310,32 @@ impl Input {
                     self.keys_down[index] = false;
                     self.keys_released.push(*key);
                 }
+                // A part of a notch counts only while they all stay held.
+                if self.modifiers() != SENSITIVITY_MODIFIERS {
+                    self.sensitivity_turn = 0;
+                }
             }
             Event::Gamepad(reading) => self.gamepad = *reading,
         }
+    }
+
+    // Doubles the sensitivity for each whole notch that the wheel has turned
+    // away from the user, and halves it for each toward them, as far as
+    // MOST_SENSITIVITY_DOUBLINGS either way.
+    fn turn_sensitivity(&mut self, notches: f32) {
+        let turn = self.sensitivity_turn.saturating_add((notches * WHEEL_DELTA as f32).round() as i32);
+        self.sensitivity_turn = turn % WHEEL_DELTA;
+        self.sensitivity_doublings = self
+            .sensitivity_doublings
+            .saturating_add(turn / WHEEL_DELTA)
+            .clamp(-MOST_SENSITIVITY_DOUBLINGS, MOST_SENSITIVITY_DOUBLINGS);
+    }
+
+    // How far the pointer moves for each count of the mice's motion now, in
+    // pixels. Windows' cursor, in Windows' cursor mode, moves by Windows' own
+    // settings instead.
+    pub fn mouse_sensitivity(&self) -> f64 {
+        doubled_sensitivity(self.sensitivity_doublings)
     }
 
     // The frame's size, which the pointer stays inside: a smaller one takes it
@@ -268,7 +343,7 @@ impl Input {
     pub fn resize(&mut self, size: Size) {
         self.size = size;
         if let Some(pointer) = self.pointer {
-            self.pointer = Some(moved_pointer(Some(pointer), 0.0, 0.0, size));
+            self.pointer = Some(moved_pointer(Some(pointer), 0.0, 0.0, self.mouse_sensitivity(), size));
         }
     }
 
@@ -335,22 +410,22 @@ impl Input {
 
 // Where the mice's motion of x and y counts moves the pointer from `from`, or
 // from the middle of a frame of the size if it's nowhere yet: by the counts
-// times MOUSE_SENSITIVITY, worked out in f64, inside the frame, from 0 to its
+// times the sensitivity, worked out in f64, inside the frame, from 0 to its
 // width or height less 1, as SDL keeps its own.
-pub fn moved_pointer(from: Option<Point>, x: f64, y: f64, size: Size) -> Point {
+pub fn moved_pointer(from: Option<Point>, x: f64, y: f64, sensitivity: f64, size: Size) -> Point {
     let from = from.unwrap_or(Point::new(size.width / 2.0, size.height / 2.0));
     let inside = |at: f64, extent: f32| at.clamp(0.0, (extent as f64 - 1.0).max(0.0)) as f32;
-    Point::new(inside(from.x as f64 + x * MOUSE_SENSITIVITY, size.width), inside(from.y as f64 + y * MOUSE_SENSITIVITY, size.height))
+    Point::new(inside(from.x as f64 + x * sensitivity, size.width), inside(from.y as f64 + y * sensitivity, size.height))
 }
 
-// The mice's motion that moves the pointer from `from` to `to`, or from the
-// middle of a frame of the size if it's nowhere yet, for tests and scripts,
-// which point at places: moved_pointer then lands on `to` exactly, if it's
-// inside the frame.
-pub fn motion_to(from: Option<Point>, to: Point, size: Size) -> Event {
+// The mice's motion that moves the pointer from `from` to `to` at the
+// sensitivity, or from the middle of a frame of the size if it's nowhere yet,
+// for tests and scripts, which point at places: moved_pointer then lands on
+// `to` exactly, if it's inside the frame.
+pub fn motion_to(from: Option<Point>, to: Point, sensitivity: f64, size: Size) -> Event {
     let from = from.unwrap_or(Point::new(size.width / 2.0, size.height / 2.0));
     Event::MouseMoved {
-        x: (to.x as f64 - from.x as f64) / MOUSE_SENSITIVITY,
-        y: (to.y as f64 - from.y as f64) / MOUSE_SENSITIVITY,
+        x: (to.x as f64 - from.x as f64) / sensitivity,
+        y: (to.y as f64 - from.y as f64) / sensitivity,
     }
 }

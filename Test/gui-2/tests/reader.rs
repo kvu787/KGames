@@ -8,9 +8,10 @@
 // the performance counter.
 
 use gui_2::game_input_raw::*;
+use gui_2::input::events::MOUSE_SENSITIVITY;
 use gui_2::input::reader::{Connections, InputReader, WindowState, connections};
 use gui_2::{CursorMode, CursorMove, FocusChange};
-use gui_2::{Event, GamepadButtons, Input, Key, MouseButton, Point, Reading};
+use gui_2::{Event, GamepadButtons, Input, Key, MouseButton, Point, Reading, Size};
 
 const KEYBOARD: usize = 1;
 const MOUSE: usize = 2;
@@ -1400,4 +1401,23 @@ fn the_devices_start_read_frames_and_stop() {
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     assert_eq!(devices.frame(), 3);
+}
+
+// GameInput's readings of Ctrl, Shift, Alt and the wheel change the mouse's
+// sensitivity, in the stream's order: motion before the wheel's turn moves the
+// pointer as it did, and motion after it twice as far.
+#[test]
+fn ctrl_shift_alt_and_the_wheel_double_the_sensitivity_where_the_turn_is() {
+    let mut reader = focused();
+    let mut input = Input::default();
+    input.resize(Size::new(2560.0, 1440.0));
+    // The mouse's first reading only says where its totals are.
+    step(&mut reader, &mut input, &[mouse_with(5, 0, 0, 0)], None, 8);
+    let readings = [keyboard(10, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT]), mouse_with(20, 10, 0, 0), mouse_with(30, 10, 0, 120), mouse_with(40, 20, 0, 120)];
+    step(&mut reader, &mut input, &readings, None, 50);
+    assert_eq!(input.mouse_sensitivity(), MOUSE_SENSITIVITY * 2.0);
+    assert_eq!(input.wheel, Point::ZERO);
+    let before = (1280.0 + 10.0 * MOUSE_SENSITIVITY) as f32;
+    let after = (before as f64 + 10.0 * (MOUSE_SENSITIVITY * 2.0)) as f32;
+    assert_eq!(input.pointer, Some(Point::new(after, 720.0)));
 }

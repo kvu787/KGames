@@ -32,7 +32,7 @@ pub(crate) fn events(made: Vec<Made>, mut input: Input) -> Vec<Event> {
         .map(|made| {
             let event = match made {
                 Made::Event(event) => event,
-                Made::PointTo(point) => motion_to(input.pointer, point, input.size),
+                Made::PointTo(point) => motion_to(input.pointer, point, input.mouse_sensitivity(), input.size),
             };
             input.apply(&event);
             event

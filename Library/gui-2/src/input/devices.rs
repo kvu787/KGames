@@ -202,6 +202,7 @@ impl Modifiers {
     pub const SHIFT: Modifiers = Modifiers::new(false, true, false);
     pub const ALT: Modifiers = Modifiers::new(false, false, true);
     pub const CONTROL_SHIFT: Modifiers = Modifiers::new(true, true, false);
+    pub const CONTROL_SHIFT_ALT: Modifiers = Modifiers::new(true, true, true);
 
     pub const fn new(control: bool, shift: bool, alt: bool) -> Self {
         Self { control, shift, alt }

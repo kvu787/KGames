@@ -418,6 +418,7 @@ impl Interface {
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
             ("VerticalSync".to_string(), Value::from(self.environment.vertical_sync)),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
+            ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
             ("Pointer".to_string(), pointer),
             ("Widgets".to_string(), Value::Object(widgets)),
         ])
