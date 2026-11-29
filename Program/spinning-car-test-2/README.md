@@ -40,25 +40,19 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 
 ## Use
 
-| Key           | Action                                                        |
-| ------------- | ------------------------------------------------------------- |
-| `F2`          | Shows or hides the card at the bottom left                    |
-| `F10`         | Switches vertical sync on or off                              |
-| `S`           | Keeps the car in the middle, facing +X, or lets it move       |
-| `1`, `2`, `3` | In GameInput's cursor mode, chooses the pointer's size: Large |
-|               | (19 × 19 pixels), Medium (13 × 13) or Small (11 × 11)         |
+| Key   | Action                                                  |
+| ----- | ------------------------------------------------------- |
+| `F2`  | Shows or hides the card at the bottom left              |
+| `F10` | Switches vertical sync on or off                        |
+| `S`   | Keeps the car in the middle, facing +X, or lets it move |
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
 cursor's mode and vertical sync, and close the test.
 
-The pointer's sizes are [gui-2's sprites](../../Library/gui-2/README.md#the-pointers-sprites), to
-try them out. It starts large. In Windows' cursor mode, Windows draws its own cursor, and `1` to
-`3` do nothing.
-
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
 never crosses, and is as big as what it says, a line each: the test's name and what the scene
-shows, the GPU, the display, whether the car moves, the pointer's size, the keys, and what's wrong
-with `Settings.json`, if anything. Each key does what it does on the frame that presses it.
+shows, the GPU, the display, whether the car moves, the keys, and what's wrong with
+`Settings.json`, if anything. Each key does what it does on the frame that presses it.
 
 ```text
 Spinning Car Test 2
@@ -66,9 +60,8 @@ A car moving at 8 units and turning at 90 degrees per second
 GPU = NVIDIA GeForce RTX 5090 Laptop GPU
 Display = CVVNY2 PA278QV
 Car = Moving
-Pointer = Large
 F2 = Hide this | F10 = VSync
-S = Stationary car | 1, 2, 3 = Pointer size
+S = Stationary car
 ```
 
 ```powershell
@@ -107,16 +100,16 @@ Program\RunInBackground\RunInBackground.ps1 spinning-car-test-2 --all-scripts
 ```
 
 The tests in `Test/spinning-car-test-2` check, without a window, the car's path and turn, the
-stationary car, what S, F2, 1 to 3 and the window's focus do, that the card stays out of the car's
-path, the settings file, and frames drawn offscreen with the GPU. `Test/meshes` checks that the car
-mesh is what SimplePaint accepts. The scripts in `Test/spinning-car-test-2/Scripts` run the real
-test on a fixed clock, as [Library/gui-2](../../Library/gui-2/README.md#testing) describes, and
-check where the car is frame by frame, and what S, F2, 1 to 3, the PerfBar's buttons and the
-window's focus do. The state that scripts save and check has `CarPosition`, `CarTurn`,
-`PointerSize`, `Stationary` and `TextShown`, and the interface's, whose widgets have the card as
-`InfoCard`, of kind `Card`, its lines as `InfoCard/0`, `InfoCard/1` and so on, with what each says
-as its `Label`, like `InfoCard/4`'s `Car = Moving`, and what's wrong with `Settings.json` as
-`Notice/0`, `Notice/1` and so on.
+stationary car, what S, F2 and the window's focus do, that the card stays out of the car's
+path, the settings file, and frames drawn offscreen with the GPU. `Test/meshes`
+checks that the car mesh is what SimplePaint accepts. The scripts in
+`Test/spinning-car-test-2/Scripts` run the real test on a fixed clock, as
+[Library/gui-2](../../Library/gui-2/README.md#testing) describes, and check where
+the car is frame by frame, and what S, F2, the PerfBar's buttons and the window's focus do. The
+state that scripts save and check has `CarPosition`, `CarTurn`, `Stationary` and `TextShown`, and
+the interface's, whose widgets have the card as `InfoCard`, of kind `Card`, its lines as
+`InfoCard/0`, `InfoCard/1` and so on, with what each says as its `Label`, like `InfoCard/4`'s
+`Car = Moving`, and what's wrong with `Settings.json` as `Notice/0`, `Notice/1` and so on.
 
 ## Layout
 
@@ -125,7 +118,7 @@ as its `Label`, like `InfoCard/4`'s `Car = Moving`, and what's wrong with `Setti
 | `src/main.rs`         | Runs the test with Library/gui-2                                        |
 | `src/lib.rs`          | The test's parts, as a library that `Test/spinning-car-test-2` tests    |
 | `src/spinning_car.rs` | The test as a `Program`: where the car is, the keys, and the state      |
-| `src/controls.rs`     | What S and 1 to 3 do                                                    |
+| `src/controls.rs`     | What S does                                                             |
 | `src/scene.rs`        | The objects and their colors, the camera and the animation              |
 | `src/settings.rs`     | The materials and the sphere's resolution, and their defaults           |
 | `build.rs`            | Compiles SimplePaint's shaders for six materials, and its unlit one for |
