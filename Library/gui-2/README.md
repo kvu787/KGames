@@ -24,7 +24,7 @@
 KGames' second user interface library, for Win32 and Direct3D 12, in the exact pixel style that
 [gui.aseprite](gui.aseprite) draws. Everything is whole pixels of the screen, in one pixel font,
 pure black and white, with nothing antialiased, filtered or blended across pixels' edges, but for
-[the pointer](#the-pointers-sprites), which is anywhere between them. It owns the window, reads the
+[the pointer](#the-pointers-sprite), which is anywhere between them. It owns the window, reads the
 input, runs the main loop, draws the widgets on the GPU, and runs scripts and headless tests. Its
 widgets so far are the [PerfBar](#perfbar), its [buttons](#buttons), cards of text, and a test
 program's card, which [SpinningCarTest2](../../Program/spinning-car-test-2/README.md) shows. Only
@@ -182,31 +182,19 @@ If any of that doesn't hold, a program doesn't open, and prints what's wrong. Th
 cells are the font's own spacing, which PixelFontTester starts with. The interface's characters are 1
 pixel apart, and its lines 2, whatever they are.
 
-## The pointer's sprites
+## The pointer's sprite
 
-The pointer that the interface draws, in GameInput's cursor mode (see [Input](#input)), is an
-arrow, white with a black outline, so that it shows on the interface's white and over a 3D view.
-It comes in three sizes, as gui.aseprite draws them, each a file of its own:
-
-| `PointerSize`       | Its sprite                                               | Pixels  |
-| ------------------- | -------------------------------------------------------- | ------- |
-| `Large`, by default | [cursor.aseprite](sprites/cursor.aseprite)               | 19 × 19 |
-| `Medium`            | [cursor_medium.aseprite](sprites/cursor_medium.aseprite) | 13 × 13 |
-| `Small`             | [cursor_small.aseprite](sprites/cursor_small.aseprite)   | 11 × 11 |
-
-A program's `view` says which one the frame draws, with the tree's `pointer`, like
-`tree.pointer = PointerSize::Small`, so the frame of the input that changes it shows the new one.
-It changes nothing in Windows' cursor mode, where Windows draws its own cursor.
-
-Programs read all three as they start, with [Library/aseprite](../aseprite/README.md)
-(`src/widgets/pointer.rs`): each file's first frame, with its visible layers flattened, whatever
-its size.
+The pointer that the interface draws, in GameInput's cursor mode (see [Input](#input)), is what
+[cursor.aseprite](sprites/cursor.aseprite) draws: an arrow, white with a black outline, so that it shows on
+the interface's white and over a 3D view. Programs read it as they start, with
+[Library/aseprite](../aseprite/README.md) (`src/widgets/pointer.rs`): its first frame, with its
+visible layers flattened, whatever its size.
 
 - Each of its pixels is as big as a pixel of the screen, in its own color.
 - Its hot spot, the point that clicks, is the canvas's top left corner.
 - Each pixel is opaque or transparent, as it's pixel art, and at least one is opaque.
 
-If a file can't be read, or any of that doesn't hold, a program doesn't open, and prints what's
+If the file can't be read, or any of that doesn't hold, a program doesn't open, and prints what's
 wrong.
 
 The canvas's top left corner is drawn at the pointer's position, which is anywhere between pixels:
@@ -223,7 +211,7 @@ with a color, or with a glyph whose pixels are each a pixel of the screen. A wid
 `text` starts at a whole pixel, and everything is cut to the clip that it's drawn in as its quads
 are made. They draw in the order they're made: the program's widgets, then the PerfBar. Over all of
 them are the pointer's quads, which alone have an alpha: `widgets/pointer.rs` works out what each of
-the screen's pixels shows of [the pointer](#the-pointers-sprites). The renderer
+the screen's pixels shows of [the pointer](#the-pointers-sprite). The renderer
 (`drawing/renderer.rs`, `Shaders/Pixels.hlsl`) draws the frame's quads in one instanced draw call,
 over what the program drew, and its pixel shader finds the glyph's pixel under each of the screen's
 with integer math, from an atlas of the glyphs that goes to the GPU once. A second draw call draws
@@ -277,8 +265,8 @@ before, but reports gamepads' whole state, their held buttons too.
   the foreground window, Windows' cursor is hidden over it and kept inside its client area, as far
   as it's on the screens, so that no click goes to a window beside it, and the interface draws the
   pointer over everything, in exactly the frames in which Windows' cursor is hidden. It's the pixel
-  art that one of [the pointer's sprites](#the-pointers-sprites) draws, antialiased, with its top
-  left corner where the pointer is, parts of a pixel and all. A click on the window that gives it focus
+  art that [cursor.aseprite](#the-pointers-sprite) draws, antialiased, with its top left corner
+  where the pointer is, parts of a pixel and all. A click on the window that gives it focus
   keeps the cursor as its button goes down, which Windows says with `WM_MOUSEACTIVATE`. A click
   that was going on elsewhere as the window got focus, like a drag in another program, or onto the
   window's taskbar button, which brings it to the front, puts that off until it's let go of, so
@@ -691,13 +679,13 @@ against the same frame drawn on the CPU.
 | `src/widgets/card.rs`            | Cards                                                                      |
 | `src/widgets/text.rs`            | Text                                                                       |
 | `src/widgets/info_card.rs`       | A test program's card                                                      |
-| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from its sprites                  |
+| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
 | `src/testing/script.rs`          | Scripts                                                                    |
 | `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
 |                                  | `Headless`                                                                 |
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
 | `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
-| `sprites/cursor*.aseprite`       | The pointer's sprites, which the user draws                                |
+| `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
 | `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |
 | `gui.aseprite`                   | The interface's design, which the library follows                          |

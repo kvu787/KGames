@@ -30,7 +30,7 @@ use crate::input::events::{Event, FrameInput, moved_pointer};
 use crate::testing::gestures::{self, Frames, Made};
 use crate::testing::script::DEFAULT_FRAME_TIME;
 use crate::widgets::buttons::ButtonSprites;
-use crate::widgets::pointer::PointerSprites;
+use crate::widgets::pointer::{PointerSprite, cursor_path};
 use crate::widgets::shell::unsupported_setup;
 
 pub struct Headless<P: Program> {
@@ -48,11 +48,11 @@ impl<P: Program> Headless<P> {
     // The program, in the supported setup.
     pub fn new(program: P) -> Self {
         let fonts = Fonts::new().expect("the pixel font can be read");
-        let pointer_sprites = PointerSprites::load().expect("the pointer can be read");
+        let pointer_sprite = PointerSprite::load(&cursor_path()).expect("the pointer can be read");
         let button_sprites = ButtonSprites::load(&fonts).expect("the buttons can be read");
         let mut headless = Self {
             program,
-            ui: Interface::new(fonts, pointer_sprites, button_sprites),
+            ui: Interface::new(fonts, pointer_sprite, button_sprites),
             pending: Vec::new(),
             sent: Vec::new(),
             gamepad: Gamepad::default(),

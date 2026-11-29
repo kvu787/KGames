@@ -25,7 +25,7 @@ use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton};
 use crate::input::events::{Event, FrameInput, Input};
 use crate::platform::cursor::CursorMode;
 use crate::widgets::buttons::{BarButton, ButtonSprites};
-use crate::widgets::pointer::PointerSprites;
+use crate::widgets::pointer::PointerSprite;
 
 // What the program runs on, for its bars and its title.
 #[derive(Clone, Debug, Default)]
@@ -73,9 +73,8 @@ const MOST_MESSAGES: usize = 10_000;
 
 pub struct Interface {
     pub(crate) fonts: Fonts,
-    // What the pointer looks like at each of its sizes, from their
-    // .aseprite files.
-    pointer_sprites: PointerSprites,
+    // What the pointer looks like, from cursor.aseprite.
+    pointer_sprite: PointerSprite,
     // What the PerfBar's buttons look like, from their .aseprite files.
     pub(crate) button_sprites: ButtonSprites,
     pub(crate) draw: DrawList,
@@ -103,10 +102,10 @@ pub struct Interface {
 }
 
 impl Interface {
-    pub fn new(fonts: Fonts, pointer_sprites: PointerSprites, button_sprites: ButtonSprites) -> Self {
+    pub fn new(fonts: Fonts, pointer_sprite: PointerSprite, button_sprites: ButtonSprites) -> Self {
         Self {
             fonts,
-            pointer_sprites,
+            pointer_sprite,
             button_sprites,
             draw: DrawList::default(),
             input: Input::default(),
@@ -236,7 +235,7 @@ impl Interface {
             && self.environment.cursor_mode == CursorMode::GameInput
             && let Some(at) = self.input.pointer
         {
-            self.pointer_sprites.of(tree.pointer).draw(&mut self.draw, at);
+            self.pointer_sprite.draw(&mut self.draw, at);
         }
     }
 
