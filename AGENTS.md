@@ -50,10 +50,10 @@ Run `git lfs checkout` after creating a new worktree.
 
 # Correctness
 
-The law of the frame: given the state and the frame's input at its start, everything the input
-causes is in that frame's output - in the interface, and in game logic. An effect delayed any
-number of frames is a bug. Test a cause by asserting its whole consequence graph on the frame
-that caused it.
+- The law of the frame: given the state and the frame's input at its start, everything the input causes is in that frame's output.
+  - This applies to the GUI, the game simulation, and everything.
+- An effect delayed any number of frames is a bug.
+- Test a cause by asserting its whole consequence graph on the frame that caused it.
 
 # Markdown
 
