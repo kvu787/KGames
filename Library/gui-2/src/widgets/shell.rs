@@ -3,9 +3,9 @@
 // programs don't support.
 //
 // The PerfBar is exactly as the library's gui.aseprite draws
-// it: one line of text, 2 pixels from the bar's edges, and a line a pixel
+// it: one line of text, 2 pixels from the bar's edges, and a line 2 pixels
 // tall under it, across the window. With the font's glyphs 13 pixels tall,
-// the bar is 17 pixels tall, and the program has the window from 18 pixels
+// the bar is 17 pixels tall, and the program has the window from 19 pixels
 // down, `Interface::content_top`. Its sections go one after another from its
 // left, a `|` between each two, each a label, ` = ` and its value:
 //

@@ -106,11 +106,14 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 | Lines of text                                                   | 2      |
 | A card in a corner of the window, like a test program's, and    | 10     |
 | the window's edges                                              |        |
+| The PerfBar's [buttons](#buttons), which fill its height, and   | 0      |
+| the window's top and right edges                                |        |
+| A card's border and what's in it                                | 4      |
 | Everything else: text and the edges of what it's in, like the   | 2      |
-| PerfBar's and a card's, and widgets                             |        |
+| PerfBar's, and widgets                                          |        |
 
-Lines, like the PerfBar's divider and a card's border, are a pixel thick. Text is the pixel font at
-its own size, in one style. So every size comes from the font's glyphs and these, and follows the
+Lines, like the PerfBar's divider and a card's border, are 2 pixels thick. Text is the pixel font
+at its own size, in one style. So every size comes from the font's glyphs and these, and follows the
 font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 15. A
 widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
@@ -127,8 +130,8 @@ tests find it by, or with `tree.draw(rect, widget)` for one they don't see. gui-
 
 | Widget                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |
-| `Card` (`widgets/card.rs`)      | A white box with a black border a pixel thick, and what's in it    |
-|                                 | 2 pixels inside the border, `tree.card`                            |
+| `Card` (`widgets/card.rs`)      | A white box with a black border 2 pixels thick, and what's in it   |
+|                                 | 4 pixels inside the border, `tree.card`                            |
 | `Text` (`widgets/text.rs`)      | A line of text, cut at its rectangle's right edge                  |
 | `InfoCard`                      | A test program's card, `tree.info_card`: a line each for the       |
 | (`widgets/info_card.rs`)        | program's name and what it shows, the GPU, the display, its own    |
@@ -408,9 +411,9 @@ along its top meanwhile, goes on measuring its frames, and its [buttons](#button
 `Headless::unsupported_frame` runs a frame of the error page in a test.
 
 The top of every program's client area is the library's: its [PerfBar](#perfbar), and the line
-under it, 18 pixels with the font's 13-pixel glyphs. The program has the rest, `ui.bounds()`, which
+under it, 19 pixels with the font's 13-pixel glyphs. The program has the rest, `ui.bounds()`, which
 starts at `ui.content_top()`. Lay out cards in fixed pixels for the client area, which leaves the
-program 2560 × 1422. A 3D view may still fill the window, under the PerfBar. The error page says
+program 2560 × 1421. A 3D view may still fill the window, under the PerfBar. The error page says
 what's wrong in the pixel font, a line each, from 2 pixels inside the program's part of the
 window.
 
@@ -478,7 +481,7 @@ processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
 
 Every program's window shows its performance along its top, in the PerfBar
 (`application/performance.rs`, drawn by `widgets/shell.rs`), exactly as gui.aseprite draws it: one
-line of text, black, 2 pixels inside a white bar, with a black line a pixel tall under it, across
+line of text, black, 2 pixels inside a white bar, with a black line 2 pixels tall under it, across
 the window. It shows the frames over the last second, and the input latency over the second before
 the newest frame known on the screen, since Windows' events about presents come late: about 15 ms,
 as PresentTiming flushes ETW's buffers every 8 ms. Its sections go one after another from its left,
@@ -509,7 +512,7 @@ in place when it comes and goes. It changes what it says 10 times a second, but 
 frame that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
-the last whole character that fits, 358 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
+the last whole character that fits, 357 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
 and no character is cut.
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
@@ -558,9 +561,9 @@ no input latency.
 ## Buttons
 
 Every program's window has three buttons at the PerfBar's right end (`widgets/buttons.rs`), as
-gui.aseprite draws them: squares as tall as the text, 2 pixels apart and 2 pixels from the window's
-top, the last 2 pixels from its right edge. Each is what its file in [sprites](sprites) draws, from
-left to right:
+gui.aseprite draws them: squares as tall as the bar, 2 pixels apart, from the window's top edge,
+the last against its right edge. Each is what its file in [sprites](sprites) draws, from left to
+right:
 
 | Button         | Its sprite                                               | What it does                |
 | -------------- | -------------------------------------------------------- | --------------------------- |
@@ -585,7 +588,7 @@ new mode's GameInput mice, or Windows' cursor, move it from the next frame on.
 
 Programs read the sprites as they start, with [Library/aseprite](../aseprite/README.md): each
 file's first frame, with its visible layers flattened. Each has to be a square as tall as the
-text, 13 × 13 pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and
+bar, 17 × 17 pixels with the font's 13-pixel glyphs, with each pixel opaque or transparent, and
 at least one opaque. If a file can't be read, or any of that doesn't hold, a program doesn't open,
 and prints what's wrong.
 

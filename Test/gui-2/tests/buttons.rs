@@ -96,12 +96,12 @@ fn interface_state(app: &Headless<Watching>, name: &str) -> Value {
     app.state().get("Interface").and_then(|interface| interface.get(name)).cloned().unwrap()
 }
 
-// Where gui.aseprite draws each button: 13 × 13 pixels, 2 pixels apart, 2
-// pixels from the window's top, and the last 2 pixels from its right edge.
+// Where gui.aseprite draws each button: 17 × 17 pixels, 2 pixels apart, from
+// the window's top edge, and the last against its right edge.
 const AREAS: [(BarButton, Rect); 3] = [
-    (BarButton::Cursor, Rect::new(2515.0, 2.0, 13.0, 13.0)),
-    (BarButton::VerticalSync, Rect::new(2530.0, 2.0, 13.0, 13.0)),
-    (BarButton::Close, Rect::new(2545.0, 2.0, 13.0, 13.0)),
+    (BarButton::Cursor, Rect::new(2505.0, 0.0, 17.0, 17.0)),
+    (BarButton::VerticalSync, Rect::new(2524.0, 0.0, 17.0, 17.0)),
+    (BarButton::Close, Rect::new(2543.0, 0.0, 17.0, 17.0)),
 ];
 
 #[test]
@@ -135,14 +135,14 @@ fn each_button_is_drawn_as_its_sprite() {
     // From 2 pixels left of the first button to the window's right edge, and
     // down to the bar's line.
     for y in 0..17 {
-        for x in 2513..2560 {
+        for x in 2503..2560 {
             let color = expected.get(&(x, y)).copied().unwrap_or([255; 3]);
             assert_eq!(shown(x, y), color, "the pixel at x = {x}, y = {y}");
         }
     }
 }
 
-// A button's sprite has to be a square as tall as the text, and pixel art.
+// A button's sprite has to be a square as tall as the bar, and pixel art.
 #[test]
 fn a_sprite_that_can_t_be_a_button_says_why() {
     let fonts = Fonts::new().unwrap();
@@ -151,9 +151,9 @@ fn a_sprite_that_can_t_be_a_button_says_why() {
         canvas.pixels.fill([0, 0, 0, 255]);
         canvas
     };
-    button_sprite(&opaque(13, 13), &fonts).unwrap();
-    assert_eq!(button_sprite(&opaque(13, 12), &fonts).unwrap_err(), "It's 13 × 12 pixels. It must be 13 × 13, as tall as the text.");
-    assert_eq!(button_sprite(&Canvas::new(13, 13), &fonts).unwrap_err(), "Every pixel is transparent.");
+    button_sprite(&opaque(17, 17), &fonts).unwrap();
+    assert_eq!(button_sprite(&opaque(17, 16), &fonts).unwrap_err(), "It's 17 × 16 pixels. It must be 17 × 17, as tall as the bar.");
+    assert_eq!(button_sprite(&Canvas::new(17, 17), &fonts).unwrap_err(), "Every pixel is transparent.");
 }
 
 #[test]
@@ -214,8 +214,8 @@ fn nothing_after_the_close_button_s_press_happens() {
 }
 
 // A button is its square, counting its left and top edges and not its right
-// and bottom ones, so a press a pixel off it, or between two, is the
-// program's.
+// and bottom ones, so a press half a pixel off it, or between two, is the
+// program's. Its top is the window's, which the pointer can't go above.
 #[test]
 fn a_press_acts_on_a_button_only_inside_its_square() {
     let area = new_app().area("VSyncButton");
@@ -223,7 +223,6 @@ fn a_press_acts_on_a_button_only_inside_its_square() {
         (Point::new(area.x, area.y), true),
         (Point::new(area.right() - 0.5, area.bottom() - 0.5), true),
         (Point::new(area.x - 0.5, area.y), false),
-        (Point::new(area.x, area.y - 0.5), false),
         (Point::new(area.right(), area.y), false),
         (Point::new(area.x, area.bottom()), false),
     ];

@@ -1,9 +1,9 @@
 // The window's buttons at the PerfBar's right end, which every program's
 // window has, for its cursor mode, vertical sync and closing, as the
-// library's gui.aseprite draws them: three squares as tall as the text, 2
-// pixels apart, the last 2 pixels from the window's right edge. Each is what
-// its .aseprite file in this crate's sprites folder draws, which every program
-// reads as it starts.
+// library's gui.aseprite draws them: three squares as tall as the bar, 2
+// pixels apart, from the window's top edge, the last against its right edge.
+// Each is what its .aseprite file in this crate's sprites folder draws, which
+// every program reads as it starts.
 
 use std::path::{Path, PathBuf};
 
@@ -14,6 +14,7 @@ use crate::drawing::geometry::Rect;
 use crate::drawing::painter::Painter;
 use crate::drawing::sprite::Sprite;
 use crate::drawing::text::Fonts;
+use crate::widgets::shell::bar_height;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BarButton {
@@ -47,26 +48,26 @@ impl BarButton {
 
     // Its square, in a window `width` pixels wide.
     pub fn rect(self, fonts: &Fonts, width: f32) -> Rect {
-        let size = fonts.glyph_height();
+        let size = bar_height(fonts);
         let index = self as usize as f32;
-        Rect::new(buttons_left(fonts, width) + index * (size + PADDING), PADDING, size, size)
+        Rect::new(buttons_left(fonts, width) + index * (size + PADDING), 0.0, size, size)
     }
 }
 
 // Where the buttons start, in a window `width` pixels wide.
 pub fn buttons_left(fonts: &Fonts, width: f32) -> f32 {
     let count = BarButton::ALL.len() as f32;
-    width - PADDING - count * fonts.glyph_height() - (count - 1.0) * PADDING
+    width - count * bar_height(fonts) - (count - 1.0) * PADDING
 }
 
 // The button's sprite that the canvas draws, which has to be a square as tall
-// as the text, so that it fits the bar as gui.aseprite draws it.
+// as the bar, so that it fits the bar as gui.aseprite draws it.
 pub fn button_sprite(canvas: &Canvas, fonts: &Fonts) -> Result<Sprite, String> {
     let sprite = Sprite::from_canvas(canvas)?;
-    let size = fonts.glyph_height() as i32;
+    let size = bar_height(fonts) as i32;
     let (width, height) = (sprite.width(), sprite.height());
     if (width, height) != (size, size) {
-        return Err(format!("It's {width} × {height} pixels. It must be {size} × {size}, as tall as the text."));
+        return Err(format!("It's {width} × {height} pixels. It must be {size} × {size}, as tall as the bar."));
     }
     Ok(sprite)
 }

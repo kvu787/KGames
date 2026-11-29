@@ -1,12 +1,12 @@
 // A card, as the library's gui.aseprite draws one: a white box with a black
-// border a pixel thick, and what's in it 2 pixels inside the border.
+// border 2 pixels thick, and what's in it 4 pixels inside the border.
 //
 //     tree.card(Some("Settings"), rect, |tree, content| {
 //         tree.draw(Rect::new(content.x, content.y, content.width, 13.0), Text::new("Settings"));
 //     });
 
 use crate::core::tree::{Draw, Element, Tree, Widget};
-use crate::design::tokens::{LINE, PADDING};
+use crate::design::tokens::{CARD_PADDING, LINE};
 use crate::drawing::geometry::{Color, Rect, Size};
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -15,7 +15,7 @@ pub struct Card;
 impl Card {
     // How far inside a card's edges what's in it starts: its border, then
     // the padding.
-    pub const INSET: f32 = LINE + PADDING;
+    pub const INSET: f32 = LINE + CARD_PADDING;
 
     // How big a card is around content of the size.
     pub fn size_around(content: Size) -> Size {
