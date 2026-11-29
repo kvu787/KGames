@@ -70,11 +70,11 @@ Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must di
 # GUI program rules
 
 - For 3D models, only use SimplePaint or unlit shader.
-- `F10` toggles between VSync on and off.
 - These shortcuts are owned by `Library/gui-1` and `Library/gui-2`, and never reach a program:
+  - `Ctrl + Shift + Alt + F10`: Toggles VSync on and off.
+  - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
   - `Ctrl + Shift + Alt + F12`: Quits the program at once without asking
     - Closing the window from its taskbar button does the same.
-  - `Ctrl + Shift + Alt + F11`: Toggles between GameInput cursor and Windows hardware cursor.
 - These are owned by `Library/gui-2` alone, and their wheel turns and clicks never reach a program:
   - `Ctrl + Shift + Alt + mouse wheel up`: Doubles the mouse sensitivity.
   - `Ctrl + Shift + Alt + mouse wheel down`: Halves the mouse sensitivity.
