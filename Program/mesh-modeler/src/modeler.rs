@@ -651,7 +651,7 @@ impl Modeler {
         for index in 0..MAXIMUM_PAINTS {
             let paint = paints.get(index).unwrap_or(&paints[0]);
             self.scene.materials[index] = paint.material();
-            self.scene.colors[index] = paint.linear_color();
+            self.scene.colors[index] = paint.unlit_color();
         }
         let look = Look {
             theme,

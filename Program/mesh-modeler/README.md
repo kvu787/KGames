@@ -143,8 +143,9 @@ Each frame, the modeler builds its cards, and then its scene: when the mesh, its
 its shading changed, it triangulates the mesh or its subdivided surface again, with normals
 smooth across edges up to 30 degrees, and uploads the triangles. The view's card leaves a hole
 for the view, where `render` clears the frame to the card's color and draws the mesh with a
-depth buffer, through the frame's sRGB view, with SimplePaint's shader or its unlit one, which
-draws each face in its paint's base color, for all 16 paints at once. Then it draws the overlay through the frame's plain view: the grid, the cage
+depth buffer, for all 16 paints at once: with SimplePaint's shader through the frame's sRGB
+view, or with its unlit one through the frame's plain view, which draws each face in exactly its
+paint's base color. Then it draws the overlay through the plain view: the grid, the cage
 and the selection, as quads that the vertex shader sizes in pixels, tested against the mesh's
 depth, pulled a little toward the camera, and what shows through the mesh, untested.
 SimplePaint only paints orthographic views, so the camera is orthographic, and zooms by how

@@ -48,10 +48,10 @@ impl Paint {
         }
     }
 
-    // The base color in linear light, for the unlit shader.
-    pub fn linear_color(&self) -> [f32; 4] {
-        let [r, g, b] = self.color().to_linear();
-        [r, g, b, 1.0]
+    // The base color as the unlit shader takes it, in sRGB.
+    pub fn unlit_color(&self) -> [f32; 4] {
+        let color = self.color();
+        [color.r, color.g, color.b, 1.0]
     }
 
     // As a document has it: { "Name": ..., "Paint": PaintSettings' object }.

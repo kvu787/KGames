@@ -1,8 +1,9 @@
-// Draws the view: the mesh, painted with SimplePaint or unlit, into the
-// view's part of the frame through its sRGB view, with a depth buffer; then
-// the overlay over it, the cage's edges and vertices, selected faces and the
-// floor's grid, through the frame's plain view, tested against the mesh's
-// depth, and the overlay that shows through the mesh, untested.
+// Draws the view: the mesh, into the view's part of the frame with a depth
+// buffer, painted with SimplePaint through the frame's sRGB view, or unlit
+// through its plain one; then the overlay over it, the cage's edges and
+// vertices, selected faces and the floor's grid, through the plain view,
+// tested against the mesh's depth, and the overlay that shows through the
+// mesh, untested.
 //
 // The mesh's triangles go into an upload buffer only when they change; the
 // constants and the overlay go into another every frame. The main loop starts
@@ -81,7 +82,7 @@ pub struct Scene {
     pub triangles: Triangles,
     pub version: u64,
     pub materials: [GpuMaterial; MAXIMUM_PAINTS],
-    // The unlit shader's: the paints' base colors, linear.
+    // The unlit shader's: the paints' base colors, sRGB.
     pub colors: [UnlitColor; MAXIMUM_PAINTS],
     pub overlay: Vec<OverlayItem>,
     pub xray: Vec<OverlayItem>,
@@ -130,8 +131,8 @@ pub struct Viewport {
 impl Viewport {
     pub fn new(gpu: &Gpu) -> Result<Self> {
         unsafe {
-            let target = Target {
-                format: TARGET_SRGB_FORMAT,
+            let target = |format| Target {
+                format,
                 depth_format: Some(DEPTH_FORMAT),
                 sample_count: 1,
                 // Open meshes show their insides, which SimplePaint shades
@@ -139,8 +140,8 @@ impl Viewport {
                 cull_mode: D3D12_CULL_MODE_NONE,
             };
             Ok(Self {
-                paint: Pipeline::new(&gpu.device, PAINT_VERTEX, PAINT_PIXEL, &target)?,
-                unlit: Pipeline::new(&gpu.device, UNLIT_VERTEX, UNLIT_PIXEL, &target)?,
+                paint: Pipeline::new(&gpu.device, PAINT_VERTEX, PAINT_PIXEL, &target(TARGET_SRGB_FORMAT))?,
+                unlit: Pipeline::new(&gpu.device, UNLIT_VERTEX, UNLIT_PIXEL, &target(TARGET_FORMAT))?,
                 overlay: overlay_pipeline(&gpu.device)?,
                 depth: DepthBuffer::new(gpu)?,
                 geometry: None,
@@ -226,11 +227,14 @@ impl Viewport {
             if self.index_count > 0
                 && let Some(geometry) = &self.geometry
             {
-                commands.OMSetRenderTargets(1, Some(&frame.srgb_view), false, Some(&depth));
-                let (pipeline, shading) = match scene.shader {
-                    Shader::SimplePaint => (&self.paint, materials_at),
-                    Shader::Unlit => (&self.unlit, colors_at),
+                // SimplePaint's linear colors are encoded to sRGB. The
+                // unlit shader's are sRGB already, so they're stored as
+                // they are.
+                let (pipeline, shading, target) = match scene.shader {
+                    Shader::SimplePaint => (&self.paint, materials_at, &frame.srgb_view),
+                    Shader::Unlit => (&self.unlit, colors_at, &frame.view),
                 };
+                commands.OMSetRenderTargets(1, Some(target), false, Some(&depth));
                 pipeline.bind(commands);
                 commands.SetGraphicsRootConstantBufferView(0, data.gpu_address(transforms_at));
                 commands.SetGraphicsRootConstantBufferView(1, data.gpu_address(shading));
