@@ -12,6 +12,7 @@
 
 - Blender: C:\Users\K\Program\blender-5.2.3-windows-x64
 - PresentMon: C:\Users\K\Program\PresentMon-2.6.0-x64.exe
+- Aseprite: C:\Users\K\Program\Aseprite-v1.3.18.6-x64
 - Local copies of some external repositories: C:\Users\K\RepositoryExternal
 
 # Style
