@@ -4,15 +4,15 @@
 // blended across pixels' edges. The font's pixels are opaque or
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, and the error page of a setup that isn't supported.
-// The pointer alone is antialiased, blended in linear light, which a GPU
-// does to within a step of each channel. And the pointer is what
-// cursor.aseprite draws, with its top left corner at the pointer, wherever
-// between pixels that is.
+// The pointer alone is antialiased, blended in linear light, by a shader of
+// its own, whose pixels are checked against how much of each the sprite
+// covers. And the pointer is what cursor.aseprite draws, with its top left
+// corner at the pointer, wherever between pixels that is.
 
 use gui_2::graphics::{AdapterChoice, Gpu, Image};
 use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::widgets::pointer::cursor_path;
-use gui_2::{Color, Context, Headless, InfoCard, Point, Program, Quad, Tree, Ui};
+use gui_2::{Color, Context, Headless, InfoCard, PixelRect, Point, Program, Tree, Ui};
 
 // A program with a test program's card, which draws no 3D.
 struct Carded;
@@ -44,17 +44,24 @@ fn on_cpu(app: &Headless<Carded>) -> Vec<[u8; 3]> {
     app.ui.draw_list().draw_on_cpu(app.ui.fonts().font(), WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, [255; 3])
 }
 
-// Each of the frame's pixels is the expected one, exactly, but under the
-// pointer's quads, to within a step of each channel.
-fn assert_matches(image: &Image, expected: &[[u8; 3]], pointer: &[Quad], what: &str) {
+// The pixels that the pointer that the last frame drew lies across.
+fn pointer_area(app: &Headless<Carded>) -> PixelRect {
+    let at = app.ui.draw_list().pointer().expect("the frame draws the pointer");
+    let sprite = aseprite::load(&cursor_path()).unwrap();
+    let (left, top) = (at.x.floor() as i32, at.y.floor() as i32);
+    PixelRect::new(left, top, left + sprite.width as i32 + 1, top + sprite.height as i32 + 1)
+}
+
+// Each of the frame's pixels is the expected one, exactly, but where the
+// pointer is, which the tests of the pointer check.
+fn assert_matches(image: &Image, expected: &[[u8; 3]], pointer: PixelRect, what: &str) {
     let mut wrong = 0;
     let mut first = None;
     for y in 0..image.height {
         for x in 0..image.width {
             let [r, g, b, _] = image.pixel(x, y);
             let want = expected[(y * image.width + x) as usize];
-            let step = u8::from(pointer.iter().any(|quad| quad.area.contains(x as i32, y as i32)));
-            if [r, g, b].into_iter().zip(want).any(|(drawn, want)| drawn.abs_diff(want) > step) {
+            if [r, g, b] != want && !pointer.contains(x as i32, y as i32) {
                 wrong += 1;
                 first.get_or_insert((x, y, [r, g, b], want));
             }
@@ -71,14 +78,12 @@ fn frames_on_the_gpu_match_their_quads_pixel_for_pixel() {
     let card = app.area(InfoCard::NAME);
     app.move_point(Point::new(card.x + 20.5, card.y + 10.25)).draw_pointer(true);
     let image = app.render(&mut gpu).unwrap();
-    let pointer = app.ui.draw_list().pointer_quads();
-    assert!(!pointer.is_empty());
-    assert_matches(&image, &on_cpu(&app), pointer, "the card");
+    assert_matches(&image, &on_cpu(&app), pointer_area(&app), "the card");
 
     let problems = ["The display is 1920 x 1080 pixels. It must be 2560 x 1440.".to_string()];
     app.unsupported_frame(&problems);
     let image = app.render(&mut gpu).unwrap();
-    assert_matches(&image, &on_cpu(&app), app.ui.draw_list().pointer_quads(), "unsupported");
+    assert_matches(&image, &on_cpu(&app), pointer_area(&app), "unsupported");
 }
 
 // On a whole pixel, the pointer is cursor.aseprite's pixels, in their own

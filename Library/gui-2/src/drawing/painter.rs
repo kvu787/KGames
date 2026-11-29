@@ -4,16 +4,16 @@
 // across pixels' edges, so everything is exactly where its pixels say, like
 // Aseprite's GUI, which the library's gui.aseprite draws the interface in.
 //
-// Over all of it are the pointer's quads, which alone are antialiased, as the
-// pointer is anywhere between pixels (see widgets/pointer.rs): each is as
-// transparent as its alpha says, and blends in linear light.
+// Over all of it is the pointer, which alone is antialiased, as it's anywhere
+// between pixels (see widgets/pointer.rs). It isn't quads: the list only has
+// where it is, and the renderer draws it with a shader of its own.
 //
 // Widgets draw with a Painter. What they draw is in the window's pixels: a
 // rectangle's edges are rounded to whole pixels, and so is where text starts,
 // and everything is cut to the clip that it's drawn in, as its quads are
 // made, so that the renderer draws each quad as it is.
 
-use crate::drawing::geometry::{Color, Point, Rect, Size, decode_srgb, encode_srgb};
+use crate::drawing::geometry::{Color, Point, Rect, Size};
 use crate::drawing::text::Fonts;
 use crate::font::Font;
 
@@ -96,9 +96,10 @@ pub fn pack(color: Color) -> u32 {
 #[derive(Default)]
 pub struct DrawList {
     // The interface's quads, in the order they draw.
-    interface: Vec<Quad>,
-    // The pointer's quads, which draw over them all.
-    pointer: Vec<Quad>,
+    quads: Vec<Quad>,
+    // Where the pointer's top left corner is, which draws over them all, if
+    // the frame draws it.
+    pointer: Option<Point>,
     // The clips that are pushed, innermost last, under the frame's bounds.
     clips: Vec<PixelRect>,
     bounds: PixelRect,
@@ -107,20 +108,26 @@ pub struct DrawList {
 impl DrawList {
     // Starts over for a frame of the size, whose bounds are the clip.
     pub fn clear(&mut self, size: Size) {
-        self.interface.clear();
-        self.pointer.clear();
+        self.quads.clear();
+        self.pointer = None;
         self.clips.clear();
         self.bounds = PixelRect::new(0, 0, size.width.round() as i32, size.height.round() as i32);
     }
 
-    pub fn pointer_quads(&self) -> &[Quad] {
-        &self.pointer
+    // Every quad, in the order they draw.
+    pub fn quads(&self) -> &[Quad] {
+        &self.quads
     }
 
-    // Every quad, in the order they draw: the interface's, then the
-    // pointer's.
-    pub fn quads(&self) -> impl Iterator<Item = &Quad> {
-        self.interface.iter().chain(&self.pointer)
+    // Where the frame draws the pointer, if it does.
+    pub fn pointer(&self) -> Option<Point> {
+        self.pointer
+    }
+
+    // Draws the pointer over everything, with its top left corner, its hot
+    // spot, at the point.
+    pub(crate) fn draw_pointer(&mut self, at: Point) {
+        self.pointer = Some(at);
     }
 
     fn pixel_clip(&self) -> PixelRect {
@@ -139,7 +146,7 @@ impl DrawList {
     }
 
     fn push(&mut self, quad: Quad) {
-        self.interface.push(quad);
+        self.quads.push(quad);
     }
 
     // Fills the area, as much of it as is in the clip.
@@ -172,28 +179,14 @@ impl DrawList {
         });
     }
 
-    // Draws one of the pointer's quads: as much of the area as is in the
-    // clip, over the interface, in the color, red, green, blue and alpha,
-    // blended in linear light, if it isn't wholly transparent.
-    pub(crate) fn pointer_fill(&mut self, area: PixelRect, color: [u8; 4]) {
-        let area = area.intersection(self.pixel_clip());
-        if !area.is_empty() && color[3] > 0 {
-            self.pointer.push(Quad {
-                area,
-                origin: [area.left, area.top],
-                glyph: SOLID,
-                color: u32::from_le_bytes(color),
-            });
-        }
-    }
-
     // The frame that the quads draw over a background, on the CPU, as the
-    // renderer draws it on the GPU: each pixel's red, green and blue, a row
-    // at a time from the top. Tests check the GPU's frames against it.
+    // renderer draws it on the GPU, without the pointer: each pixel's red,
+    // green and blue, a row at a time from the top. Tests check the GPU's
+    // frames against it.
     pub fn draw_on_cpu(&self, font: &Font, width: u32, height: u32, background: [u8; 3]) -> Vec<[u8; 3]> {
         let mut pixels = vec![background; (width * height) as usize];
         let frame = PixelRect::new(0, 0, width as i32, height as i32);
-        for quad in &self.interface {
+        for quad in &self.quads {
             let color = quad.rgb();
             let area = quad.area.intersection(frame);
             for y in area.top..area.bottom {
@@ -209,21 +202,6 @@ impl DrawList {
                     for channel in 0..3 {
                         let blended = (u32::from(color[channel]) * coverage + u32::from(pixel[channel]) * (255 - coverage) + 127) / 255;
                         pixel[channel] = blended as u8;
-                    }
-                }
-            }
-        }
-        let linear = |byte: u8| decode_srgb(f32::from(byte) / 255.0);
-        for quad in &self.pointer {
-            let color = quad.rgb().map(linear);
-            let alpha = (quad.color >> 24) as f32 / 255.0;
-            let area = quad.area.intersection(frame);
-            for y in area.top..area.bottom {
-                for x in area.left..area.right {
-                    let pixel = &mut pixels[(y * width as i32 + x) as usize];
-                    for channel in 0..3 {
-                        let blended = color[channel] * alpha + linear(pixel[channel]) * (1.0 - alpha);
-                        pixel[channel] = (encode_srgb(blended) * 255.0).round() as u8;
                     }
                 }
             }

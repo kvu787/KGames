@@ -133,7 +133,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
     // before the renderer's buffers and the program's resources go.
-    let mut renderer = Renderer::new(&mut gpu, &ui.fonts).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
+    let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;

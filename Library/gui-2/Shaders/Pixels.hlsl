@@ -3,17 +3,15 @@
 // pixels, with integer corners. A glyph's quad finds the glyph's pixel under
 // each of its pixels with integer math, so each pixel of a glyph is exactly a
 // pixel of the screen, and nothing is filtered or blended across pixels'
-// edges. The pointer, which is antialiased, is quads too, with the colors and
-// alphas that widgets/pointer.rs works out for them.
+// edges. The pointer, which is antialiased, has a shader of its own,
+// Pointer.hlsl.
 //
 // The quads are in a structured buffer, laid out like drawing/painter.rs'
-// Quad. Their colors are sRGB, and what the shader outputs is premultiplied:
-// sRGB for the frame's view that stores colors as they are, and for the
-// pointer's quads, linear, for the view that encodes them, which blends them
-// in linear light.
+// Quad. Their colors are sRGB, and so is what the shader outputs,
+// premultiplied, for the frame's view that stores colors as they are.
 
 #define ROOT_SIGNATURE \
-    "RootConstants(num32BitConstants=4, b0)," \
+    "RootConstants(num32BitConstants=3, b0)," \
     "SRV(t0)," \
     "DescriptorTable(SRV(t1), visibility=SHADER_VISIBILITY_PIXEL)"
 
@@ -26,8 +24,6 @@ cbuffer Frame : register(b0) {
     // A glyph's width in the atlas, where the glyph of character c starts at
     // c × glyphWidth.
     uint glyphWidth;
-    // 1 for the pointer's quads, whose target's view takes linear colors.
-    uint linearLight;
 };
 
 struct Quad {
@@ -53,11 +49,6 @@ float4 unpack(uint color) {
     return float4(color & 0xFF, (color >> 8) & 0xFF, (color >> 16) & 0xFF, color >> 24) / 255.0;
 }
 
-// An sRGB color in linear light.
-float3 decodeSrgb(float3 color) {
-    return lerp(color / 12.92, pow((color + 0.055) / 1.055, 2.4), step(0.04045, color));
-}
-
 [RootSignature(ROOT_SIGNATURE)]
 Varyings VSMain(uint vertex : SV_VertexID, uint index : SV_InstanceID) {
     Quad quad = quads[index];
@@ -72,9 +63,6 @@ Varyings VSMain(uint vertex : SV_VertexID, uint index : SV_InstanceID) {
 float4 PSMain(Varyings input) : SV_Target {
     Quad quad = quads[input.index];
     float4 color = unpack(quad.color);
-    if (linearLight != 0) {
-        color.rgb = decodeSrgb(color.rgb);
-    }
     if (quad.glyph != SOLID) {
         // The pixel's own coordinates: its center is at .5, and it's inside
         // the area, which is inside the glyph, so the offset isn't negative.

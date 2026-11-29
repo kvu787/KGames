@@ -129,7 +129,7 @@ impl Program for Empty {
 // The quads that a frame drew for the PerfBar: those at its top.
 fn bar_quads(app: &Headless<Empty>) -> Vec<Quad> {
     let bottom = content_top(app.ui.fonts()) as i32;
-    app.ui.draw_list().quads().filter(|quad| quad.area.top < bottom).copied().collect()
+    app.ui.draw_list().quads().iter().filter(|quad| quad.area.top < bottom).copied().collect()
 }
 
 // Those of its text, which are glyphs, unlike the bar's, its line's and its

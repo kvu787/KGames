@@ -141,10 +141,6 @@ impl Color {
         [byte(self.r), byte(self.g), byte(self.b), byte(self.a)]
     }
 
-    pub fn with_alpha(&self, a: f32) -> Color {
-        Color::rgba(self.r, self.g, self.b, a)
-    }
-
     // From linear light, opaque, like a shader's output.
     pub fn from_linear(r: f32, g: f32, b: f32) -> Color {
         Color::rgba(encode_srgb(r), encode_srgb(g), encode_srgb(b), 1.0)

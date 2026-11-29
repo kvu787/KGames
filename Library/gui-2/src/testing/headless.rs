@@ -299,7 +299,7 @@ impl<P: Program> Headless<P> {
         unsafe { frame.clear(clear) };
         if self.renderer.is_none() {
             self.program.prepare(gpu)?;
-            self.renderer = Some(Renderer::new(gpu, &self.ui.fonts)?);
+            self.renderer = Some(Renderer::new(gpu, &self.ui.fonts, &self.ui.pointer_sprite)?);
         }
         self.program.render(gpu, &frame)?;
         self.renderer.as_mut().unwrap().draw(gpu, &frame, &self.ui.draw)?;
