@@ -64,7 +64,6 @@ fn status_bar(ui: &mut Ui) -> Vec<Status> {
         Status::shortcut("Shift+Left/Right", "By 10 steps"),
         Status::shortcut("Ctrl+S", "Save to Paint.json"),
         Status::shortcut("F9", "Theme"),
-        Status::shortcut("F10", "VSync"),
         Status::Spacer,
         Status::text(environment.gpu.clone()),
         Status::text(display.trim().to_string()),

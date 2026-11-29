@@ -54,7 +54,7 @@ fn menus() -> Vec<(&'static str, Vec<MenuItem<Message>>)> {
     ];
     let theme = vec![command("Dark theme").accelerator("F9"), command("Tooltips").accelerator("F2")];
     let view = vec![
-        command("VSync").accelerator("F10"),
+        command("VSync"),
         MenuItem::submenu("Theme", theme).icon(Icon::Color),
         MenuItem::separator(),
         MenuItem::new("Disabled").enabled(false),
@@ -86,7 +86,6 @@ pub fn view(showcase: &Showcase, ui: &mut Ui) -> Tree<Message> {
         Status::shortcut("F2", "Tooltips"),
         Status::shortcut("Ctrl+R", "Reset"),
         Status::shortcut("F9", "Theme"),
-        Status::shortcut("F10", "VSync"),
         Status::Spacer,
         Status::indicator(Severity::Success, fps),
         Status::text(environment.gpu.clone()),

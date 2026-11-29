@@ -60,7 +60,7 @@ theme, ignores input without focus, and supports the one
 | `Numpad1`, `3`, `7`    | Looks from the front, the right or the top; with `Ctrl`, the other side       |
 | `Ctrl+Z`, `Ctrl+Y`     | Undoes and redoes, up to 200 steps                                            |
 | `Ctrl+N`, `O`, `S`     | New, Open and Save; `Ctrl+Shift+S` saves as, `Ctrl+E` exports OBJ             |
-| `F9`, `F10`            | Dark theme and vertical sync                                                  |
+| `F9`                   | Dark theme                                                                    |
 
 Moving, rotating, scaling, insetting and the move after an extrusion are modal, as in Blender:
 

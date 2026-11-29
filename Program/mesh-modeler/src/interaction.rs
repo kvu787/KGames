@@ -42,9 +42,8 @@ pub fn messages(modeler: &Modeler, ui: &Ui) -> Vec<Message> {
     } else if modeler.prompt.is_none() && !ui.any_popup() && !ui.modal() {
         let modifiers = ui.input().modifiers();
         for (command, _, shortcuts) in COMMANDS {
-            // The library switches the theme with F9 and vertical sync with
-            // F10 itself.
-            if matches!(command, Command::ToggleTheme | Command::VerticalSync) {
+            // The library switches the theme with F9 itself.
+            if *command == Command::ToggleTheme {
                 continue;
             }
             for text in *shortcuts {

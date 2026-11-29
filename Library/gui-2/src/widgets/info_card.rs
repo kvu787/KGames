@@ -24,7 +24,7 @@ pub struct InfoCard<'a> {
     // Fields after the display's, each a label and its value.
     pub rows: &'a [(&'a str, &'a str)],
     // The program's own keys, each with what it does, on a line under the
-    // library's: F2's and F10's.
+    // library's, which is F2.
     pub keys: &'a [(&'a str, &'a str)],
 }
 
@@ -32,7 +32,7 @@ impl InfoCard<'_> {
     // The card's name, which tests and scripts find it by.
     pub const NAME: &'static str = "InfoCard";
     // The library's keys, which every card lists.
-    pub const LIBRARY_KEYS: [(&'static str, &'static str); 2] = [("F2", "Hide this"), ("F10", "VSync")];
+    pub const LIBRARY_KEYS: [(&'static str, &'static str); 1] = [("F2", "Hide this")];
 
     // Whether F2 went down in this step, which shows or hides the card.
     pub fn toggled(input: &Input) -> bool {

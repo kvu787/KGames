@@ -39,7 +39,6 @@ This decision was primarily motivated by my experience working with those depend
   - If the window isn't focused, the app must ignore all input.
   - Use Win32, Rust, Direct3D 12, DirectWrite
   - Borderless fullscreen on a 2560 x 1440 display, the one window setup
-  - F10 to toggle VSync
   - Each program's Settings.json says whether it starts with VSync
   - Optimize for minimal input latency
 

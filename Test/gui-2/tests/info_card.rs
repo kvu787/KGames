@@ -65,7 +65,7 @@ fn the_card_says_what_the_program_is_and_its_keys_a_line_each() {
         "GPU = ",
         "Display = ",
         "Row = Value",
-        "F2 = Hide this | F10 = VSync",
+        "F2 = Hide this",
         "S = Something | D = Else",
         "Settings.json: Sphere is wrong, so it's the default.",
     ];

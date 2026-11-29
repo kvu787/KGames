@@ -62,7 +62,6 @@ window's height.
 | `Ctrl+R`           | Resets every widget                                                      |
 | `F9`               | Switches between the light and dark themes, as the theme's switch, the   |
 |                    | button at the right of the menu bar and the View menu's Dark theme do    |
-| `F10`              | Switches vertical sync on or off, as the View menu's VSync does          |
 | A gamepad          | Shows in the Interface card                                              |
 
 The first press on the window while it doesn't have focus only gives it focus.

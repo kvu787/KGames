@@ -30,7 +30,6 @@ theme, ignores input without focus, and supports the one
 | `Ctrl+S`, **Save**     | Saves the material to `Paint.json` in this folder                 |
 | **Reset**              | Goes back to SimplePaint's default material                       |
 | `F9`                   | Switches between the light and dark themes                        |
-| `F10`                  | Switches vertical sync on or off                                  |
 
 Settings step by 0.001, and Rotation by 0.1 degrees, and stop at the last step inside the range
 that SimplePaint accepts, so the material is always valid. Parts of a notch, like a touchpad's,

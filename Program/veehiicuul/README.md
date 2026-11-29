@@ -94,7 +94,6 @@ keys and the gamepad's buttons do nothing while the window doesn't have focus.
 | Y                       | Home                   | Zooms back to the camera's own height                    |
 | View                    | F2                     | Hides or shows the card                                  |
 |                         | F9                     | Switches between the light and dark themes               |
-|                         | F10                    | Switches vertical sync on or off                         |
 
 There's no steering wheel, mass or grip. The player pushes the car toward where they want it
 to go, and it speeds up that way, at its vehicle's rates, in units per second per second:

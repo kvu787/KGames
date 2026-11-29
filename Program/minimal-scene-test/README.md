@@ -38,7 +38,6 @@ be.
 | ----- | ------------------------------------------ |
 | `F2`  | Shows or hides the card at the bottom left |
 | `F9`  | Switches between the light and dark themes |
-| `F10` | Switches vertical sync on or off           |
 
 The card floats over the scene at the bottom left, which the sphere never crosses, and is as tall
 as what it says: the test's name and what the scene shows, the frame rate, the GPU, the display,

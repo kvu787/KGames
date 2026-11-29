@@ -53,7 +53,7 @@ impl<M: Clone + 'static> Tree<M> {
         };
         let display = format!("{} {}", environment.display, environment.display_name);
         let rows = [("Frame rate", rate.as_str()), ("GPU", environment.gpu.as_str()), ("Display", display.trim())];
-        let keys = [("F2", "Hide this"), ("F9", "Theme"), ("F10", "VSync")];
+        let keys = [("F2", "Hide this"), ("F9", "Theme")];
         // Each key's keycaps' width, and its action's.
         let key_widths = keys.map(|(key, action)| (Keycaps::width(ui.fonts(), key), ui.measure(action, CAPTION).width));
         let notices = ui.notices().to_vec();

@@ -169,7 +169,6 @@ fn status_items(ui: &Ui, input: &Result<Input, String>) -> Vec<Status> {
         Status::shortcut("F3", "Rumble test"),
         Status::shortcut("F2", "Clear the log"),
         Status::shortcut("F9", "Theme"),
-        Status::shortcut("F10", "VSync"),
         Status::text(runtime),
         Status::Spacer,
     ];

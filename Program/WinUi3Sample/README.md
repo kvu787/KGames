@@ -11,7 +11,7 @@ It isn't a KGames GUI program, so it doesn't follow their rules:
 - It's built with WinUI 3, not Library/gui-1, so it has no PerfBar, and reads input through
   XAML, not GameInput. Like any app, it takes input only while it has focus.
 - WinUI 3 draws through its own compositor, which the desktop compositor composes, so there's no
-  vertical sync for `F10` to switch.
+  vertical sync to switch.
 - It lays itself out for any window size and DPI, as WinUI 3 apps do.
 
 It does keep what the programs share: it opens maximized, in the light theme, `F9` switches between

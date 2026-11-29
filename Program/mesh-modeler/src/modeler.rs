@@ -138,7 +138,7 @@ pub const COMMANDS: &[(Command, &str, &[&str])] = &[
     (Command::ToggleXray, "X-ray", &["Alt+Z"]),
     (Command::ToggleGrid, "Grid", &["Shift+G"]),
     (Command::ToggleTheme, "Dark theme", &["F9"]),
-    (Command::VerticalSync, "VSync", &["F10"]),
+    (Command::VerticalSync, "VSync", &[]),
 ];
 
 impl Command {

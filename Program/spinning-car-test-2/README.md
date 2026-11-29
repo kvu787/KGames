@@ -41,7 +41,6 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | Key   | Action                                                  |
 | ----- | ------------------------------------------------------- |
 | `F2`  | Shows or hides the card at the bottom left              |
-| `F10` | Switches vertical sync on or off                        |
 | `S`   | Keeps the car in the middle, facing +X, or lets it move |
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
@@ -59,7 +58,7 @@ A car moving at 8 units and turning at 90 degrees per second
 GPU = NVIDIA GeForce RTX 5090 Laptop GPU
 Display = CVVNY2 PA278QV
 Car = Moving
-F2 = Hide this | F10 = VSync
+F2 = Hide this
 S = Stationary car
 ```
 
