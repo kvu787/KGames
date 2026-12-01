@@ -120,13 +120,21 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
 // Between pixels, the pointer's top left corner is at the pointer all the
 // same: each pixel of the frame shows each of the sprite's pixels by exactly
 // as much of it as that one covers, and the rest of it as it is without the
-// pointer, added up in linear light. Only the frame's 8 bits round that, so
-// each of its channels is one of the two sRGB codes on either side of the
-// exact value. On WARP, whose blending is as precise as that: a GPU's needn't
-// be, and an NVIDIA GeForce RTX 5090's is up to 2.3 codes off.
+// pointer, added up in linear light, and the frame has that, rounded to the
+// nearest of its 8 bits, give or take the thousandth of one that the
+// shader's 32-bit floats may add. Checked on the GPU, and on WARP.
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
-    let mut gpu = Gpu::new(AdapterChoice::Warp).unwrap();
+    assert_exact_between_pixels(AdapterChoice::HighPerformance);
+}
+
+#[test]
+fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it_on_warp() {
+    assert_exact_between_pixels(AdapterChoice::Warp);
+}
+
+fn assert_exact_between_pixels(adapter: AdapterChoice) {
+    let mut gpu = Gpu::new(adapter).unwrap();
     let sprite = aseprite::load(&cursor_path()).unwrap();
     // An sRGB code in linear light, and linear light as an sRGB code, from 0
     // to 255 and not rounded, in f64, so that they add no error of their own.
@@ -140,7 +148,10 @@ fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
     let overlap = |own: f64, pixel: f64| ((own + 1.0).min(pixel + 1.0) - own.max(pixel)).max(0.0);
     let mut app = Headless::new(Carded);
     let card = app.area(InfoCard::NAME);
-    for (x, y) in [(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.37, 0.61), (0.004, 0.996)] {
+    let mut places = vec![(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.004, 0.996)];
+    // And parts of a pixel that no power of two divides.
+    places.extend((1..=11).map(|step| ((step as f32 * 0.377) % 1.0, (step as f32 * 0.613) % 1.0)));
+    for (x, y) in places {
         let at = Point::new(card.x + 30.0 + x, card.y + 5.0 + y);
         let without = app.draw_pointer(false).move_point(at).render(&mut gpu).unwrap();
         let with = app.draw_pointer(true).render(&mut gpu).unwrap();
@@ -163,7 +174,7 @@ fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
                         covered += area;
                     }
                 }
-                let what = format!("at {at:?}, the frame's pixel {left}, {top}");
+                let what = format!("on {adapter:?}, at {at:?}, the frame's pixel {left}, {top}");
                 let (drawn, below) = (with.pixel(left, top), without.pixel(left, top));
                 if covered == 0.0 {
                     assert_eq!(drawn, below, "{what}");
@@ -171,7 +182,7 @@ fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
                 }
                 for channel in 0..3 {
                     let expected = encode(sum[channel] + decode(below[channel]) * (1.0 - covered));
-                    assert!((f64::from(drawn[channel]) - expected).abs() < 1.0, "{what}: channel {channel} is {}, not {expected:.3}", drawn[channel]);
+                    assert!((f64::from(drawn[channel]) - expected).abs() <= 0.5 + 1e-3, "{what}: channel {channel} is {}, not {expected:.4}", drawn[channel]);
                 }
             }
         }
