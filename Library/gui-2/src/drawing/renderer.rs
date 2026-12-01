@@ -1,47 +1,39 @@
 // Draws a frame's draw list (drawing/painter.rs) with Direct3D 12, over
 // whatever the frame has already, like the program's 3D view: the
 // interface's quads, in order, in one instanced draw of a 4-vertex strip, and
-// then the pointer, one quad with a shader of its own, in a second, through
-// the frame's sRGB view, so that it blends in linear light. The font's glyphs
-// are in a texture of one row, and the pointer's sprite is in another, which
-// both go to the GPU once, and the frame's quads go into an upload buffer. No
-// sampler reads the textures: the pixel shaders load their pixels by their
-// integer coordinates, so nothing is filtered by the GPU.
+// then the pointer, antialiased, with Library/antialiasing. The font's glyphs
+// are in a texture of one row, which goes to the GPU once, and so does the
+// pointer's sprite, and the frame's quads go into an upload buffer. No sampler
+// reads the glyphs: the pixel shader loads them by their integer coordinates,
+// so nothing is filtered by the GPU.
 
-use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer, bytecode, create_shader_texture};
+use antialiasing::AntialiasedSprite;
+use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_shader_texture};
 use windows_api_raw::*;
 use windows_core::Result;
 
-use crate::drawing::geometry::Point;
 use crate::drawing::painter::{DrawList, Quad};
 use crate::drawing::text::Fonts;
 use crate::widgets::pointer::PointerSprite;
 
 const VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsVertex.cso"));
 const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsPixel.cso"));
-const POINTER_VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PointerVertex.cso"));
-const POINTER_PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PointerPixel.cso"));
 
-// Where the textures' views are in the descriptor heap.
+// Where the atlas's view is in the descriptor heap.
 const ATLAS_VIEW: usize = 0;
-const SPRITE_VIEW: usize = 1;
 
 pub struct Renderer {
     // For the interface's quads, through the view that stores colors as they
     // are.
     root_signature: ID3D12RootSignature,
     pipeline: ID3D12PipelineState,
-    // For the pointer, through the view that encodes linear colors.
-    pointer_root_signature: ID3D12RootSignature,
-    pointer_pipeline: ID3D12PipelineState,
-    // Kept for the descriptors of them, which the heap has.
+    // Kept for the descriptor of it, which the heap has.
     _atlas: ID3D12Resource,
-    _sprite: ID3D12Resource,
     descriptors: DescriptorHeap,
     glyph_width: u32,
-    // The pointer's sprite's width and height.
-    sprite_size: (u32, u32),
     upload: Option<UploadBuffer>,
+    // The pointer's sprite, on the GPU.
+    pointer: AntialiasedSprite,
 }
 
 impl Renderer {
@@ -51,27 +43,22 @@ impl Renderer {
         let font = fonts.font();
         unsafe {
             let device = gpu.device.clone();
-            let (root_signature, pipeline) = make_pipeline(&device, VERTEX_SHADER, PIXEL_SHADER, TARGET_FORMAT)?;
-            let (pointer_root_signature, pointer_pipeline) = make_pipeline(&device, POINTER_VERTEX_SHADER, POINTER_PIXEL_SHADER, TARGET_SRGB_FORMAT)?;
-            let descriptors = DescriptorHeap::new(&device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 2, true)?;
+            let (root_signature, pipeline) = make_pipeline(&device, VERTEX_SHADER, PIXEL_SHADER)?;
+            let descriptors = DescriptorHeap::new(&device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1, true)?;
 
             let (width, height, pixels) = font.atlas();
             let atlas = create_shader_texture(gpu, DXGI_FORMAT_R8_UNORM, (width, height), 1, &pixels, descriptors.cpu(ATLAS_VIEW))?;
-            // Its view reads its colors in linear light.
-            let sprite_size = pointer.size();
-            let sprite = create_shader_texture(gpu, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, sprite_size, 4, &pointer.texels(), descriptors.cpu(SPRITE_VIEW))?;
+            let sprite = pointer.sprite();
+            let pointer = AntialiasedSprite::new(gpu, sprite.width() as u32, sprite.height() as u32, sprite.pixels())?;
 
             Ok(Self {
                 root_signature,
                 pipeline,
-                pointer_root_signature,
-                pointer_pipeline,
                 _atlas: atlas,
-                _sprite: sprite,
                 descriptors,
                 glyph_width: font.glyph_width,
-                sprite_size,
                 upload: None,
+                pointer,
             })
         }
     }
@@ -86,8 +73,9 @@ impl Renderer {
             frame.list.IASetPrimitiveTopology(D3D12_PRIMITIVE_TOPOLOGY(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP));
         }
         self.draw_quads(gpu, frame, list.quads())?;
+        // With its top left corner, its hot spot, at the pointer.
         if let Some(at) = list.pointer() {
-            self.draw_pointer(frame, at);
+            self.pointer.draw(frame, at.x, at.y);
         }
         Ok(())
     }
@@ -117,37 +105,12 @@ impl Renderer {
         }
         Ok(())
     }
-
-    // Draws the pointer with its sprite's top left corner at the point.
-    fn draw_pointer(&self, frame: &Frame, at: Point) {
-        let (left, top) = (at.x.floor(), at.y.floor());
-        let (width, height) = self.sprite_size;
-        // As Pointer.hlsl's constants.
-        let constants = [
-            (frame.width as f32).to_bits(),
-            (frame.height as f32).to_bits(),
-            left as i32 as u32,
-            top as i32 as u32,
-            (at.x - left).to_bits(),
-            (at.y - top).to_bits(),
-            width,
-            height,
-        ];
-        unsafe {
-            let commands = &frame.list;
-            frame.bind(true, None);
-            commands.SetGraphicsRootSignature(&self.pointer_root_signature);
-            commands.SetPipelineState(&self.pointer_pipeline);
-            commands.SetGraphicsRoot32BitConstants(0, constants.len() as u32, constants.as_ptr() as *const core::ffi::c_void, 0);
-            commands.SetGraphicsRootDescriptorTable(1, self.descriptors.gpu(SPRITE_VIEW));
-            commands.DrawInstanced(4, 1, 0, 0);
-        }
-    }
 }
 
 // A pipeline that draws triangles with the shaders, and their root signature,
-// into a target of the format, over what it has, with premultiplied alpha.
-unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8], format: DXGI_FORMAT) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
+// through a frame's view that stores colors as they are, over what it has,
+// with premultiplied alpha.
+unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8]) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
     unsafe {
         let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader)?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
@@ -181,7 +144,7 @@ unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shade
             SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
             ..Default::default()
         };
-        description.RTVFormats[0] = format;
+        description.RTVFormats[0] = TARGET_FORMAT;
         let pipeline: ID3D12PipelineState = device.CreateGraphicsPipelineState(&description)?;
         Ok((root_signature, pipeline))
     }

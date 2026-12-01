@@ -199,16 +199,11 @@ If the file can't be read, or any of that doesn't hold, a program doesn't open, 
 wrong.
 
 The canvas's top left corner is drawn at the pointer's position, which is anywhere between pixels:
-nothing snaps it to them. So the pointer is antialiased. Each pixel of the screen shows the sprite's
+nothing snaps it to them. So the pointer is antialiased, by
+[Library/antialiasing](../antialiasing/README.md): each pixel of the screen shows the sprite's
 pixels that lie on it, each by how much of it they cover, over what's there, all of it added up in
 linear light, so that the pointer is as bright wherever it is. On a whole pixel, those are the
-sprite's own pixels, and between pixels, its edges are spread over two. A pixel shader works that
-out, [Shaders/Pointer.hlsl](Shaders/Pointer.hlsl): it weighs each of the sprite's pixels by how much
-of the screen's pixel it covers itself, exactly, in 32-bit floats, rather than with the GPU's
-bilinear filter, whose weights have about 8 bits, and differ between GPUs. So only the GPU's
-blending into the frame rounds in between, by how much depending on the GPU: an NVIDIA GeForce RTX
-5090's is up to about 0.65/256 off in linear light, which in the darkest colors, where each of the
-255 steps is the least light, is up to about 7 steps.
+sprite's own pixels, and between pixels, its edges are spread over two.
 
 ## Drawing
 
@@ -220,12 +215,12 @@ are made. They draw in the order they're made: the program's widgets, then the P
 them is [the pointer](#the-pointers-sprite), which isn't one of them: the list only has where it is.
 The renderer (`drawing/renderer.rs`) draws the frame's quads in one instanced draw call, over what
 the program drew, and their pixel shader (`Shaders/Pixels.hlsl`) finds the glyph's pixel under each
-of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. A second
-draw call draws the pointer, as one quad with a shader of its own (`Shaders/Pointer.hlsl`), from its
-sprite, which goes to the GPU once too, through the frame's sRGB view, which blends it in linear
-light. `DrawList::draw_on_cpu` draws the quads on the CPU, which the tests check the GPU's frames
-against, pixel for pixel, and they check the pointer's pixels against how much of each its sprite
-covers, on the GPU, and on WARP, whose blending is precise, so that it checks the shader's weights.
+of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. Then
+[Library/antialiasing](../antialiasing/README.md) draws the pointer, in a draw call of its own, from
+its sprite, which goes to the GPU once too. `DrawList::draw_on_cpu` draws the quads on the CPU,
+which the tests check the GPU's frames against, pixel for pixel, and they check the pointer's pixels
+against how much of each its sprite covers, on the GPU, and on WARP, whose blending is precise, so
+that it checks the shader's weights.
 
 ## Input
 
@@ -711,10 +706,9 @@ against the same frame drawn on the CPU, and the pointer's against what its spri
 | `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |
 | `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
 |                                  | with                                                                       |
-| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer in |
-|                                  | a second                                                                   |
+| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
+|                                  | with Library/antialiasing                                                  |
 | `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
-| `Shaders/Pointer.hlsl`           | The pointer's shader, which antialiases it                                 |
 | `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
 | `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                   |
 | `src/widgets/card.rs`            | Cards                                                                      |
@@ -725,7 +719,7 @@ against the same frame drawn on the CPU, and the pointer's against what its spri
 | `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
 |                                  | `Headless`                                                                 |
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
-| `build.rs`                       | Compiles the shaders at build time                                         |
+| `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
 | `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
 | `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |
