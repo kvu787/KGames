@@ -59,9 +59,10 @@ off.
 
 That linear light is the sRGB standard's, with its piecewise curve, which the frame's sRGB view
 decodes and encodes with. A monitor set to a plain gamma of 2.2 shows a sprite's edges, where it
-covers part of a pixel, a little off: [Library/gui-2](../gui-2/README.md)'s pointer's up to about
-2.9/256 of white too bright, so its 1-pixel outline is about 2% lighter halfway between pixels than
-on whole ones. That's on purpose, for every monitor:
+covers part of a pixel, a little off. [Library/gui-2](../gui-2/README.md)'s pointer, white with a
+black outline, is up to about 2.2/256 of white too bright over white, and up to about 2.7/256 over
+other colors, before the frame rounds it to 8 bits. So halfway between pixels, its 1-pixel outline
+is about 1.7% of a white pixel lighter than on whole ones. That's on purpose, for every monitor:
 
 - Monitors' curves range from about 2.0 to 2.4, and on some of them, blending for either curve is
   up to about 11/256 off. So blending for 2.2 instead doesn't help in general.
