@@ -49,6 +49,24 @@ white, drawn 254 instead of 255, and up to about 7 steps in the darkest colors, 
 the least light, like a sliver of a white pixel over black, drawn black. WARP's is about 0.03/256
 off.
 
+## Blending for sRGB monitors
+
+That linear light is the sRGB standard's, with its piecewise curve, which the frame's sRGB view
+decodes and encodes with. A monitor set to a plain gamma of 2.2 shows a sprite's edges, where it
+covers part of a pixel, a little off: [Library/gui-2](../gui-2/README.md)'s pointer's up to about
+2.9/256 of white too bright, so its 1-pixel outline is about 2% lighter halfway between pixels than
+on whole ones. That's on purpose, for every monitor:
+
+- Monitors' curves range from about 2.0 to 2.4, and on some of them, blending for either curve is
+  up to about 11/256 off. So blending for 2.2 instead doesn't help in general.
+- Windows takes an app's colors as sRGB when it manages them, with HDR or auto color management on.
+- Blending for 2.2 would take copying the frame's pixels under the sprite for the shader to read,
+  about 5 µs of GPU time a frame for gui-2's pointer on an RTX 5090, where the sRGB view's blending
+  costs too little to measure.
+
+Making a monitor show sRGB as it is, with its sRGB preset, or with Windows' auto color management
+and a profile measured from it, is up to the display.
+
 ## Tests
 
 [Test/antialiasing](../../Test/antialiasing/tests/sprite.rs) draws a made-up sprite of black, white,
