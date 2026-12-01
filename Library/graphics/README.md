@@ -21,6 +21,7 @@ widgets go on top.
 | `GpuTimer`                                                  | Times spans of a frame's GPU work with timestamp queries, for benchmarks   |
 | `UploadBuffer`                                              | A buffer in an upload heap that stays mapped                               |
 | `DescriptorHeap`                                            | A descriptor heap and its descriptors' handles                             |
+| `create_shader_texture`                                     | A texture of pixels for pixel shaders, copied to the GPU, and its view     |
 | `create_buffer`, `create_texture`, `transition`, `bytecode` | The rest of the basics                                                     |
 
 ## Frames

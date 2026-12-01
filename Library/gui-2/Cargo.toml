@@ -10,6 +10,7 @@ test = false
 doctest = false
 
 [dependencies]
+antialiasing = { path = "../antialiasing" }
 aseprite = { path = "../aseprite" }
 displays = { path = "../displays" }
 game-input = { path = "../game-input" }

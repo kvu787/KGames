@@ -98,6 +98,7 @@ programs start it.
 | [Gui2](Library/gui-2/README.md)                     | A standalone pixel-exact UI library: the PerfBar, cards of text, the pixel font, the window and input       |
 | [Graphics](Library/graphics/README.md)              | Direct3D 12: the GPU, the low-latency swap chain, frames, and offscreen targets                             |
 | [SimplePaint](Library/simple-paint/README.md)       | The SimplePaint shader: its specification, Rust and HLSL                                                    |
+| [Antialiasing](Library/antialiasing/README.md)      | Draws pixel art anywhere between the screen's pixels, antialiased in linear light, like Gui2's pointer      |
 | [GameInputRaw](Library/game-input-raw/README.md)    | GameInput 4.0.306's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |
 | [GameInput](Library/game-input/README.md)           | Starts GameInput, once it has checked that GameInput 4.0.306's runtime is installed                         |
 | [Displays](Library/displays/README.md)              | Finds the displays, and gives each a lasting identifier                                                     |

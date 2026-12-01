@@ -6,7 +6,7 @@
 //
 // Over all of it is the pointer, which alone is antialiased, as it's anywhere
 // between pixels (see widgets/pointer.rs). It isn't quads: the list only has
-// where it is, and the renderer draws it with a shader of its own.
+// where it is, and the renderer draws it with Library/antialiasing.
 //
 // Widgets draw with a Painter. What they draw is in the window's pixels: a
 // rectangle's edges are rounded to whole pixels, and so is where text starts,

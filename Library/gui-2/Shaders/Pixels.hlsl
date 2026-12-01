@@ -3,8 +3,7 @@
 // pixels, with integer corners. A glyph's quad finds the glyph's pixel under
 // each of its pixels with integer math, so each pixel of a glyph is exactly a
 // pixel of the screen, and nothing is filtered or blended across pixels'
-// edges. The pointer, which is antialiased, has a shader of its own,
-// Pointer.hlsl.
+// edges. The pointer, which is antialiased, is drawn by Library/antialiasing.
 //
 // The quads are in a structured buffer, laid out like drawing/painter.rs'
 // Quad. Their colors are sRGB, and so is what the shader outputs,

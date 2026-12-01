@@ -1,9 +1,9 @@
-// Draws the pointer, cursor.aseprite's pixel art, with its top left corner
-// anywhere between the screen's pixels, so it alone is antialiased. Each of
-// the sprite's pixels is as big as one of the screen's, so each of the
-// screen's pixels shows up to four of the sprite's, each by how much of it
-// they cover. The one quad is the screen's pixels that the sprite lies across,
-// a column and a row more than it has, from the one that the pointer is in.
+// Draws a sprite of pixel art with its top left corner anywhere between the
+// screen's pixels, antialiased. Each of the sprite's pixels is as big as one
+// of the screen's, so each of the screen's pixels shows up to four of the
+// sprite's, each by how much of it they cover. The one quad is the screen's
+// pixels that the sprite lies across, a column and a row more than it has,
+// from the one that its top left corner is in.
 //
 // The texture's view reads the sprite's colors in linear light, and its
 // transparent pixels are all zeros, so the sum of the four by their shares is
@@ -16,12 +16,12 @@
     "RootConstants(num32BitConstants=8, b0)," \
     "DescriptorTable(SRV(t0), visibility=SHADER_VISIBILITY_PIXEL)"
 
-cbuffer Pointer : register(b0) {
+cbuffer Placement : register(b0) {
     // The target's size in pixels.
     float2 targetSize;
-    // The screen's pixel that the pointer is in.
+    // The screen's pixel that the sprite's top left corner is in.
     int2 corner;
-    // How far into that pixel the pointer is, from 0 to 1.
+    // How far into that pixel the corner is, from 0 to 1.
     float2 into;
     // The sprite's size in its pixels.
     int2 spriteSize;

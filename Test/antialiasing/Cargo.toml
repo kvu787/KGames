@@ -1,0 +1,13 @@
+[package]
+name = "antialiasing-tests"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+antialiasing = { path = "../../Library/antialiasing" }
+graphics = { path = "../../Library/graphics" }
+
+[lints]
+workspace = true

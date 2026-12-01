@@ -3,6 +3,24 @@
 version = 4
 
 [[package]]
+name = "antialiasing"
+version = "0.1.0"
+dependencies = [
+ "graphics",
+ "shader-compiler",
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
+name = "antialiasing-tests"
+version = "0.1.0"
+dependencies = [
+ "antialiasing",
+ "graphics",
+]
+
+[[package]]
 name = "aseprite"
 version = "0.1.0"
 
@@ -195,6 +213,7 @@ dependencies = [
 name = "gui-2"
 version = "0.1.0"
 dependencies = [
+ "antialiasing",
  "aseprite",
  "displays",
  "game-input",
@@ -211,6 +230,7 @@ dependencies = [
 name = "gui-2-tests"
 version = "0.1.0"
 dependencies = [
+ "antialiasing",
  "aseprite",
  "gui-2",
  "present-timing",

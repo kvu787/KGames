@@ -4,8 +4,8 @@
 // crate's sprites folder, draws, which every program reads as it starts. It's pixel
 // art, each of the sprite's pixels as big as one of the screen's, in its own
 // color, with the canvas's top left corner, its hot spot, at the pointer, wherever between the screen's pixels that is: nothing snaps it
-// to them. So it's antialiased, which the renderer's shader for it does
-// (Shaders/Pointer.hlsl).
+// to them. So it's antialiased, which Library/antialiasing does, as the
+// renderer draws it.
 
 use std::path::{Path, PathBuf};
 
@@ -35,15 +35,7 @@ impl PointerSprite {
         Sprite::from_canvas(canvas).map(PointerSprite)
     }
 
-    // Its width and height in its pixels.
-    pub(crate) fn size(&self) -> (u32, u32) {
-        (self.0.width() as u32, self.0.height() as u32)
-    }
-
-    // Its pixels as the shader's texture has them, a row at a time from the
-    // top, each red, green, blue and alpha: an opaque one in its own color,
-    // and a transparent one all zeros.
-    pub(crate) fn texels(&self) -> Vec<u8> {
-        self.0.pixels().iter().flat_map(|pixel| pixel.map_or([0; 4], |[red, green, blue]| [red, green, blue, 255])).collect()
+    pub(crate) fn sprite(&self) -> &Sprite {
+        &self.0
     }
 }

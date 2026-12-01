@@ -199,31 +199,14 @@ If the file can't be read, or any of that doesn't hold, a program doesn't open, 
 wrong.
 
 The canvas's top left corner is drawn at the pointer's position, which is anywhere between pixels:
-nothing snaps it to them. So the pointer is antialiased. Each pixel of the screen shows the sprite's
+nothing snaps it to them. So the pointer is antialiased, by
+[Library/antialiasing](../antialiasing/README.md): each pixel of the screen shows the sprite's
 pixels that lie on it, each by how much of it they cover, over what's there, all of it added up in
 linear light, so that the pointer is as bright wherever it is. On a whole pixel, those are the
-sprite's own pixels, and between pixels, its edges are spread over two. A pixel shader works that
-out, [Shaders/Pointer.hlsl](Shaders/Pointer.hlsl): it weighs each of the sprite's pixels by how much
-of the screen's pixel it covers itself, exactly, in 32-bit floats, rather than with the GPU's
-bilinear filter, whose weights have about 8 bits, and differ between GPUs. So only the GPU's
-blending into the frame rounds in between, by how much depending on the GPU: an NVIDIA GeForce RTX
-5090's is up to about 0.65/256 off in linear light, which in the darkest colors, where each of the
-255 steps is the least light, is up to about 7 steps.
+sprite's own pixels, and between pixels, its edges are spread over two.
 
-That linear light is the sRGB standard's, with its piecewise curve, which the frame's sRGB view
-decodes and encodes with. A monitor set to a plain gamma of 2.2 shows the pointer's edges, where it
-covers part of a pixel, up to about 2.9/256 of white too bright, so its 1-pixel outline is about 2%
-lighter halfway between pixels than on whole ones. That's on purpose, for every monitor:
-
-- Monitors' curves range from about 2.0 to 2.4, and on some of them, blending for either curve is
-  up to about 11/256 off. So blending for 2.2 instead doesn't help in general.
-- Windows takes an app's colors as sRGB when it manages them, with HDR or auto color management on.
-- Blending for 2.2 would take copying the frame's pixels under the pointer for the shader to read,
-  about 5 µs of GPU time a frame on an RTX 5090, where the sRGB view's blending costs too little
-  to measure.
-
-Making a monitor show sRGB as it is, with its sRGB preset, or with Windows' auto color management
-and a profile measured from it, is up to the display.
+That linear light is the sRGB standard's, for sRGB monitors, on purpose:
+[Library/antialiasing](../antialiasing/README.md#blending-for-srgb-monitors) says why.
 
 ## Drawing
 
@@ -235,12 +218,12 @@ are made. They draw in the order they're made: the program's widgets, then the P
 them is [the pointer](#the-pointers-sprite), which isn't one of them: the list only has where it is.
 The renderer (`drawing/renderer.rs`) draws the frame's quads in one instanced draw call, over what
 the program drew, and their pixel shader (`Shaders/Pixels.hlsl`) finds the glyph's pixel under each
-of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. A second
-draw call draws the pointer, as one quad with a shader of its own (`Shaders/Pointer.hlsl`), from its
-sprite, which goes to the GPU once too, through the frame's sRGB view, which blends it in linear
-light. `DrawList::draw_on_cpu` draws the quads on the CPU, which the tests check the GPU's frames
-against, pixel for pixel, and they check the pointer's pixels against how much of each its sprite
-covers, on the GPU, and on WARP, whose blending is precise, so that it checks the shader's weights.
+of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. Then
+[Library/antialiasing](../antialiasing/README.md) draws the pointer, in a draw call of its own, from
+its sprite, which goes to the GPU once too. `DrawList::draw_on_cpu` draws the quads on the CPU,
+which the tests check the GPU's frames against, pixel for pixel. They check that the pointer is its
+sprite's pixels on a whole pixel, and Library/antialiasing's drawing of them between pixels, whose
+own tests check its pixels against how much of each of the sprite's lies on them.
 
 ## Input
 
@@ -695,7 +678,8 @@ PerfBar's [buttons](#buttons) are `CursorButton`, `VSyncButton` and `CloseButton
 reads and writes its files in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
-against the same frame drawn on the CPU, and the pointer's against what its sprite covers.
+against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
+against Library/antialiasing's drawing of them, which `Test/antialiasing` tests.
 
 ## Layout of the code
 
@@ -726,10 +710,9 @@ against the same frame drawn on the CPU, and the pointer's against what its spri
 | `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |
 | `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
 |                                  | with                                                                       |
-| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer in |
-|                                  | a second                                                                   |
+| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
+|                                  | with Library/antialiasing                                                  |
 | `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
-| `Shaders/Pointer.hlsl`           | The pointer's shader, which antialiases it                                 |
 | `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
 | `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                   |
 | `src/widgets/card.rs`            | Cards                                                                      |
@@ -740,7 +723,7 @@ against the same frame drawn on the CPU, and the pointer's against what its spri
 | `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
 |                                  | `Headless`                                                                 |
 | `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
-| `build.rs`                       | Compiles the shaders at build time                                         |
+| `build.rs`                       | Compiles the shader at build time                                          |
 | `Font`                           | The font's glyphs and their mapping, which the user draws                  |
 | `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
 | `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |

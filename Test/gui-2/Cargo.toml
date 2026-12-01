@@ -6,6 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+antialiasing = { path = "../../Library/antialiasing" }
 aseprite = { path = "../../Library/aseprite" }
 gui-2 = { path = "../../Library/gui-2" }
 present-timing = { path = "../../Library/present-timing" }
