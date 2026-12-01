@@ -4,11 +4,9 @@
 // then the pointer, one quad with a shader of its own, in a second, through
 // the frame's sRGB view, so that it blends in linear light. The font's glyphs
 // are in a texture of one row, and the pointer's sprite is in another, which
-// both go to the GPU once, and the frame's quads go into an upload buffer.
-// The quads' pixel shader loads the glyphs' pixels by their integer
-// coordinates, so nothing of them is filtered by the GPU. The pointer, which
-// is anywhere between pixels, is: its shader reads its sprite with the GPU's
-// bilinear filter, which antialiases it.
+// both go to the GPU once, and the frame's quads go into an upload buffer. No
+// sampler reads the textures: the pixel shaders load their pixels by their
+// integer coordinates, so nothing is filtered by the GPU.
 
 use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer, bytecode, create_texture, transition};
 use windows_api_raw::*;
@@ -59,7 +57,7 @@ impl Renderer {
 
             let (width, height, pixels) = font.atlas();
             let atlas = shader_texture(gpu, DXGI_FORMAT_R8_UNORM, (width, height), 1, &pixels, descriptors.cpu(ATLAS_VIEW))?;
-            // Its view reads its colors in linear light, before the filter.
+            // Its view reads its colors in linear light.
             let sprite_size = pointer.size();
             let sprite = shader_texture(gpu, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, sprite_size, 4, &pointer.texels(), descriptors.cpu(SPRITE_VIEW))?;
 
@@ -122,9 +120,19 @@ impl Renderer {
 
     // Draws the pointer with its sprite's top left corner at the point.
     fn draw_pointer(&self, frame: &Frame, at: Point) {
+        let (left, top) = (at.x.floor(), at.y.floor());
         let (width, height) = self.sprite_size;
         // As Pointer.hlsl's constants.
-        let constants = [(frame.width as f32).to_bits(), (frame.height as f32).to_bits(), at.x.to_bits(), at.y.to_bits(), width, height];
+        let constants = [
+            (frame.width as f32).to_bits(),
+            (frame.height as f32).to_bits(),
+            left as i32 as u32,
+            top as i32 as u32,
+            (at.x - left).to_bits(),
+            (at.y - top).to_bits(),
+            width,
+            height,
+        ];
         unsafe {
             let commands = &frame.list;
             frame.bind(true, None);

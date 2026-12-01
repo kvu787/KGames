@@ -4,9 +4,9 @@
 // blended across pixels' edges. The font's pixels are opaque or
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, and the error page of a setup that isn't supported.
-// The pointer alone is antialiased, by the GPU's bilinear filter, and blended
-// in linear light, and its pixels are checked against how much of each the
-// sprite covers, to within the filter's precision. And the pointer is what
+// The pointer alone is antialiased, blended in linear light, by a shader of
+// its own, whose pixels are checked against how much of each the sprite
+// covers, to within what the GPU's blending rounds. And the pointer is what
 // cursor.aseprite draws, with its top left corner at the pointer, wherever
 // between pixels that is.
 
@@ -121,29 +121,30 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
 // Between pixels, the pointer's top left corner is at the pointer all the
 // same: each pixel of the frame shows each of the sprite's pixels by as much
 // of it as that one covers, and the rest of it as it is without the pointer,
-// added up in linear light, to within `WITHIN` there, and rounded to the
-// frame's 8 bits. Checked on the GPU, and on WARP, at places between pixels,
-// and next to whole ones, where the slivers of the sprite's pixels are
-// thinnest.
+// added up in linear light, to within a little there, and rounded to the
+// frame's 8 bits. Checked at places between pixels, and next to whole ones,
+// where the slivers of the sprite's pixels are thinnest.
+//
+// The shader weighs the sprite's pixels exactly, in 32-bit floats, and only
+// the GPU's blending into the frame's sRGB view rounds in between. On the GPU,
+// an NVIDIA GeForce RTX 5090, that's up to about 0.65/256 off in linear light,
+// so it's checked to within 1/256.
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
-    assert_between_pixels(AdapterChoice::HighPerformance);
+    assert_between_pixels(AdapterChoice::HighPerformance, 1.0 / 256.0);
 }
 
+// WARP's blending is precise, so it checks the shader's weights themselves, to
+// within 1/1024. Weights of 8 bits, like a GPU's bilinear filter's, are up to
+// about 1/256 off.
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it_on_warp() {
-    assert_between_pixels(AdapterChoice::Warp);
+    assert_between_pixels(AdapterChoice::Warp, 1.0 / 1024.0);
 }
 
-// How far the pointer's pixels may be off in linear light, before the frame
-// rounds them. The GPU's bilinear filter weighs the sprite's pixels with about
-// 8 bits, so they cover up to about 1/256 of a pixel more or less than they
-// should, which WARP is within, and an NVIDIA GeForce RTX 5090's blending into
-// the frame's sRGB view adds a little more. A slip, like blending in sRGB, or
-// the pointer snapped to sixteenths of a pixel, is off by far more.
-const WITHIN: f64 = 1.0 / 128.0;
-
-fn assert_between_pixels(adapter: AdapterChoice) {
+// Checks the pointer's pixels to within `within` in linear light, before the
+// frame rounds them.
+fn assert_between_pixels(adapter: AdapterChoice, within: f64) {
     let mut gpu = Gpu::new(adapter).unwrap();
     let sprite = aseprite::load(&cursor_path()).unwrap();
     // An sRGB code from 0 to 255, whole or not, in linear light, and linear
@@ -195,8 +196,8 @@ fn assert_between_pixels(adapter: AdapterChoice) {
                 }
                 for channel in 0..3 {
                     let exact = sum[channel] + decode(f64::from(below[channel])) * (1.0 - covered);
-                    // The codes that what's within `WITHIN` of it rounds to.
-                    let (lowest, highest) = (encode(exact - WITHIN).round(), encode(exact + WITHIN).round());
+                    // The codes that what's within `within` of it rounds to.
+                    let (lowest, highest) = (encode(exact - within).round(), encode(exact + within).round());
                     let drawn = f64::from(drawn[channel]);
                     assert!((lowest..=highest).contains(&drawn), "{what}: channel {channel} is {drawn}, not {lowest} to {highest}, around {:.3}", encode(exact));
                 }

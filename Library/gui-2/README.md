@@ -202,11 +202,13 @@ The canvas's top left corner is drawn at the pointer's position, which is anywhe
 nothing snaps it to them. So the pointer is antialiased. Each pixel of the screen shows the sprite's
 pixels that lie on it, each by how much of it they cover, over what's there, all of it added up in
 linear light, so that the pointer is as bright wherever it is. On a whole pixel, those are the
-sprite's own pixels, and between pixels, its edges are spread over two. The GPU works that out:
-[Shaders/Pointer.hlsl](Shaders/Pointer.hlsl) reads the sprite with its bilinear filter, which weighs
-the sprite's pixels with about 8 bits, so the pointer's pixels are within about 1/128 of what they
-should be, in linear light, before they're rounded to the screen's 8 bits. In the darkest colors,
-where each of the 255 steps is the least light, that's up to about 8 steps, and elsewhere fewer.
+sprite's own pixels, and between pixels, its edges are spread over two. A pixel shader works that
+out, [Shaders/Pointer.hlsl](Shaders/Pointer.hlsl): it weighs each of the sprite's pixels by how much
+of the screen's pixel it covers itself, exactly, in 32-bit floats, rather than with the GPU's
+bilinear filter, whose weights have about 8 bits, and differ between GPUs. So only the GPU's
+blending into the frame rounds in between, by how much depending on the GPU: an NVIDIA GeForce RTX
+5090's is up to about 0.65/256 off in linear light, which in the darkest colors, where each of the
+255 steps is the least light, is up to about 7 steps.
 
 ## Drawing
 
@@ -223,7 +225,7 @@ draw call draws the pointer, as one quad with a shader of its own (`Shaders/Poin
 sprite, which goes to the GPU once too, through the frame's sRGB view, which blends it in linear
 light. `DrawList::draw_on_cpu` draws the quads on the CPU, which the tests check the GPU's frames
 against, pixel for pixel, and they check the pointer's pixels against how much of each its sprite
-covers, to within the filter's precision, on the GPU and on WARP.
+covers, on the GPU, and on WARP, whose blending is precise, so that it checks the shader's weights.
 
 ## Input
 
