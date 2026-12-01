@@ -21,6 +21,7 @@ dependencies = [
  "gltf",
  "graphics",
  "gui-1",
+ "gui-2",
  "json",
  "math",
  "mesh-modeler",

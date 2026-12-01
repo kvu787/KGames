@@ -20,6 +20,7 @@ game-input-demo = { path = "../game-input-demo" }
 gltf = { path = "../../Library/gltf" }
 graphics = { path = "../../Library/graphics" }
 gui-1 = { path = "../../Library/gui-1" }
+gui-2 = { path = "../../Library/gui-2" }
 json = { path = "../../Library/json" }
 math = { path = "../../Library/math" }
 mesh-modeler = { path = "../mesh-modeler" }

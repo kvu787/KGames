@@ -189,7 +189,8 @@ pub fn frames(budget: Budget) -> Vec<Measurement> {
     ]
 }
 
-// Every program's GPU draw benchmarks, on the fastest GPU.
+// Every program's GPU draw benchmarks, and Library/gui-2's pointer's, on the
+// fastest GPU.
 pub fn draws(budget: Budget) -> Vec<Measurement> {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).expect("a GPU");
     let mut all = Vec::new();
@@ -199,6 +200,7 @@ pub fn draws(budget: Budget) -> Vec<Measurement> {
     all.extend(draw(&GameInput, &mut gpu, budget));
     all.extend(draw(&Racing, &mut gpu, budget));
     all.extend(draw(&Sphere, &mut gpu, budget));
+    all.extend(crate::pointer::pointer(&mut gpu, budget));
     all
 }
 

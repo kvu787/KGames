@@ -42,7 +42,8 @@ RunLightly's job.
 |                  | nothing to the first frame                                                       |
 | `gpu`            | Drawing the frame with the GPU, into a target the size of the window's client    |
 |                  | area, timed with `GpuTimer`'s timestamp queries; and what recording it costs the |
-|                  | CPU                                                                              |
+|                  | CPU. And Library/gui-2's pointer, over a card's text, between pixels: the whole  |
+|                  | frame, and the pointer alone                                                     |
 | `text`           | DirectWrite through `Fonts`: a layout the cache has, one it doesn't, a wrapped   |
 |                  | one, glyph quads, and rasterizing glyphs the atlas doesn't have                  |
 | `input`          | The input reader turning a frame's readings into events: a 1000 Hz mouse at 60   |
@@ -101,6 +102,7 @@ never less than what it says is held, even while other threads allocate.
 | `src/harness.rs`    | Times a body within a budget, and keeps the statistics                 |
 | `src/interface.rs`  | The programs' frames, on the CPU and the GPU, text, input, the PerfBar |
 | `src/libraries.rs`  | Meshes, models, JSON, math and the present tracker                     |
+| `src/pointer.rs`    | What Library/gui-2's pointer costs the GPU                             |
 | `src/memory.rs`     | The counting allocator, the usage it makes of the counts, and the      |
 |                     | process's and the GPU's memory                                         |
 | `src/footprints.rs` | What the programs and the libraries hold and churn                     |

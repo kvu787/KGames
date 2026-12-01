@@ -126,7 +126,7 @@ impl DrawList {
 
     // Draws the pointer over everything, with its top left corner, its hot
     // spot, at the point.
-    pub(crate) fn draw_pointer(&mut self, at: Point) {
+    pub fn draw_pointer(&mut self, at: Point) {
         self.pointer = Some(at);
     }
 

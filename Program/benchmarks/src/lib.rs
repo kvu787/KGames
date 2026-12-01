@@ -6,6 +6,7 @@
 // - interface: the programs' frames on the CPU and the GPU, text, input and
 //   the PerfBar.
 // - libraries: meshes, models, JSON, math and the present tracker.
+// - pointer: what Library/gui-2's pointer costs the GPU.
 // - memory: counts the heap, and reads the GPU's and the process's memory.
 // - footprints: what the programs and the libraries hold and churn.
 
@@ -14,6 +15,7 @@ pub mod harness;
 pub mod interface;
 pub mod libraries;
 pub mod memory;
+pub mod pointer;
 
 pub use harness::{Budget, Measurement, measure, measure_timed, percentile, table};
 pub use memory::{ProcessMemory, Report, Usage, Video, process_memory};
