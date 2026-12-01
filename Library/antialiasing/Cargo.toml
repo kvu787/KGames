@@ -1,0 +1,23 @@
+[package]
+name = "antialiasing"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[lib]
+# Every test is in Test/antialiasing.
+test = false
+doctest = false
+
+[dependencies]
+graphics = { path = "../graphics" }
+windows-api-raw = { path = "../windows-api-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[build-dependencies]
+shader-compiler = { path = "../shader-compiler" }
+
+[lints]
+workspace = true

@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "antialiasing"
+version = "0.1.0"
+dependencies = [
+ "graphics",
+ "shader-compiler",
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
 name = "aseprite"
 version = "0.1.0"
 
