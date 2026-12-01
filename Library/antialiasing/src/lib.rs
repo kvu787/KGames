@@ -54,11 +54,6 @@ impl AntialiasedSprite {
         }
     }
 
-    // Its width and height in its pixels.
-    pub fn size(&self) -> (u32, u32) {
-        (self.width, self.height)
-    }
-
     // Records drawing it into the frame, over what the frame has, with its top
     // left corner at x and y, in the frame's pixels. It sets all that it draws
     // with on the frame's command list: the frame's sRGB view as the render
