@@ -4,13 +4,13 @@
 // blended across pixels' edges. The font's pixels are opaque or
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, and the error page of a setup that isn't supported.
-// The pointer alone is antialiased, blended in linear light, by a shader of
-// its own, whose pixels are checked against how much of each the sprite
-// covers, to within what the GPU's blending rounds. And the pointer is what
-// cursor.aseprite draws, with its top left corner at the pointer, wherever
-// between pixels that is.
+// The pointer alone is antialiased, by Library/antialiasing, whose own tests
+// check its pixels against how much of each of the sprite's lies on them. And
+// the pointer is what cursor.aseprite draws, with its top left corner at the
+// pointer, wherever between pixels that is.
 
-use gui_2::graphics::{AdapterChoice, Gpu, Image};
+use antialiasing::AntialiasedSprite;
+use gui_2::graphics::{AdapterChoice, Gpu, Image, Offscreen};
 use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::widgets::pointer::cursor_path;
 use gui_2::{Context, Headless, InfoCard, PixelRect, Point, Program, Tree, Ui};
@@ -118,89 +118,34 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
     }
 }
 
-// Between pixels, the pointer's top left corner is at the pointer all the
-// same: each pixel of the frame shows each of the sprite's pixels by as much
-// of it as that one covers, and the rest of it as it is without the pointer,
-// added up in linear light, to within a little there, and rounded to the
-// frame's 8 bits. Checked at places between pixels, and next to whole ones,
-// where the slivers of the sprite's pixels are thinnest.
-//
-// The shader weighs the sprite's pixels exactly, in 32-bit floats, and only
-// the GPU's blending into the frame's sRGB view rounds in between. On the GPU,
-// an NVIDIA GeForce RTX 5090, that's up to about 0.65/256 off in linear light,
-// so it's checked to within 1/256.
+// Between pixels, the pointer is cursor.aseprite's pixels as
+// Library/antialiasing draws them, with their top left corner at the pointer,
+// which Test/antialiasing checks against how much of each lies on each of the
+// frame's pixels: where the frame is white under it, the same pixels as the
+// sprite drawn on its own over white, at the same place, exactly.
 #[test]
-fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
-    assert_between_pixels(AdapterChoice::HighPerformance, 1.0 / 256.0);
-}
-
-// WARP's blending is precise, so it checks the shader's weights themselves, to
-// within 1/1024. Weights of 8 bits, like a GPU's bilinear filter's, are up to
-// about 1/256 off.
-#[test]
-fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it_on_warp() {
-    assert_between_pixels(AdapterChoice::Warp, 1.0 / 1024.0);
-}
-
-// Checks the pointer's pixels to within `within` in linear light, before the
-// frame rounds them.
-fn assert_between_pixels(adapter: AdapterChoice, within: f64) {
-    let mut gpu = Gpu::new(adapter).unwrap();
-    let sprite = aseprite::load(&cursor_path()).unwrap();
-    // An sRGB code from 0 to 255, whole or not, in linear light, and linear
-    // light as one, not rounded, in f64, so that they add no error of their
-    // own.
-    let decode = |code: f64| {
-        let encoded = (code / 255.0).clamp(0.0, 1.0);
-        if encoded <= 0.040_45 { encoded / 12.92 } else { ((encoded + 0.055) / 1.055).powf(2.4) }
-    };
-    let encode = |linear: f64| 255.0 * if linear <= 0.003_130_8 { linear * 12.92 } else { 1.055 * linear.powf(1.0 / 2.4) - 0.055 };
-    // How much of the pixel from `pixel` a pixel of the sprite from `own`
-    // covers, across or down.
-    let overlap = |own: f64, pixel: f64| ((own + 1.0).min(pixel + 1.0) - own.max(pixel)).max(0.0);
+fn between_pixels_the_pointer_is_its_sprite_as_library_antialiasing_draws_it() {
+    let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
+    let canvas = aseprite::load(&cursor_path()).unwrap();
+    let pixels: Vec<_> = canvas.pixels.iter().map(|&[red, green, blue, alpha]| (alpha == 255).then_some([red, green, blue])).collect();
+    let sprite = AntialiasedSprite::new(&mut gpu, canvas.width, canvas.height, &pixels).unwrap();
     let mut app = Headless::new(Carded);
-    let card = app.area(InfoCard::NAME);
-    let mut places = vec![(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.004, 0.996)];
-    // Parts of a pixel that no power of two divides.
-    places.extend((1..=11).map(|step| ((step as f32 * 0.377) % 1.0, (step as f32 * 0.613) % 1.0)));
-    // And next to whole pixels.
-    places.extend([(0.0013, 0.0007), (0.0073, 0.7386), (0.999, 0.002)]);
-    for (x, y) in places {
-        let at = Point::new(card.x + 30.0 + x, card.y + 5.0 + y);
+    // Over the white in the window's middle, above the card.
+    for (x, y) in [(0.5, 0.0), (0.25, 0.75), (0.377, 0.613), (0.999, 0.002)] {
+        let at = Point::new(1700.0 + x, 600.0 + y);
         let without = app.draw_pointer(false).move_point(at).render(&mut gpu).unwrap();
         let with = app.draw_pointer(true).render(&mut gpu).unwrap();
-        // Where the pointer is, which the sum below has as it is, not rounded.
-        let (at_x, at_y) = (f64::from(at.x), f64::from(at.y));
-        for top in at.y as u32 - 3..at.y as u32 + sprite.height + 4 {
-            for left in at.x as u32 - 3..at.x as u32 + sprite.width + 4 {
-                let mut sum = [0.0; 3];
-                let mut covered = 0.0;
-                for row in 0..sprite.height {
-                    for column in 0..sprite.width {
-                        let own = sprite.pixel(column, row);
-                        if own[3] == 0 {
-                            continue;
-                        }
-                        let area = overlap(at_x + f64::from(column), f64::from(left)) * overlap(at_y + f64::from(row), f64::from(top));
-                        for (sum, &code) in sum.iter_mut().zip(&own[..3]) {
-                            *sum += decode(f64::from(code)) * area;
-                        }
-                        covered += area;
-                    }
-                }
-                let what = format!("on {adapter:?}, at {at:?}, the frame's pixel {left}, {top}");
-                let (drawn, below) = (with.pixel(left, top), without.pixel(left, top));
-                if covered == 0.0 {
-                    assert_eq!(drawn, below, "{what}");
-                    continue;
-                }
-                for channel in 0..3 {
-                    let exact = sum[channel] + decode(f64::from(below[channel])) * (1.0 - covered);
-                    // The codes that what's within `within` of it rounds to.
-                    let (lowest, highest) = (encode(exact - within).round(), encode(exact + within).round());
-                    let drawn = f64::from(drawn[channel]);
-                    assert!((lowest..=highest).contains(&drawn), "{what}: channel {channel} is {drawn}, not {lowest} to {highest}, around {:.3}", encode(exact));
-                }
+        let clear = [1.0; 4];
+        let mut target = Offscreen::new(&gpu, WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32, clear).unwrap();
+        let frame = target.begin().unwrap();
+        unsafe { frame.clear(clear) };
+        sprite.draw(&frame, at.x, at.y);
+        let alone = target.finish(&mut gpu, frame).unwrap();
+        let (left, top) = (at.x as u32, at.y as u32);
+        for y in top - 3..top + canvas.height + 4 {
+            for x in left - 3..left + canvas.width + 4 {
+                assert_eq!(without.pixel(x, y), [255; 4], "at {at:?}, the frame's pixel {x}, {y} without the pointer");
+                assert_eq!(with.pixel(x, y), alone.pixel(x, y), "at {at:?}, the frame's pixel {x}, {y}");
             }
         }
     }

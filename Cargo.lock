@@ -230,6 +230,7 @@ dependencies = [
 name = "gui-2-tests"
 version = "0.1.0"
 dependencies = [
+ "antialiasing",
  "aseprite",
  "gui-2",
  "present-timing",

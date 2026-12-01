@@ -218,9 +218,9 @@ the program drew, and their pixel shader (`Shaders/Pixels.hlsl`) finds the glyph
 of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. Then
 [Library/antialiasing](../antialiasing/README.md) draws the pointer, in a draw call of its own, from
 its sprite, which goes to the GPU once too. `DrawList::draw_on_cpu` draws the quads on the CPU,
-which the tests check the GPU's frames against, pixel for pixel, and they check the pointer's pixels
-against how much of each its sprite covers, on the GPU, and on WARP, whose blending is precise, so
-that it checks the shader's weights.
+which the tests check the GPU's frames against, pixel for pixel. They check that the pointer is its
+sprite's pixels on a whole pixel, and Library/antialiasing's drawing of them between pixels, whose
+own tests check its pixels against how much of each of the sprite's lies on them.
 
 ## Input
 
@@ -675,7 +675,8 @@ PerfBar's [buttons](#buttons) are `CursorButton`, `VSyncButton` and `CloseButton
 reads and writes its files in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
-against the same frame drawn on the CPU, and the pointer's against what its sprite covers.
+against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
+against Library/antialiasing's drawing of them, which `Test/antialiasing` tests.
 
 ## Layout of the code
 
