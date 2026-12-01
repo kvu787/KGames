@@ -60,8 +60,12 @@ impl AntialiasedSprite {
     }
 
     // Records drawing it into the frame, over what the frame has, with its top
-    // left corner at x and y, in the frame's pixels. It sets the frame's
-    // descriptor heap to its own.
+    // left corner at x and y, in the frame's pixels. It sets all that it draws
+    // with on the frame's command list: the frame's sRGB view as the render
+    // target, without a depth buffer, the whole frame as the viewport and
+    // scissor, a triangle strip, and its own root signature, pipeline and
+    // descriptor heap. So whatever draws after it in the frame sets its own
+    // again, like a depth buffer.
     pub fn draw(&self, frame: &Frame, x: f32, y: f32) {
         let (left, top) = (x.floor(), y.floor());
         // As Sprite.hlsl's constants.

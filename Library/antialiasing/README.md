@@ -24,8 +24,14 @@ A sprite is pixel art:
   snaps it to them.
 
 `AntialiasedSprite::new` makes the pipeline, copies the pixels to the GPU, once, and waits for the
-copy. `draw` records one draw call into the frame, over what it has already. It sets the frame's
-descriptor heap to the sprite's own, so whatever draws after it in the frame sets its own again.
+copy. `draw` records one draw call into the frame, over what it has already. It sets all that it
+draws with on the frame's command list:
+
+- The frame's sRGB view as the render target, without a depth buffer.
+- The whole frame as the viewport and scissor.
+- A triangle strip, and the sprite's own root signature, pipeline and descriptor heap.
+
+So whatever draws after it in the frame sets its own again, like a depth buffer.
 
 ## How it's antialiased
 
