@@ -5,14 +5,14 @@
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, and the error page of a setup that isn't supported.
 // The pointer alone is antialiased, blended in linear light, by a shader of
-// its own, whose pixels are checked against how much of each the sprite
-// covers. And the pointer is what cursor.aseprite draws, with its top left
-// corner at the pointer, wherever between pixels that is.
+// its own, whose pixels are checked against exactly how much of each the
+// sprite covers. And the pointer is what cursor.aseprite draws, with its top
+// left corner at the pointer, wherever between pixels that is.
 
 use gui_2::graphics::{AdapterChoice, Gpu, Image};
 use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::widgets::pointer::cursor_path;
-use gui_2::{Color, Context, Headless, InfoCard, PixelRect, Point, Program, Tree, Ui};
+use gui_2::{Context, Headless, InfoCard, PixelRect, Point, Program, Tree, Ui};
 
 // A program with a test program's card, which draws no 3D.
 struct Carded;
@@ -118,23 +118,34 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
 }
 
 // Between pixels, the pointer's top left corner is at the pointer all the
-// same: each pixel of the frame shows each of the sprite's pixels by as much
-// of it as that one covers, and the rest of it as it is without the pointer,
-// added up in linear light, to within what the frame's 8 bits can say.
+// same: each pixel of the frame shows each of the sprite's pixels by exactly
+// as much of it as that one covers, and the rest of it as it is without the
+// pointer, added up in linear light. Only the frame's 8 bits round that, so
+// each of its channels is one of the two sRGB codes on either side of the
+// exact value. On WARP, whose blending is as precise as that: a GPU's needn't
+// be, and an NVIDIA GeForce RTX 5090's is up to 2.3 codes off.
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
-    let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
+    let mut gpu = Gpu::new(AdapterChoice::Warp).unwrap();
     let sprite = aseprite::load(&cursor_path()).unwrap();
-    let linear = |pixel: [u8; 4]| Color::from_bytes(pixel).to_linear();
+    // An sRGB code in linear light, and linear light as an sRGB code, from 0
+    // to 255 and not rounded, in f64, so that they add no error of their own.
+    let decode = |code: u8| {
+        let encoded = f64::from(code) / 255.0;
+        if encoded <= 0.040_45 { encoded / 12.92 } else { ((encoded + 0.055) / 1.055).powf(2.4) }
+    };
+    let encode = |linear: f64| 255.0 * if linear <= 0.003_130_8 { linear * 12.92 } else { 1.055 * linear.powf(1.0 / 2.4) - 0.055 };
     // How much of the pixel from `pixel` a pixel of the sprite from `own`
     // covers, across or down.
-    let overlap = |own: f32, pixel: f32| ((own + 1.0).min(pixel + 1.0) - own.max(pixel)).max(0.0);
+    let overlap = |own: f64, pixel: f64| ((own + 1.0).min(pixel + 1.0) - own.max(pixel)).max(0.0);
     let mut app = Headless::new(Carded);
     let card = app.area(InfoCard::NAME);
-    for (x, y) in [(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.004, 0.996)] {
+    for (x, y) in [(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.37, 0.61), (0.004, 0.996)] {
         let at = Point::new(card.x + 30.0 + x, card.y + 5.0 + y);
         let without = app.draw_pointer(false).move_point(at).render(&mut gpu).unwrap();
         let with = app.draw_pointer(true).render(&mut gpu).unwrap();
+        // Where the pointer is, which the sum below has as it is, not rounded.
+        let (at_x, at_y) = (f64::from(at.x), f64::from(at.y));
         for top in at.y as u32 - 3..at.y as u32 + sprite.height + 4 {
             for left in at.x as u32 - 3..at.x as u32 + sprite.width + 4 {
                 let mut sum = [0.0; 3];
@@ -145,9 +156,9 @@ fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
                         if own[3] == 0 {
                             continue;
                         }
-                        let area = overlap(at.x + column as f32, left as f32) * overlap(at.y + row as f32, top as f32);
-                        for (sum, channel) in sum.iter_mut().zip(linear(own)) {
-                            *sum += channel * area;
+                        let area = overlap(at_x + f64::from(column), f64::from(left)) * overlap(at_y + f64::from(row), f64::from(top));
+                        for (sum, &code) in sum.iter_mut().zip(&own[..3]) {
+                            *sum += decode(code) * area;
                         }
                         covered += area;
                     }
@@ -158,9 +169,9 @@ fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
                     assert_eq!(drawn, below, "{what}");
                     continue;
                 }
-                for ((drawn, below), sum) in linear(drawn).into_iter().zip(linear(below)).zip(sum) {
-                    let expected = sum + below * (1.0 - covered);
-                    assert!((drawn - expected).abs() <= 0.02, "{what}: {drawn} in linear light, not {expected}");
+                for channel in 0..3 {
+                    let expected = encode(sum[channel] + decode(below[channel]) * (1.0 - covered));
+                    assert!((f64::from(drawn[channel]) - expected).abs() < 1.0, "{what}: channel {channel} is {}, not {expected:.3}", drawn[channel]);
                 }
             }
         }
