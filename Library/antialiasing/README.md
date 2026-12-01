@@ -75,4 +75,5 @@ pixel. On whole pixels, each of the frame's pixels under it is the sprite's own,
 places between pixels, and partly off the frame, each is checked against how much of each of the
 sprite's pixels lies on it, added up in f64: on the GPU, to within 2/256 in linear light, and on
 WARP, whose blending is precise, to within 1/1024, which checks the shader's weights. Weights of 8
-bits, like the GPU's bilinear filter's, fail that.
+bits, like the GPU's bilinear filter's, fail that. And in a debug build, the D3D12 debug layer
+reports no errors making the sprites or drawing them.
