@@ -36,6 +36,7 @@ members = [
     "Program/spinning-car-test-2",
     "Program/ui-showcase",
     "Program/veehiicuul",
+    "Test/antialiasing",
     "Test/aseprite",
     "Test/benchmarks",
     "Test/frame-times",

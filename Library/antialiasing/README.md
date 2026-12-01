@@ -43,6 +43,18 @@ sRGB view blends that over what's there in linear light.
 The shader weighs each of the sprite's pixels by how much of the screen's pixel it covers itself,
 exactly, in 32-bit floats, rather than with the GPU's bilinear filter, whose weights have about 8
 bits, and differ between GPUs. So only the GPU's blending into the frame rounds in between, by how
-much depending on the GPU: an NVIDIA GeForce RTX 5090's is up to about 0.65/256 off in linear
-light, which in the darkest colors, where each of the 255 steps is the least light, is up to about
-7 steps.
+much depending on the GPU. An NVIDIA GeForce RTX 5090's is up to about 1.4/256 off in linear light,
+which is a step or so of the 255 in bright colors, like a white pixel that covers most of one over
+white, drawn 254 instead of 255, and up to about 7 steps in the darkest colors, where each step is
+the least light, like a sliver of a white pixel over black, drawn black. WARP's is about 0.03/256
+off.
+
+## Tests
+
+[Test/antialiasing](../../Test/antialiasing/tests/sprite.rs) draws a made-up sprite of black, white,
+grays, colors and transparent pixels offscreen, over a background whose colors change from pixel to
+pixel. On whole pixels, each of the frame's pixels under it is the sprite's own, exactly. At 19
+places between pixels, and partly off the frame, each is checked against how much of each of the
+sprite's pixels lies on it, added up in f64: on the GPU, to within 2/256 in linear light, and on
+WARP, whose blending is precise, to within 1/1024, which checks the shader's weights. Weights of 8
+bits, like the GPU's bilinear filter's, fail that.

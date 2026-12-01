@@ -13,6 +13,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "antialiasing-tests"
+version = "0.1.0"
+dependencies = [
+ "antialiasing",
+ "graphics",
+]
+
+[[package]]
 name = "aseprite"
 version = "0.1.0"
 
