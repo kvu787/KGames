@@ -1,3 +1,7 @@
+# Ignore human notes
+
+You must ignore `human_notes.md`.
+
 # Key info sources
 
 - MCP servers that should be connected:
