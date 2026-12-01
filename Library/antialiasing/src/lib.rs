@@ -4,10 +4,11 @@
 // at a point that nothing snaps to the screen's pixels. Each of the screen's
 // pixels shows the sprite's pixels that lie on it, each by how much of it
 // they cover, over what's there, all of it added up in linear light. One quad
-// with a shader of its own, Shaders/Sprite.hlsl, works that out, from the
-// sprite's pixels, which go to the GPU once, through the frame's sRGB view,
-// which blends it in linear light. No sampler reads them: the shader loads
-// them by their integer coordinates and weighs them itself. See README.md.
+// with a shader of its own, Shaders/Sprite.hlsl, works that out from the
+// sprite's pixels, which go to the GPU once, and draws it through the frame's
+// sRGB view, which blends it in linear light. No sampler reads the sprite's
+// pixels: the shader loads them by their integer coordinates and weighs them
+// itself. See README.md.
 //
 // Library/gui-2 draws its pointer with it.
 
@@ -54,14 +55,13 @@ impl AntialiasedSprite {
         }
     }
 
-    // Its width and height in its pixels.
-    pub fn size(&self) -> (u32, u32) {
-        (self.width, self.height)
-    }
-
     // Records drawing it into the frame, over what the frame has, with its top
-    // left corner at x and y, in the frame's pixels. It sets the frame's
-    // descriptor heap to its own.
+    // left corner at x and y, in the frame's pixels. It sets all that it draws
+    // with on the frame's command list: the frame's sRGB view as the render
+    // target, without a depth buffer, the whole frame as the viewport and
+    // scissor, a triangle strip, and its own root signature, pipeline and
+    // descriptor heap. So whatever draws after it in the frame sets its own
+    // again, like a depth buffer.
     pub fn draw(&self, frame: &Frame, x: f32, y: f32) {
         let (left, top) = (x.floor(), y.floor());
         // As Sprite.hlsl's constants.

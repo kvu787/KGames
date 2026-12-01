@@ -5,10 +5,11 @@
 // pixels by as much of it as that one covers, and the rest of it as it is
 // without the sprite, added up in linear light, to within a little there, and
 // rounded to the frame's 8 bits. Around the sprite, the frame is as it is
-// without it, and so is what of it is past the frame's edges.
+// without it, and so is what of it is past the frame's edges. And the D3D12
+// debug layer reports no errors, making the sprites or drawing them.
 
 use antialiasing::AntialiasedSprite;
-use graphics::{AdapterChoice, Gpu, Image, Offscreen};
+use graphics::{AdapterChoice, Gpu, Image, Offscreen, Readback};
 
 // The frame's width and height, with room around the sprite.
 const SIZE: u32 = 40;
@@ -76,6 +77,7 @@ impl Scene {
         let background = AntialiasedSprite::new(&mut gpu, SIZE, SIZE, &background_pixels()).unwrap();
         let (width, height, pixels) = sprite_pixels();
         let sprite = AntialiasedSprite::new(&mut gpu, width, height, &pixels).unwrap();
+        assert_eq!(gpu.report_messages(), 0, "the D3D12 debug layer reported errors making the sprites");
         Scene {
             gpu,
             background,
@@ -97,7 +99,13 @@ impl Scene {
         if let Some((x, y)) = sprite_at {
             self.sprite.draw(&frame, x, y);
         }
-        target.finish(&mut self.gpu, frame).unwrap()
+        // Read back as Offscreen::finish does, which only writes out what the
+        // debug layer reports, and clears it, so that its errors fail here.
+        let readback = unsafe { Readback::record(&self.gpu.device, &frame).unwrap() };
+        let fence = target.submit(&mut self.gpu, frame).unwrap();
+        let image = readback.read(&self.gpu, fence).unwrap();
+        assert_eq!(self.gpu.report_messages(), 0, "the D3D12 debug layer reported errors drawing the frame");
+        image
     }
 
     // The sprite's pixel at a column and row, if it's opaque.
