@@ -35,6 +35,22 @@ Is it ever necessary to have a fp32-aligned non-exact-pixel circle?
 - If there is, then the circle can be a tessellated mesh, but how would anti-aliasing be done?
 - Alternatively, you can use an exact-pixel box and analytic anti-aliasing.
 
+Color picker
+- Pretty much all displays support and decently reproduce 24-bit color pixel's color
+  - This means that an 8-bit unsigned integer for the red, blue, and green channels
+- Many displays also accept 30-bit and 36-bit color
+- However, displays that reproduce 30-bit color well are not fully "mainstream"
+  - Displays that reproduce 36-bit are almost nonexistent
+- So, what this means for KGames is that the canonical representation for a color is three 8-bit
+  uints because this is well supported by any display that may be used and pretty much all color
+  related tooling.
+- So, the color picker should always produce three 8-bit uints, even if the interface uses other
+  things like a three float32 HSV thing.
+
+Antialiasing
+- gui-2's gameinput cursor currently uses antialiasing that is bilinear filtering with some
+  non-trivial rounding due to GPU blending.
+
 # misc notes
 
 what are the most optimal text rendering approaches for these requirements:
