@@ -3,6 +3,8 @@
 use windows_api_raw::*;
 use windows_core::{Interface, Result};
 
+use crate::Gpu;
+
 pub fn heap_properties(kind: D3D12_HEAP_TYPE) -> D3D12_HEAP_PROPERTIES {
     D3D12_HEAP_PROPERTIES {
         Type: kind,
@@ -156,6 +158,100 @@ impl UploadBuffer {
     pub fn gpu_address(&self, offset: usize) -> D3D12_GPU_VIRTUAL_ADDRESS {
         D3D12_GPU_VIRTUAL_ADDRESS(unsafe { self.resource.GetGPUVirtualAddress().0 } + offset as u64)
     }
+}
+
+// A texture of the pixels, rows of `width` pixels of `pixel_bytes` each, from
+// the top, for pixel shaders to read, with a view of it in the format made at
+// `view`. Copies them to the GPU, through an upload buffer, and waits for the
+// copy, after which the buffer can go.
+pub unsafe fn create_shader_texture(
+    gpu: &mut Gpu,
+    format: DXGI_FORMAT,
+    (width, height): (u32, u32),
+    pixel_bytes: u32,
+    pixels: &[u8],
+    view: D3D12_CPU_DESCRIPTOR_HANDLE,
+) -> Result<ID3D12Resource> {
+    unsafe {
+        let device = gpu.device.clone();
+        let texture = create_texture(
+            &device,
+            width,
+            height,
+            format,
+            D3D12_RESOURCE_FLAG_NONE,
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+            None,
+            1,
+        )?;
+        upload_texture(gpu, &texture, format, (width, height), pixel_bytes, pixels)?;
+        let description = D3D12_SHADER_RESOURCE_VIEW_DESC {
+            Format: format,
+            ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D,
+            Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING as u32,
+            Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
+                Texture2D: D3D12_TEX2D_SRV {
+                    MipLevels: 1,
+                    ..Default::default()
+                },
+            },
+        };
+        device.CreateShaderResourceView(&texture, Some(&description), view);
+        Ok(texture)
+    }
+}
+
+// Copies the pixels into the texture, which pixel shaders read, through an
+// upload buffer, and waits for the copy.
+unsafe fn upload_texture(
+    gpu: &mut Gpu,
+    texture: &ID3D12Resource,
+    format: DXGI_FORMAT,
+    (width, height): (u32, u32),
+    pixel_bytes: u32,
+    pixels: &[u8],
+) -> Result<()> {
+    let row = (width * pixel_bytes) as usize;
+    let pitch = row.next_multiple_of(D3D12_TEXTURE_DATA_PITCH_ALIGNMENT as usize);
+    let mut upload = unsafe { UploadBuffer::new(&gpu.device, pitch * height as usize)? };
+    let bytes = upload.bytes_mut();
+    for (index, source) in pixels.chunks(row).enumerate() {
+        bytes[index * pitch..index * pitch + source.len()].copy_from_slice(source);
+    }
+    gpu.run(|commands| unsafe {
+        commands.ResourceBarrier(&[transition(
+            texture,
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+            D3D12_RESOURCE_STATE_COPY_DEST,
+        )]);
+        let source = D3D12_TEXTURE_COPY_LOCATION {
+            pResource: std::mem::transmute_copy(&upload.resource),
+            Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
+                PlacedFootprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
+                    Offset: 0,
+                    Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
+                        Format: format,
+                        Width: width,
+                        Height: height,
+                        Depth: 1,
+                        RowPitch: pitch as u32,
+                    },
+                },
+            },
+        };
+        let destination = D3D12_TEXTURE_COPY_LOCATION {
+            pResource: std::mem::transmute_copy(texture),
+            Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
+        };
+        commands.CopyTextureRegion(&destination, 0, 0, 0, &source, None);
+        commands.ResourceBarrier(&[transition(
+            texture,
+            D3D12_RESOURCE_STATE_COPY_DEST,
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        )]);
+    })
 }
 
 // A descriptor heap of one kind, with its descriptors' handles.

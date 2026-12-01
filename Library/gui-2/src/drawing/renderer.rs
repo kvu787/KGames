@@ -8,7 +8,7 @@
 // sampler reads the textures: the pixel shaders load their pixels by their
 // integer coordinates, so nothing is filtered by the GPU.
 
-use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer, bytecode, create_texture, transition};
+use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer, bytecode, create_shader_texture};
 use windows_api_raw::*;
 use windows_core::Result;
 
@@ -56,10 +56,10 @@ impl Renderer {
             let descriptors = DescriptorHeap::new(&device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 2, true)?;
 
             let (width, height, pixels) = font.atlas();
-            let atlas = shader_texture(gpu, DXGI_FORMAT_R8_UNORM, (width, height), 1, &pixels, descriptors.cpu(ATLAS_VIEW))?;
+            let atlas = create_shader_texture(gpu, DXGI_FORMAT_R8_UNORM, (width, height), 1, &pixels, descriptors.cpu(ATLAS_VIEW))?;
             // Its view reads its colors in linear light.
             let sprite_size = pointer.size();
-            let sprite = shader_texture(gpu, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, sprite_size, 4, &pointer.texels(), descriptors.cpu(SPRITE_VIEW))?;
+            let sprite = create_shader_texture(gpu, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, sprite_size, 4, &pointer.texels(), descriptors.cpu(SPRITE_VIEW))?;
 
             Ok(Self {
                 root_signature,
@@ -185,66 +185,4 @@ unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shade
         let pipeline: ID3D12PipelineState = device.CreateGraphicsPipelineState(&description)?;
         Ok((root_signature, pipeline))
     }
-}
-
-// A texture of the pixels, rows of `width` pixels of `pixel_bytes` each, for
-// pixel shaders to read, with its view made at `view`. Copies them to the GPU,
-// and waits for the copy.
-unsafe fn shader_texture(gpu: &mut Gpu, format: DXGI_FORMAT, (width, height): (u32, u32), pixel_bytes: u32, pixels: &[u8], view: D3D12_CPU_DESCRIPTOR_HANDLE) -> Result<ID3D12Resource> {
-    unsafe {
-        let device = gpu.device.clone();
-        let texture = create_texture(&device, width, height, format, D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, None, 1)?;
-        upload_texture(gpu, &texture, format, (width, height), pixel_bytes, pixels)?;
-        let description = D3D12_SHADER_RESOURCE_VIEW_DESC {
-            Format: format,
-            ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D,
-            Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING as u32,
-            Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
-                Texture2D: D3D12_TEX2D_SRV {
-                    MipLevels: 1,
-                    ..Default::default()
-                },
-            },
-        };
-        device.CreateShaderResourceView(&texture, Some(&description), view);
-        Ok(texture)
-    }
-}
-
-// Copies the pixels into the texture, through an upload buffer, and waits for
-// the copy, after which the buffer can go.
-unsafe fn upload_texture(gpu: &mut Gpu, texture: &ID3D12Resource, format: DXGI_FORMAT, (width, height): (u32, u32), pixel_bytes: u32, pixels: &[u8]) -> Result<()> {
-    let row = (width * pixel_bytes) as usize;
-    let pitch = row.next_multiple_of(D3D12_TEXTURE_DATA_PITCH_ALIGNMENT as usize);
-    let mut upload = unsafe { UploadBuffer::new(&gpu.device, pitch * height as usize)? };
-    let bytes = upload.bytes_mut();
-    for (index, source) in pixels.chunks(row).enumerate() {
-        bytes[index * pitch..index * pitch + source.len()].copy_from_slice(source);
-    }
-    gpu.run(|commands| unsafe {
-        commands.ResourceBarrier(&[transition(texture, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST)]);
-        let source = D3D12_TEXTURE_COPY_LOCATION {
-            pResource: std::mem::transmute_copy(&upload.resource),
-            Type: D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
-            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 {
-                PlacedFootprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
-                    Offset: 0,
-                    Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
-                        Format: format,
-                        Width: width,
-                        Height: height,
-                        Depth: 1,
-                        RowPitch: pitch as u32,
-                    },
-                },
-            },
-        };
-        let destination = D3D12_TEXTURE_COPY_LOCATION {
-            pResource: std::mem::transmute_copy(texture),
-            Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
-            Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
-        };
-        commands.CopyTextureRegion(&destination, 0, 0, 0, &source, None);
-        commands.ResourceBarrier(&[transition(texture, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE)]);
-    })
 }
