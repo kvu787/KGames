@@ -18,6 +18,7 @@ This decision was primarily motivated by my experience working with those depend
 - Avoid opinionated workflows and fundamental design decisions that I don't like that are imposed by dependencies.
 - Avoid maintenance burden, bugs, churn, etc introduced by new versions of dependencies that don't benefit my specific usage.
 - Make it easier to configure a non-disruptive agent workflow.
+- Make it easier to understand concepts and code that I am interested in and/or that are relevant to my usage.
 
 # References
 
