@@ -2,87 +2,49 @@
 // anywhere between the screen's pixels, so it alone is antialiased. Each of
 // the sprite's pixels is as big as one of the screen's, so each of the
 // screen's pixels shows up to four of the sprite's, each by how much of it
-// they cover. The one quad is the screen's pixels that the sprite lies across,
-// a column and a row more than it has, from the one that the pointer is in.
+// they cover, which is what the GPU's bilinear filter gives, read where the
+// screen's pixel's center is on the sprite, to the filter's precision. The one
+// quad is the screen's pixels that the sprite lies across, a column and a row
+// more than it has, from the one that the pointer is in, and outside the
+// sprite, the sampler reads transparent black, so its edges are antialiased
+// too.
 //
-// It blends the pointer over what's there itself, exactly, instead of with
-// the GPU's blending, which may round in between: the renderer copies the
-// frame's pixels under the quad to `under` first, and the shader writes each
-// pixel whole, through the frame's view that stores colors as they are. Both
-// textures' views read their sRGB bytes as they are too, so that the shader
-// decodes them to linear light, adds the sprite's pixels up there by their
-// shares, and the rest of what's under them, and encodes the sum to the
-// nearest of the frame's 8 bits, all in 32-bit floats. The sprite's
-// transparent pixels are all zeros, and so is a Load from outside it, like a
-// transparent pixel.
+// The texture's view decodes the sprite's colors to linear light, before the
+// filter, and its transparent pixels are all zeros, so what the filter gives
+// is the color, premultiplied, with how much of the pixel is covered as its
+// alpha. The frame's view that it draws through takes linear colors, and so
+// blends it over what's there in linear light.
 
 #define ROOT_SIGNATURE \
-    "RootConstants(num32BitConstants=8, b0)," \
-    "DescriptorTable(SRV(t0, numDescriptors=2), visibility=SHADER_VISIBILITY_PIXEL)"
+    "RootConstants(num32BitConstants=6, b0)," \
+    "DescriptorTable(SRV(t0), visibility=SHADER_VISIBILITY_PIXEL)," \
+    "StaticSampler(s0, filter=FILTER_MIN_MAG_MIP_LINEAR," \
+    " addressU=TEXTURE_ADDRESS_BORDER, addressV=TEXTURE_ADDRESS_BORDER," \
+    " borderColor=STATIC_BORDER_COLOR_TRANSPARENT_BLACK, visibility=SHADER_VISIBILITY_PIXEL)"
 
 cbuffer Pointer : register(b0) {
     // The target's size in pixels.
     float2 targetSize;
-    // The screen's pixel that the pointer is in.
-    int2 corner;
-    // How far into that pixel the pointer is, from 0 to 1.
-    float2 into;
+    // Where the sprite's top left corner is, in the target's pixels.
+    float2 at;
     // The sprite's size in its pixels.
     int2 spriteSize;
 };
 
-// The sprite's pixels, sRGB.
+// The sprite's pixels.
 Texture2D<float4> sprite : register(t0);
-// The frame's pixels under the quad, sRGB, before the pointer, with the top
-// left one at `corner`.
-Texture2D<float4> under : register(t1);
-
-// sRGB to linear light, and back.
-float3 decode(float3 encoded) {
-    return select(encoded <= 0.04045, encoded / 12.92, pow((encoded + 0.055) / 1.055, 2.4));
-}
-
-float3 encode(float3 light) {
-    light = saturate(light);
-    return select(light <= 0.0031308, light * 12.92, 1.055 * pow(light, 1.0 / 2.4) - 0.055);
-}
+SamplerState bilinear : register(s0);
 
 [RootSignature(ROOT_SIGNATURE)]
 float4 VSMain(uint vertex : SV_VertexID) : SV_Position {
     // A strip of 4: top left, top right, bottom left, bottom right.
-    float2 position = float2(corner) + float2(vertex & 1, vertex >> 1) * float2(spriteSize + 1);
+    float2 position = floor(at) + float2(vertex & 1, vertex >> 1) * float2(spriteSize + 1);
     return float4(position.x / targetSize.x * 2.0 - 1.0, 1.0 - position.y / targetSize.y * 2.0, 0.0, 1.0);
 }
 
 float4 PSMain(float4 position : SV_Position) : SV_Target {
-    // The sprite's pixel that starts in this one of the screen's. Its center
-    // is at .5.
-    int2 own = int2(position.xy) - corner;
-    float4 below = under.Load(int3(own, 0));
-    // That pixel covers this one from `into` on, across and down, and the
-    // ones to its left and above it cover the rest.
-    float4 pixels[4] = {
-        sprite.Load(int3(own - int2(1, 1), 0)),
-        sprite.Load(int3(own - int2(0, 1), 0)),
-        sprite.Load(int3(own - int2(1, 0), 0)),
-        sprite.Load(int3(own, 0)),
-    };
-    float shares[4] = {
-        into.x * into.y,
-        (1.0 - into.x) * into.y,
-        into.x * (1.0 - into.y),
-        (1.0 - into.x) * (1.0 - into.y),
-    };
-    float3 color = 0.0;
-    float covered = 0.0;
-    [unroll]
-    for (int index = 0; index < 4; index++) {
-        color += decode(pixels[index].rgb) * shares[index];
-        covered += pixels[index].a * shares[index];
-    }
-    if (covered == 0.0) {
-        return below;
-    }
-    color += decode(below.rgb) * (1.0 - covered);
-    return float4(round(encode(color) * 255.0) / 255.0, covered + below.a * (1.0 - covered));
+    // Where this pixel's center is on the sprite, in its pixels, whose centers
+    // are at .5.
+    float2 onSprite = position.xy - at;
+    return sprite.SampleLevel(bilinear, onSprite / float2(spriteSize), 0);
 }

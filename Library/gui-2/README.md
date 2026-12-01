@@ -200,13 +200,13 @@ wrong.
 
 The canvas's top left corner is drawn at the pointer's position, which is anywhere between pixels:
 nothing snaps it to them. So the pointer is antialiased. Each pixel of the screen shows the sprite's
-pixels that lie on it, each by exactly how much of it they cover, over what's there, all of it added
-up in linear light, so that the pointer is as bright wherever it is, and rounded to the nearest of
-the screen's 8 bits. On a whole pixel, those are the sprite's own pixels, and between pixels, its
-edges are spread over two. A pixel shader works that out, [Shaders/Pointer.hlsl](Shaders/Pointer.hlsl),
-and blends the pointer over what's there itself, in 32-bit floats, instead of with the GPU's
-blending, which may round in between: an NVIDIA GeForce RTX 5090's blending into an sRGB view is up
-to 2.3 of 255 off.
+pixels that lie on it, each by how much of it they cover, over what's there, all of it added up in
+linear light, so that the pointer is as bright wherever it is. On a whole pixel, those are the
+sprite's own pixels, and between pixels, its edges are spread over two. The GPU works that out:
+[Shaders/Pointer.hlsl](Shaders/Pointer.hlsl) reads the sprite with its bilinear filter, which weighs
+the sprite's pixels with about 8 bits, so the pointer's pixels are within about 1/128 of what they
+should be, in linear light, before they're rounded to the screen's 8 bits. In the darkest colors,
+where each of the 255 steps is the least light, that's up to about 8 steps, and elsewhere fewer.
 
 ## Drawing
 
@@ -220,12 +220,10 @@ The renderer (`drawing/renderer.rs`) draws the frame's quads in one instanced dr
 the program drew, and their pixel shader (`Shaders/Pixels.hlsl`) finds the glyph's pixel under each
 of the screen's with integer math, from an atlas of the glyphs that goes to the GPU once. A second
 draw call draws the pointer, as one quad with a shader of its own (`Shaders/Pointer.hlsl`), from its
-sprite, which goes to the GPU once too, and from a copy of the frame's pixels under the quad, which
-the renderer makes first, into a texture of their own. The shader blends the pointer over them in
-linear light, and writes each pixel whole. `DrawList::draw_on_cpu` draws the quads on the CPU, which
-the tests check the GPU's frames against, pixel for pixel, and they check the pointer's pixels
-against exactly how much of each its sprite covers, on the GPU and on WARP. The copy costs the
-frame two barriers: [the benchmarks](../../Program/benchmarks/README.md) time the pointer.
+sprite, which goes to the GPU once too, through the frame's sRGB view, which blends it in linear
+light. `DrawList::draw_on_cpu` draws the quads on the CPU, which the tests check the GPU's frames
+against, pixel for pixel, and they check the pointer's pixels against how much of each its sprite
+covers, to within the filter's precision, on the GPU and on WARP.
 
 ## Input
 

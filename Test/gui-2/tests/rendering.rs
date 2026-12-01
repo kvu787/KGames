@@ -4,10 +4,11 @@
 // blended across pixels' edges. The font's pixels are opaque or
 // transparent, so the frames match exactly: the PerfBar, a test program's
 // card, and the error page of a setup that isn't supported.
-// The pointer alone is antialiased, blended in linear light, by a shader of
-// its own, whose pixels are checked against exactly how much of each the
-// sprite covers. And the pointer is what cursor.aseprite draws, with its top
-// left corner at the pointer, wherever between pixels that is.
+// The pointer alone is antialiased, by the GPU's bilinear filter, and blended
+// in linear light, and its pixels are checked against how much of each the
+// sprite covers, to within the filter's precision. And the pointer is what
+// cursor.aseprite draws, with its top left corner at the pointer, wherever
+// between pixels that is.
 
 use gui_2::graphics::{AdapterChoice, Gpu, Image};
 use gui_2::tokens::{WINDOW_HEIGHT, WINDOW_WIDTH};
@@ -118,28 +119,38 @@ fn on_a_whole_pixel_the_pointer_is_cursor_aseprite_s_pixels() {
 }
 
 // Between pixels, the pointer's top left corner is at the pointer all the
-// same: each pixel of the frame shows each of the sprite's pixels by exactly
-// as much of it as that one covers, and the rest of it as it is without the
-// pointer, added up in linear light, and the frame has that, rounded to the
-// nearest of its 8 bits, give or take the thousandth of one that the
-// shader's 32-bit floats may add. Checked on the GPU, and on WARP.
+// same: each pixel of the frame shows each of the sprite's pixels by as much
+// of it as that one covers, and the rest of it as it is without the pointer,
+// added up in linear light, to within `WITHIN` there, and rounded to the
+// frame's 8 bits. Checked on the GPU, and on WARP, at places between pixels,
+// and next to whole ones, where the slivers of the sprite's pixels are
+// thinnest.
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it() {
-    assert_exact_between_pixels(AdapterChoice::HighPerformance);
+    assert_between_pixels(AdapterChoice::HighPerformance);
 }
 
 #[test]
 fn between_pixels_each_pixel_shows_as_much_of_the_sprite_as_lies_on_it_on_warp() {
-    assert_exact_between_pixels(AdapterChoice::Warp);
+    assert_between_pixels(AdapterChoice::Warp);
 }
 
-fn assert_exact_between_pixels(adapter: AdapterChoice) {
+// How far the pointer's pixels may be off in linear light, before the frame
+// rounds them. The GPU's bilinear filter weighs the sprite's pixels with about
+// 8 bits, so they cover up to about 1/256 of a pixel more or less than they
+// should, which WARP is within, and an NVIDIA GeForce RTX 5090's blending into
+// the frame's sRGB view adds a little more. A slip, like blending in sRGB, or
+// the pointer snapped to sixteenths of a pixel, is off by far more.
+const WITHIN: f64 = 1.0 / 128.0;
+
+fn assert_between_pixels(adapter: AdapterChoice) {
     let mut gpu = Gpu::new(adapter).unwrap();
     let sprite = aseprite::load(&cursor_path()).unwrap();
-    // An sRGB code in linear light, and linear light as an sRGB code, from 0
-    // to 255 and not rounded, in f64, so that they add no error of their own.
-    let decode = |code: u8| {
-        let encoded = f64::from(code) / 255.0;
+    // An sRGB code from 0 to 255, whole or not, in linear light, and linear
+    // light as one, not rounded, in f64, so that they add no error of their
+    // own.
+    let decode = |code: f64| {
+        let encoded = (code / 255.0).clamp(0.0, 1.0);
         if encoded <= 0.040_45 { encoded / 12.92 } else { ((encoded + 0.055) / 1.055).powf(2.4) }
     };
     let encode = |linear: f64| 255.0 * if linear <= 0.003_130_8 { linear * 12.92 } else { 1.055 * linear.powf(1.0 / 2.4) - 0.055 };
@@ -149,8 +160,10 @@ fn assert_exact_between_pixels(adapter: AdapterChoice) {
     let mut app = Headless::new(Carded);
     let card = app.area(InfoCard::NAME);
     let mut places = vec![(0.5, 0.0), (0.0, 0.5), (0.25, 0.75), (0.9, 0.1), (0.004, 0.996)];
-    // And parts of a pixel that no power of two divides.
+    // Parts of a pixel that no power of two divides.
     places.extend((1..=11).map(|step| ((step as f32 * 0.377) % 1.0, (step as f32 * 0.613) % 1.0)));
+    // And next to whole pixels.
+    places.extend([(0.0013, 0.0007), (0.0073, 0.7386), (0.999, 0.002)]);
     for (x, y) in places {
         let at = Point::new(card.x + 30.0 + x, card.y + 5.0 + y);
         let without = app.draw_pointer(false).move_point(at).render(&mut gpu).unwrap();
@@ -169,7 +182,7 @@ fn assert_exact_between_pixels(adapter: AdapterChoice) {
                         }
                         let area = overlap(at_x + f64::from(column), f64::from(left)) * overlap(at_y + f64::from(row), f64::from(top));
                         for (sum, &code) in sum.iter_mut().zip(&own[..3]) {
-                            *sum += decode(code) * area;
+                            *sum += decode(f64::from(code)) * area;
                         }
                         covered += area;
                     }
@@ -181,8 +194,11 @@ fn assert_exact_between_pixels(adapter: AdapterChoice) {
                     continue;
                 }
                 for channel in 0..3 {
-                    let expected = encode(sum[channel] + decode(below[channel]) * (1.0 - covered));
-                    assert!((f64::from(drawn[channel]) - expected).abs() <= 0.5 + 1e-3, "{what}: channel {channel} is {}, not {expected:.4}", drawn[channel]);
+                    let exact = sum[channel] + decode(f64::from(below[channel])) * (1.0 - covered);
+                    // The codes that what's within `WITHIN` of it rounds to.
+                    let (lowest, highest) = (encode(exact - WITHIN).round(), encode(exact + WITHIN).round());
+                    let drawn = f64::from(drawn[channel]);
+                    assert!((lowest..=highest).contains(&drawn), "{what}: channel {channel} is {drawn}, not {lowest} to {highest}, around {:.3}", encode(exact));
                 }
             }
         }
