@@ -210,6 +210,21 @@ blending into the frame rounds in between, by how much depending on the GPU: an 
 5090's is up to about 0.65/256 off in linear light, which in the darkest colors, where each of the
 255 steps is the least light, is up to about 7 steps.
 
+That linear light is the sRGB standard's, with its piecewise curve, which the frame's sRGB view
+decodes and encodes with. A monitor set to a plain gamma of 2.2 shows the pointer's edges, where it
+covers part of a pixel, up to about 2.9/256 of white too bright, so its 1-pixel outline is about 2%
+lighter halfway between pixels than on whole ones. That's on purpose, for every monitor:
+
+- Monitors' curves range from about 2.0 to 2.4, and on some of them, blending for either curve is
+  up to about 11/256 off. So blending for 2.2 instead doesn't help in general.
+- Windows takes an app's colors as sRGB when it manages them, with HDR or auto color management on.
+- Blending for 2.2 would take copying the frame's pixels under the pointer for the shader to read,
+  about 5 µs of GPU time a frame on an RTX 5090, where the sRGB view's blending costs too little
+  to measure.
+
+Making a monitor show sRGB as it is, with its sRGB preset, or with Windows' auto color management
+and a profile measured from it, is up to the display.
+
 ## Drawing
 
 What the interface draws is quads (`drawing/painter.rs`): rectangles of whole pixels, each filled
