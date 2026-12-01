@@ -4,10 +4,11 @@
 // at a point that nothing snaps to the screen's pixels. Each of the screen's
 // pixels shows the sprite's pixels that lie on it, each by how much of it
 // they cover, over what's there, all of it added up in linear light. One quad
-// with a shader of its own, Shaders/Sprite.hlsl, works that out, from the
-// sprite's pixels, which go to the GPU once, through the frame's sRGB view,
-// which blends it in linear light. No sampler reads them: the shader loads
-// them by their integer coordinates and weighs them itself. See README.md.
+// with a shader of its own, Shaders/Sprite.hlsl, works that out from the
+// sprite's pixels, which go to the GPU once, and draws it through the frame's
+// sRGB view, which blends it in linear light. No sampler reads the sprite's
+// pixels: the shader loads them by their integer coordinates and weighs them
+// itself. See README.md.
 //
 // Library/gui-2 draws its pointer with it.
 
