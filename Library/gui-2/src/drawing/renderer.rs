@@ -1,14 +1,16 @@
 // Draws a frame's draw list (drawing/painter.rs) with Direct3D 12, over
 // whatever the frame has already, like the program's 3D view: the
 // interface's quads, in order, in one instanced draw of a 4-vertex strip, and
-// then the pointer, one quad with a shader of its own, in a second, through
-// the frame's sRGB view, so that it blends in linear light. The font's glyphs
-// are in a texture of one row, and the pointer's sprite is in another, which
-// both go to the GPU once, and the frame's quads go into an upload buffer. No
-// sampler reads the textures: the pixel shaders load their pixels by their
-// integer coordinates, so nothing is filtered by the GPU.
+// then the pointer, one quad with a shader of its own, in a second. The
+// pointer's shader blends it over the frame in linear light itself, exactly,
+// from a copy of the frame's pixels under it, which a small texture takes
+// first. The font's glyphs are in a texture of one row, and the pointer's
+// sprite is in another, which both go to the GPU once, and the frame's quads
+// go into an upload buffer. No sampler reads the textures: the pixel shaders
+// load their pixels by their integer coordinates, so nothing is filtered by
+// the GPU.
 
-use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, TARGET_SRGB_FORMAT, UploadBuffer, bytecode, create_texture, transition};
+use graphics::{DescriptorHeap, Frame, Gpu, TARGET_FORMAT, UploadBuffer, bytecode, create_texture, transition};
 use windows_api_raw::*;
 use windows_core::Result;
 
@@ -22,21 +24,26 @@ const PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PixelsPixe
 const POINTER_VERTEX_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PointerVertex.cso"));
 const POINTER_PIXEL_SHADER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PointerPixel.cso"));
 
-// Where the textures' views are in the descriptor heap.
+// Where the textures' views are in the descriptor heap. The pointer's
+// shader's table is the sprite's and then the one under it.
 const ATLAS_VIEW: usize = 0;
 const SPRITE_VIEW: usize = 1;
+const UNDER_VIEW: usize = 2;
 
 pub struct Renderer {
-    // For the interface's quads, through the view that stores colors as they
-    // are.
+    // For the interface's quads, over what's there, with premultiplied
+    // alpha. Both draw through the view that stores colors as they are.
     root_signature: ID3D12RootSignature,
     pipeline: ID3D12PipelineState,
-    // For the pointer, through the view that encodes linear colors.
+    // For the pointer, whose shader writes each pixel whole.
     pointer_root_signature: ID3D12RootSignature,
     pointer_pipeline: ID3D12PipelineState,
     // Kept for the descriptors of them, which the heap has.
     _atlas: ID3D12Resource,
     _sprite: ID3D12Resource,
+    // The frame's pixels under the pointer's quad, a column and a row more
+    // than the sprite has, which the pointer's shader blends it over.
+    under: ID3D12Resource,
     descriptors: DescriptorHeap,
     glyph_width: u32,
     // The pointer's sprite's width and height.
@@ -51,15 +58,19 @@ impl Renderer {
         let font = fonts.font();
         unsafe {
             let device = gpu.device.clone();
-            let (root_signature, pipeline) = make_pipeline(&device, VERTEX_SHADER, PIXEL_SHADER, TARGET_FORMAT)?;
-            let (pointer_root_signature, pointer_pipeline) = make_pipeline(&device, POINTER_VERTEX_SHADER, POINTER_PIXEL_SHADER, TARGET_SRGB_FORMAT)?;
-            let descriptors = DescriptorHeap::new(&device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 2, true)?;
+            let (root_signature, pipeline) = make_pipeline(&device, VERTEX_SHADER, PIXEL_SHADER, true)?;
+            let (pointer_root_signature, pointer_pipeline) = make_pipeline(&device, POINTER_VERTEX_SHADER, POINTER_PIXEL_SHADER, false)?;
+            let descriptors = DescriptorHeap::new(&device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 3, true)?;
 
             let (width, height, pixels) = font.atlas();
             let atlas = shader_texture(gpu, DXGI_FORMAT_R8_UNORM, (width, height), 1, &pixels, descriptors.cpu(ATLAS_VIEW))?;
-            // Its view reads its colors in linear light.
+            // Its view reads its sRGB bytes as they are, which the shader
+            // decodes.
             let sprite_size = pointer.size();
-            let sprite = shader_texture(gpu, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, sprite_size, 4, &pointer.texels(), descriptors.cpu(SPRITE_VIEW))?;
+            let sprite = shader_texture(gpu, DXGI_FORMAT_R8G8B8A8_UNORM, sprite_size, 4, &pointer.texels(), descriptors.cpu(SPRITE_VIEW))?;
+            let (sprite_width, sprite_height) = sprite_size;
+            let under = create_texture(&device, sprite_width + 1, sprite_height + 1, TARGET_FORMAT, D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, None, 1)?;
+            shader_view(&device, &under, TARGET_FORMAT, descriptors.cpu(UNDER_VIEW));
 
             Ok(Self {
                 root_signature,
@@ -68,6 +79,7 @@ impl Renderer {
                 pointer_pipeline,
                 _atlas: atlas,
                 _sprite: sprite,
+                under,
                 descriptors,
                 glyph_width: font.glyph_width,
                 sprite_size,
@@ -118,16 +130,30 @@ impl Renderer {
         Ok(())
     }
 
-    // Draws the pointer with its sprite's top left corner at the point.
+    // Draws the pointer with its sprite's top left corner at the point: copies
+    // the frame's pixels under its quad, as much of it as is in the frame, and
+    // draws the quad from them.
     fn draw_pointer(&self, frame: &Frame, at: Point) {
         let (left, top) = (at.x.floor(), at.y.floor());
         let (width, height) = self.sprite_size;
+        let (corner_x, corner_y) = (left as i32, top as i32);
+        let region = D3D12_BOX {
+            left: corner_x.max(0) as u32,
+            top: corner_y.max(0) as u32,
+            front: 0,
+            right: (corner_x + width as i32 + 1).clamp(0, frame.width as i32) as u32,
+            bottom: (corner_y + height as i32 + 1).clamp(0, frame.height as i32) as u32,
+            back: 1,
+        };
+        if region.left >= region.right || region.top >= region.bottom {
+            return;
+        }
         // As Pointer.hlsl's constants.
         let constants = [
             (frame.width as f32).to_bits(),
             (frame.height as f32).to_bits(),
-            left as i32 as u32,
-            top as i32 as u32,
+            corner_x as u32,
+            corner_y as u32,
             (at.x - left).to_bits(),
             (at.y - top).to_bits(),
             width,
@@ -135,7 +161,29 @@ impl Renderer {
         ];
         unsafe {
             let commands = &frame.list;
-            frame.bind(true, None);
+            commands.ResourceBarrier(&[
+                transition(&frame.target, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COPY_SOURCE),
+                transition(&self.under, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST),
+            ]);
+            let source = D3D12_TEXTURE_COPY_LOCATION {
+                pResource: std::mem::transmute_copy(&frame.target),
+                Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+                Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
+            };
+            let destination = D3D12_TEXTURE_COPY_LOCATION {
+                pResource: std::mem::transmute_copy(&self.under),
+                Type: D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+                Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: 0 },
+            };
+            // The texture's top left pixel is the quad's, which may be outside
+            // the frame.
+            let (x, y) = ((region.left as i32 - corner_x) as u32, (region.top as i32 - corner_y) as u32);
+            commands.CopyTextureRegion(&destination, x, y, 0, &source, Some(&region));
+            commands.ResourceBarrier(&[
+                transition(&frame.target, D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET),
+                transition(&self.under, D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE),
+            ]);
+            frame.bind(false, None);
             commands.SetGraphicsRootSignature(&self.pointer_root_signature);
             commands.SetPipelineState(&self.pointer_pipeline);
             commands.SetGraphicsRoot32BitConstants(0, constants.len() as u32, constants.as_ptr() as *const core::ffi::c_void, 0);
@@ -146,12 +194,13 @@ impl Renderer {
 }
 
 // A pipeline that draws triangles with the shaders, and their root signature,
-// into a target of the format, over what it has, with premultiplied alpha.
-unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8], format: DXGI_FORMAT) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
+// into a frame through its view that stores colors as they are: over what it
+// has, with premultiplied alpha, if it blends, and otherwise whole.
+unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shader: &[u8], blends: bool) -> Result<(ID3D12RootSignature, ID3D12PipelineState)> {
     unsafe {
         let root_signature: ID3D12RootSignature = device.CreateRootSignature(0, vertex_shader)?;
         let blend = D3D12_RENDER_TARGET_BLEND_DESC {
-            BlendEnable: true.into(),
+            BlendEnable: blends.into(),
             SrcBlend: D3D12_BLEND_ONE,
             DestBlend: D3D12_BLEND_INV_SRC_ALPHA,
             BlendOp: D3D12_BLEND_OP_ADD,
@@ -181,7 +230,7 @@ unsafe fn make_pipeline(device: &ID3D12Device, vertex_shader: &[u8], pixel_shade
             SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
             ..Default::default()
         };
-        description.RTVFormats[0] = format;
+        description.RTVFormats[0] = TARGET_FORMAT;
         let pipeline: ID3D12PipelineState = device.CreateGraphicsPipelineState(&description)?;
         Ok((root_signature, pipeline))
     }
@@ -195,20 +244,26 @@ unsafe fn shader_texture(gpu: &mut Gpu, format: DXGI_FORMAT, (width, height): (u
         let device = gpu.device.clone();
         let texture = create_texture(&device, width, height, format, D3D12_RESOURCE_FLAG_NONE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, None, 1)?;
         upload_texture(gpu, &texture, format, (width, height), pixel_bytes, pixels)?;
-        let description = D3D12_SHADER_RESOURCE_VIEW_DESC {
-            Format: format,
-            ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D,
-            Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING as u32,
-            Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
-                Texture2D: D3D12_TEX2D_SRV {
-                    MipLevels: 1,
-                    ..Default::default()
-                },
-            },
-        };
-        device.CreateShaderResourceView(&texture, Some(&description), view);
+        shader_view(&device, &texture, format, view);
         Ok(texture)
     }
+}
+
+// Makes the texture's view for pixel shaders to read, in the format, at
+// `view`.
+unsafe fn shader_view(device: &ID3D12Device, texture: &ID3D12Resource, format: DXGI_FORMAT, view: D3D12_CPU_DESCRIPTOR_HANDLE) {
+    let description = D3D12_SHADER_RESOURCE_VIEW_DESC {
+        Format: format,
+        ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D,
+        Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING as u32,
+        Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 {
+            Texture2D: D3D12_TEX2D_SRV {
+                MipLevels: 1,
+                ..Default::default()
+            },
+        },
+    };
+    unsafe { device.CreateShaderResourceView(texture, Some(&description), view) };
 }
 
 // Copies the pixels into the texture, through an upload buffer, and waits for
