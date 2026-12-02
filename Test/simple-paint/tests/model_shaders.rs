@@ -1,5 +1,5 @@
-// Every 3D model is drawn with SimplePaint.hlsl or Unlit.hlsl, as the
-// AGENTS.md at the root says. This lists every shader in the repository,
+// Every 3D model is drawn with SimplePaint.hlsl or Unlit.hlsl, as
+// agents/standard_rules.md says. This lists every shader in the repository,
 // with what it draws, and fails on one that isn't listed, and on HLSL
 // written into Rust, so that a shader for models can't come in beside those
 // two without the rule being read. A shader that draws something that isn't
@@ -53,7 +53,7 @@ fn main() {
     listed.sort();
     assert_eq!(
         shaders, listed,
-        "the shaders aren't the ones listed. Every 3D model is drawn with SimplePaint.hlsl or Unlit.hlsl, as the AGENTS.md at the root says"
+        "the shaders aren't the ones listed. Every 3D model is drawn with SimplePaint.hlsl or Unlit.hlsl, as agents/standard_rules.md says"
     );
 
     // A pixel shader's output, written into Rust instead of a shader file.

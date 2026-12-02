@@ -1,7 +1,7 @@
 // Unlit: each triangle in its material's color, as the host gives it. The
 // pixel shader returns one value per material, so no light, normal, position
 // or view changes a pixel's color. Every 3D model that isn't painted with
-// SimplePaint is drawn with this, as the AGENTS.md at the root says.
+// SimplePaint is drawn with this, as agents/standard_rules.md says.
 //
 // It takes the vertices and the constant buffers that SimplePaint.hlsl's
 // adapter does, so SimplePaint's Pipeline and Mesh draw with it: an object's
