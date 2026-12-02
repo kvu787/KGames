@@ -86,15 +86,16 @@ Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must di
 
 # Supported window setup
 
-Programs only support the user's own setup, to keep development simple. They support exactly one window setup: **borderless fullscreen** on a 2560 × 1440 monitor at 100% scaling (96 DPI), where logical and physical pixels are the same, with a client area of 2560 × 1440 that covers the whole monitor.
-
-In any other setup, the window shows an error that says what's wrong, instead of the program's cards. `Library/gui-1` and `Library/gui-2` do the check.
-
-So:
-
-- The top 17 pixels of the client area are `Library/gui-1`'s PerfBar, in every program on it. Lay out cards in fixed pixels for what's left of the client area, from `ui.content_top()`: 2560 × 1423.
-- `Library/gui-2` is a standalone interface library, with few widgets so far, of which only the PerfBar's buttons are clickable, in the exact pixel style of `Library/gui-2/gui.aseprite`. Its PerfBar and the line under it are the top 19 pixels, `ui.content_top()`. Lay everything out in whole pixels, as its [README](Library/gui-2/README.md#layout) says: 1 pixel between characters, 10 between a card in a corner of the window and its edges, 4 between a card's border and what's in it, and 2 everywhere else, like between lines of text.
-- Don't add DPI scaling, other window sizes, a windowed mode, minimum sizes, or layouts that adapt to the window's size. Don't keep programs working in other setups beyond showing the error. A 3D view may fill the window.
+- To keep development simple for now, programs mostly only support my own setup.
+- For now, this means this window setup:
+  - Borderless fullscreen
+  - 2560 × 1440 monitor at 100% scaling (96 DPI)
+  - Where logical and physical pixels are the same
+  - Client area of 2560 × 1440 that covers the whole monitor
+- In any other setup, the window shows an error that says what's wrong.
+  - `Library/gui-1` and `Library/gui-2` do the check.
+- Don't add DPI scaling, other window sizes, a windowed mode, minimum sizes, or layouts that adapt to the window's size.
+- Don't keep programs working in other setups beyond showing the error.
 
 # Non-disruptive workflow
 
