@@ -243,11 +243,6 @@ impl<M: 'static> Element<M> {
         self
     }
 
-    pub fn set_label(&mut self, label: impl Into<String>) -> &mut Self {
-        self.label = Some(label.into());
-        self
-    }
-
     pub fn set_tooltip(&mut self, text: impl Into<String>) -> &mut Self {
         self.tooltip = Some(Tooltip {
             lines: vec![TooltipLine::Text(text.into())],

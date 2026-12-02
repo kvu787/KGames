@@ -197,13 +197,12 @@ frame's state through `Interface`'s getters, like `theme()`, `time()`, `input()`
 | `Canvas`                           |                           | Draws a program's own graphics, with the frame's `Painter`      |
 | `CursorView`                       |                           | One of the pointer's looks, `Cursor::ALL`, as a picture         |
 | `Cover`, `Group`                   |                           | A surface that stops the pointer, and a bare grouping           |
-| `Tree::info_card`                  |                           | A test program's floating card: frame rate, GPU, display, keys  |
 | `Form`                             |                           | Lays a card's content out top to bottom, with headers           |
 | `Keycaps`, `Badge`, `Divider`      | InfoBadge, and others     | Keycaps of shortcuts, counts on a pill, and lines               |
 | `Text`, `Field`, `Swatch`, `Spans` |                           | Labels, captions, label-value rows, color squares, mixed runs   |
 
-`tree.add(...)` returns the element, whose `set_enabled`, `set_tooltip`, `set_label` and
-`set_context_menu` say more about it. A container's children, like a card's, inherit its enabling,
+`tree.add(...)` returns the element, whose `set_enabled`, `set_tooltip` and `set_context_menu`
+say more about it. A container's children, like a card's, inherit its enabling,
 so a disabled card can't have a working widget.
 A widget that takes the wheel says so in its `Sense` - `takes_wheel()`, like a slider's, or
 `takes_wheel_while_focused()`, like a number box's and its buttons', while the box has focus - so
