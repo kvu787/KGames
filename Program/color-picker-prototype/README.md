@@ -26,18 +26,17 @@ for a given `m` and `c`, the exact hues are every multiple of `60 / c` degrees.
 
 ## Snapping
 
-The "Snap to" menu picks what "nearest" means, or turns snapping off:
+The "Snap to" menu turns snapping off, or picks what "nearest" means:
 
-- Nearest picker position, the default: the exact color that moves the handles the least, measured
-  as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the square, so
-  that's in units of the picker's height. It tries every `m` and `c` and, for each, the nearest exact
-  hue, `round(h * c / 60)`, so it's exact and takes about 33,000 steps.
-- Nearest RGB value: rounds each sRGB channel. In dark and grayish areas, where few 24-bit colors
-  are, this can move the handles a long way, since a small change in RGB is a large change in hue or
-  saturation there.
-- Off: keeps the HSV value where you let go, which is usually in between 24-bit colors. The panel
-  shows the unrounded RGB values, and the hex value rounded. Choosing one of the other modes again
-  snaps it.
+- Mode 1 = Off: keeps the HSV value where you let go, which is usually in between 24-bit colors. The
+  panel shows the unrounded RGB values, and the hex value rounded. Choosing mode 2 or 3 snaps it.
+- Mode 2 = Nearest picker position, the default: the exact color that moves the handles the least,
+  measured as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the
+  square, so that's in units of the picker's height. It tries every `m` and `c` and, for each, the
+  nearest exact hue, `round(h * c / 60)`, so it's exact and takes about 33,000 steps.
+- Mode 3 = Nearest RGB value: rounds each sRGB channel. In dark and grayish areas, where few 24-bit
+  colors are, this can move the handles a long way, since a small change in RGB is a large change in
+  hue or saturation there.
 
 The panel shows the exact fractions for `h`, `s` and `v`, and how far the last snap moved the
 handles.
