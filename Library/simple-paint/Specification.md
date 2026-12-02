@@ -25,7 +25,7 @@ The frame is right-handed view space: +X points right, +Y up, and +Z toward the 
 
 For the equations below, let `(x,y,z)` denote that rotated, unit-length normal. The implementation can use an unnormalized vector because its length cancels from the homogeneous expressions described later. It must still be finite and nonzero.
 
-Projection is exclusively orthographic. The supplied VS computes clip XYZ with three four-component dot products and sets clip W to one. Normals interpolate with `noperspective`. Each triangle has one material, and its material index interpolates with `nointerpolation`. A constant material rotation is linear and commutes with interpolation, so it is applied in VS instead of PS.
+Projection is exclusively orthographic. The supplied VS computes clip XYZ with three four-component dot products and sets clip W to one. Normals interpolate with `noperspective centroid`. Without multisampling, `centroid` changes nothing, since a pixel is only shaded when its center is covered. With multisampling, it evaluates a partly covered pixel's normal inside its covered area, instead of extrapolating it to an uncovered pixel center, so the barycentric weights stay in [0,1], as the mesh cone condition below requires. The shader takes no derivatives, so `centroid` costs it nothing. Each triangle has one material, and its material index interpolates with `nointerpolation`. A constant material rotation is linear and commutes with interpolation, so it is applied in VS instead of PS.
 
 ## Real-number reference mathematics
 

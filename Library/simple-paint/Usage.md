@@ -78,7 +78,7 @@ Handle the `Error` at your UI or loading boundary and display its message. Keep 
 
 Each material occupies **80 bytes**, aligned to 16 bytes: five consecutive HLSL `float4` registers. A material array has an 80-byte stride, not a 256-byte stride. Align the start of the containing DX12 constant buffer to 256 bytes; round its allocation/CBV size up to a multiple of 256, as `direct3d12::materials_size` does. Six materials use 480 bytes in a 512-byte allocation. Respect GPU fence ownership when updating an in-flight buffer.
 
-In your vertex shader, transform the normal to the view frame and call `SimplePaintRotateNormal`. Pass its result using `noperspective`, and pass the material index using `nointerpolation`. Call `SimplePaintShade` in the pixel shader:
+In your vertex shader, transform the normal to the view frame and call `SimplePaintRotateNormal`. Pass its result using `noperspective centroid`, so that with multisampling it's never extrapolated past the triangle, outside the cone that `validate_mesh` checks, and pass the material index using `nointerpolation`. Call `SimplePaintShade` in the pixel shader:
 
 ```hlsl
 #include "SimplePaintCore.hlsli"
