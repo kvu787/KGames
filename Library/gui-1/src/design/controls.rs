@@ -27,11 +27,10 @@ pub const DROP_DOWN_CHEVRON_GAP: f32 = 8.0;
 // HyperlinkButton: ButtonPadding too.
 pub const HYPERLINK_PADDING: Insets = BUTTON_PADDING;
 
-// CheckBox: CheckBoxSize, CheckBoxGlyphSize, CheckBoxHeight, and
-// CheckBoxPadding, between the box and its label.
+// CheckBox: CheckBoxSize, CheckBoxGlyphSize, and CheckBoxPadding, between
+// the box and its label.
 pub const CHECK_BOX_SIZE: f32 = 20.0;
 pub const CHECK_BOX_GLYPH_SIZE: f32 = 12.0;
-pub const CHECK_BOX_HEIGHT: f32 = 32.0;
 pub const CHECK_BOX_PADDING: Insets = Insets::new(8.0, 5.0, 0.0, 0.0);
 
 // RadioButton: the ellipse, RadioButtonCheckGlyphSize, and the glyph's size
@@ -45,8 +44,8 @@ pub const RADIO_BUTTON_GLYPH_DISABLED: f32 = 14.0;
 pub const RADIO_BUTTON_PADDING: Insets = Insets::new(8.0, 6.0, 0.0, 0.0);
 
 // ToggleSwitch: the track, the knob at rest, with the pointer over, and
-// pressed, when it stretches 3 pixels from its end; the knob's travel; the
-// gap before its content; and ToggleSwitchTopHeaderMargin.
+// pressed, when it stretches 3 pixels from its end; the knob's travel; and
+// the gap before its content.
 pub const TOGGLE_SWITCH_WIDTH: f32 = 40.0;
 pub const TOGGLE_SWITCH_HEIGHT: f32 = 20.0;
 pub const TOGGLE_SWITCH_KNOB: f32 = 12.0;
@@ -56,7 +55,6 @@ pub const TOGGLE_SWITCH_KNOB_PRESSED_HEIGHT: f32 = 14.0;
 pub const TOGGLE_SWITCH_KNOB_PRESSED_MARGIN: f32 = 3.0;
 pub const TOGGLE_SWITCH_KNOB_TRAVEL: f32 = 20.0;
 pub const TOGGLE_SWITCH_CONTENT_GAP: f32 = 12.0;
-pub const TOGGLE_SWITCH_HEADER_GAP: f32 = 4.0;
 
 // Slider: SliderHorizontalHeight, SliderTrackThemeHeight with its corners,
 // the thumb's layout size, which its disc overhangs by 2 on each side, the
@@ -103,11 +101,10 @@ pub const SELECTION_PILL_THICKNESS: f32 = 3.0;
 pub const SELECTION_PILL_LENGTH: f32 = 16.0;
 pub const SELECTION_PILL_PRESSED_LENGTH: f32 = 10.0;
 
-// TextBox: TextControlThemePadding, TextControlThemeMinHeight, the header's
-// gap (TextBoxTopHeaderMargin), and its delete button, whose column is 30
-// wide, with its button inset by TextBoxInnerButtonMargin.
+// TextBox: TextControlThemePadding, the header's gap
+// (TextBoxTopHeaderMargin), and its delete button, whose column is 30 wide,
+// with its button inset by TextBoxInnerButtonMargin.
 pub const TEXT_BOX_PADDING: Insets = Insets::new(10.0, 5.0, 6.0, 6.0);
-pub const TEXT_BOX_HEIGHT: f32 = 32.0;
 pub const TEXT_BOX_HEADER_GAP: f32 = 8.0;
 pub const TEXT_BOX_BUTTON_WIDTH: f32 = 30.0;
 pub const TEXT_BOX_BUTTON_MARGIN: Insets = Insets::new(0.0, 4.0, 4.0, 4.0);
@@ -120,7 +117,6 @@ pub const TEXT_BOX_QUERY_BUTTON_WIDTH: f32 = 32.0;
 // by 4, and their glyphs.
 pub const NUMBER_BOX_SPIN_COLUMN: f32 = 72.0;
 pub const NUMBER_BOX_SPIN_GLYPH: f32 = 12.0;
-pub const NUMBER_BOX_MIN_WIDTH: f32 = 120.0;
 
 // ListViewItem: ListViewItemMinHeight, its content's padding, and its
 // backplate's margin and corners. The pill is on the backplate's left edge.
@@ -129,17 +125,12 @@ pub const LIST_ITEM_PADDING: Insets = Insets::new(16.0, 0.0, 12.0, 0.0);
 pub const LIST_ITEM_BACKPLATE_MARGIN: Insets = Insets::new(4.0, 2.0, 4.0, 2.0);
 pub const LIST_ITEM_RADIUS: f32 = 4.0;
 
-// TreeViewItem and the left pane's NavigationViewItem: their heights.
-pub const TREE_ITEM_HEIGHT: f32 = 28.0;
-pub const NAVIGATION_ITEM_HEIGHT: f32 = 36.0;
-
 // SelectorBar: SelectorBarPadding, SelectorBarItemPadding, and the pill
 // under the selected item.
 pub const SELECTOR_BAR_PADDING: Insets = Insets::new(0.0, 4.0, 0.0, 4.0);
 pub const SELECTOR_BAR_ITEM_PADDING: Insets = Insets::new(12.0, 10.0, 12.0, 7.0);
 pub const SELECTOR_BAR_PILL_WIDTH: f32 = 16.0;
 pub const SELECTOR_BAR_PILL_HEIGHT: f32 = 3.0;
-pub const SELECTOR_BAR_HEIGHT: f32 = 48.0;
 
 // InfoBar: InfoBarMinHeight, InfoBarContentRootPadding, the icon's size and
 // InfoBarIconMargin, the title's and message's margins on one line and
@@ -155,7 +146,6 @@ pub const INFO_BAR_WRAPPED_BOTTOM: f32 = 18.0;
 pub const INFO_BAR_PANEL_MARGIN_RIGHT: f32 = 16.0;
 pub const INFO_BAR_CLOSE_BUTTON_SIZE: f32 = 38.0;
 pub const INFO_BAR_CLOSE_BUTTON_MARGIN: f32 = 5.0;
-pub const INFO_BAR_CLOSE_GLYPH: f32 = 16.0;
 
 // InfoBadge: InfoBadgeMaxHeight, the value's font size and margin, and the
 // dot.
@@ -223,11 +213,6 @@ pub const MENU_BAR_HEIGHT: f32 = 40.0;
 pub const MENU_BAR_ITEM_MARGIN: Insets = Insets::all(4.0);
 pub const MENU_BAR_ITEM_PADDING: Insets = Insets::new(10.0, 4.0, 10.0, 4.0);
 
-// Flyout: FlyoutContentPadding, and its narrowest and widest.
-pub const FLYOUT_PADDING: Insets = Insets::new(16.0, 15.0, 16.0, 17.0);
-pub const FLYOUT_MIN_WIDTH: f32 = 96.0;
-pub const FLYOUT_MAX_WIDTH: f32 = 456.0;
-
 // ContentDialog: its narrowest, widest and shortest, ContentDialogPadding,
 // the title's margin under it, and ContentDialogButtonSpacing.
 pub const DIALOG_MIN_WIDTH: f32 = 320.0;
@@ -237,25 +222,16 @@ pub const DIALOG_PADDING: f32 = 24.0;
 pub const DIALOG_TITLE_GAP: f32 = 12.0;
 pub const DIALOG_BUTTON_GAP: f32 = 8.0;
 
-// Expander: ExpanderMinHeight, ExpanderHeaderPadding, the chevron's button
+// Expander: ExpanderHeaderPadding, the chevron's button
 // (ExpanderChevronButtonSize) and ExpanderChevronMargin, and
 // ExpanderContentPadding.
-pub const EXPANDER_HEADER_HEIGHT: f32 = 48.0;
 pub const EXPANDER_HEADER_PADDING_LEFT: f32 = 16.0;
 pub const EXPANDER_CHEVRON_BUTTON: f32 = 32.0;
 pub const EXPANDER_CHEVRON_MARGIN: Insets = Insets::new(20.0, 0.0, 8.0, 0.0);
 pub const EXPANDER_CHEVRON_GLYPH: f32 = 12.0;
 pub const EXPANDER_CONTENT_PADDING: f32 = 16.0;
 
-// AppBarButton with its label on the right, and a compact one with only its
-// icon, as a toolbar has.
-pub const APP_BAR_BUTTON_ICON: f32 = 16.0;
-pub const APP_BAR_BUTTON_SIZE: f32 = 40.0;
-
-// ColorPicker: the spectrum's smallest and largest, and its channel
-// sliders' height, corners, and inner thumb.
-pub const COLOR_SPECTRUM_MIN: f32 = 256.0;
-pub const COLOR_SPECTRUM_MAX: f32 = 336.0;
+// ColorPicker: its channel sliders' height, corners, and inner thumb.
 pub const COLOR_SLIDER_HEIGHT: f32 = 12.0;
 pub const COLOR_SLIDER_RADIUS: f32 = 6.0;
 pub const COLOR_SLIDER_INNER_THUMB: f32 = 10.0;
