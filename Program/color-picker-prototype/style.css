@@ -10,7 +10,6 @@
   --frame: rgb(0 0 0 / 0.25);
   --exact: #1d7f36;
   --inexact: #9a5b00;
-  --invalid: #c62828;
   color-scheme: light;
 }
 
@@ -188,22 +187,9 @@ h1 {
   color: var(--muted);
 }
 
-.hex {
-  width: 9ch;
-  padding: 1px 4px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-}
-
-.hex.inexact {
+/* A hex value rounded from a color in between 24-bit colors. */
+.readout dd.inexact {
   color: var(--inexact);
-}
-
-.hex.invalid {
-  border-color: var(--invalid);
 }
 
 .snap-previews h2 {

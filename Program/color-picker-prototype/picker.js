@@ -1,7 +1,8 @@
 'use strict';
 
 (() => {
-  const START_HEX = '#2e22bc';
+  // #2e22bc.
+  const START_RGB = [0x2e, 0x22, 0xbc];
   // Mode 1: snapping off.
   const START_SNAP_MODE = 'off';
 
@@ -12,8 +13,7 @@
   const swatch = document.getElementById('swatch');
   const status = document.getElementById('status');
   const hexLabel = document.getElementById('hex-label');
-  const hexValue = document.getElementById('hex-value');
-  const hexInput = document.getElementById('hex');
+  const hexOut = document.getElementById('hex');
   const rgbOut = document.getElementById('rgb');
   const hOut = document.getElementById('h');
   const sOut = document.getElementById('s');
@@ -114,10 +114,6 @@
         return;
       }
       e.preventDefault();
-      // Commit a hex being typed before the drag starts from it.
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-      }
       el.setPointerCapture(e.pointerId);
       drag = { el, pointerId: e.pointerId, moveTo };
       moveTo(e);
@@ -164,7 +160,7 @@
     // 3, to get one. So the hex row is left out, rather than showing a rounded one.
     const hideHex = exactRgb === null && snapMode.value === 'off';
     hexLabel.hidden = hideHex;
-    hexValue.hidden = hideHex;
+    hexOut.hidden = hideHex;
 
     if (exactRgb !== null) {
       renderExact();
@@ -211,8 +207,8 @@
     swatch.style.background = cssRgb(exactRgb);
     status.textContent = 'Exact 24-bit color';
     status.className = 'status exact';
-    hexInput.value = ColorMath.rgbToHex(exactRgb);
-    hexInput.classList.remove('inexact', 'invalid');
+    hexOut.textContent = ColorMath.rgbToHex(exactRgb);
+    hexOut.classList.remove('inexact');
     rgbOut.textContent = `${r}, ${g}, ${b}`;
 
     hOut.innerHTML = c === 0
@@ -232,34 +228,13 @@
       ? 'Between 24-bit colors: snapping is off'
       : 'Between 24-bit colors: release to snap';
     status.className = 'status inexact';
-    hexInput.value = ColorMath.rgbToHex(rgb.map(Math.round));
-    hexInput.classList.add('inexact');
-    hexInput.classList.remove('invalid');
+    hexOut.textContent = ColorMath.rgbToHex(rgb.map(Math.round));
+    hexOut.classList.add('inexact');
     rgbOut.textContent = rgb.map((x) => format(x, 3)).join(', ');
     hOut.textContent = `${format(pos.h, 4)}°`;
     sOut.textContent = `${format(pos.s * 100, 4)}%`;
     vOut.textContent = `${format(pos.v * 100, 4)}%`;
   }
-
-  hexInput.addEventListener('input', () => {
-    hexInput.classList.toggle('invalid', ColorMath.hexToRgb(hexInput.value) === null);
-  });
-
-  hexInput.addEventListener('change', () => {
-    const rgb = ColorMath.hexToRgb(hexInput.value);
-    if (rgb !== null) {
-      lastSnapPx = null;
-      setExactColor(rgb);
-    }
-    hexInput.value = ColorMath.rgbToHex(exactRgb);
-    hexInput.classList.remove('invalid');
-  });
-
-  hexInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      hexInput.blur();
-    }
-  });
 
   // Turning snapping back on snaps a position left in between colors, so that while snapping is on,
   // the picker only rests on exact colors.
@@ -276,7 +251,7 @@
     snapMode.value = START_SNAP_MODE;
     lastSnapPx = null;
     pos = { h: 0, s: 0, v: 0 };
-    setExactColor(ColorMath.hexToRgb(START_HEX));
+    setExactColor([...START_RGB]);
   }
 
   resetButton.addEventListener('click', reset);

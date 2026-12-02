@@ -167,16 +167,6 @@ const ColorMath = (() => {
     return '#' + rgb.map((x) => x.toString(16).padStart(2, '0')).join('');
   }
 
-  // Parses "#rrggbb" or "rrggbb". Returns null if it isn't one.
-  function hexToRgb(text) {
-    const match = /^\s*#?([0-9a-f]{6})\s*$/i.exec(text);
-    if (match === null) {
-      return null;
-    }
-    const n = parseInt(match[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-
   return {
     hsvToRgbFloat,
     mcjToRgb,
@@ -186,6 +176,5 @@ const ColorMath = (() => {
     snapToNearestPosition,
     snapToNearestRgb,
     rgbToHex,
-    hexToRgb,
   };
 })();
