@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Exact 24-bit Color Picker</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main>
+      <h1>Exact 24-bit HSV color picker</h1>
+      <p class="intro">
+        Drag in the square or the hue slider. When you let go of the left mouse button, the picker
+        snaps to the nearest exact 24-bit sRGB color.
+      </p>
+
+      <div class="layout">
+        <div class="picker">
+          <div id="sv" class="sv" aria-label="Saturation and value">
+            <div id="sv-handle" class="sv-handle"></div>
+          </div>
+          <div id="hue" class="hue" aria-label="Hue">
+            <div id="hue-handle" class="hue-handle"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div id="swatch" class="swatch"></div>
+          <div id="status" class="status"></div>
+
+          <dl class="readout">
+            <dt><label for="hex">Hex</label></dt>
+            <dd><input id="hex" class="hex" type="text" spellcheck="false" autocomplete="off" maxlength="7"></dd>
+            <dt>RGB</dt>
+            <dd id="rgb"></dd>
+            <dt>H</dt>
+            <dd id="h"></dd>
+            <dt>S</dt>
+            <dd id="s"></dd>
+            <dt>V</dt>
+            <dd id="v"></dd>
+            <dt>Last snap</dt>
+            <dd id="last-snap"></dd>
+          </dl>
+
+          <div class="controls">
+            <label>
+              Snap to
+              <select id="snap-mode">
+                <option value="position" selected>Nearest picker position (least handle movement)</option>
+                <option value="rgb">Nearest RGB value (round each channel)</option>
+              </select>
+            </label>
+            <button id="reset" type="button">Reset to #2e22bc</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script src="color-math.js"></script>
+    <script src="picker.js"></script>
+  </body>
+</html>

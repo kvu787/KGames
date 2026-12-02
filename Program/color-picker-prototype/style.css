@@ -1,0 +1,225 @@
+:root {
+  --gap: 16px;
+  /* The square's side. The picker is 1.25 sizes wide, plus the gap and its padding. */
+  --size: min(360px, calc((100vw - 64px) / 1.25));
+  --bg: #2a2a2a;
+  --fg: #e8e8e8;
+  --muted: #a0a0a0;
+  --panel: #343434;
+  --line: #4a4a4a;
+  --exact: #6fcf7f;
+  --inexact: #e8b64c;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.intro {
+  margin: 0 0 24px;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* The picker: the SV square, and to its right the hue slider, as tall as the square and a quarter
+   as wide. Neither has a border, so that the pointer maps to the full box. */
+.picker {
+  display: flex;
+  gap: var(--gap);
+  padding: 8px;
+  user-select: none;
+}
+
+.sv,
+.hue {
+  position: relative;
+  height: var(--size);
+  touch-action: none;
+  outline: 1px solid rgb(0 0 0 / 0.6);
+}
+
+.sv {
+  --hue-color: #f00;
+  width: var(--size);
+  cursor: crosshair;
+  /* Value rises from bottom to top, saturation from left to right. With sRGB interpolation, the
+     result at (s, v) is v * ((1 - s) * white + s * hue color), which is HSV. */
+  background:
+    linear-gradient(to top, #000, rgb(0 0 0 / 0)),
+    linear-gradient(to right, #fff, var(--hue-color));
+}
+
+.hue {
+  width: calc(var(--size) * 0.25);
+  cursor: ns-resize;
+  /* Hue rises from bottom (0 degrees) to top (360 degrees). */
+  background: linear-gradient(
+    to top,
+    #f00 0%,
+    #ff0 calc(100% / 6),
+    #0f0 calc(200% / 6),
+    #0ff 50%,
+    #00f calc(400% / 6),
+    #f0f calc(500% / 6),
+    #f00 100%
+  );
+}
+
+.sv-handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(0 0 0 / 0.8);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hue-handle {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(0 0 0 / 0.8);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.panel {
+  flex: 1 1 340px;
+  max-width: 460px;
+  padding: 16px;
+  background: var(--panel);
+  border-radius: 8px;
+}
+
+.swatch {
+  height: 72px;
+  border-radius: 6px;
+  outline: 1px solid rgb(0 0 0 / 0.6);
+}
+
+.status {
+  margin: 10px 0 12px;
+  font-weight: 600;
+}
+
+.status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+.status.exact {
+  color: var(--exact);
+}
+
+.status.inexact {
+  color: var(--inexact);
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout dt {
+  color: var(--muted);
+}
+
+.readout dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.readout .note {
+  color: var(--muted);
+}
+
+.hex {
+  width: 9ch;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+.hex.inexact {
+  color: var(--inexact);
+}
+
+.hex.invalid {
+  border-color: #e06c6c;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+select,
+button {
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}

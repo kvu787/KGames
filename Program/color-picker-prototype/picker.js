@@ -1,0 +1,193 @@
+'use strict';
+
+(() => {
+  const START_HEX = '#2e22bc';
+
+  const sv = document.getElementById('sv');
+  const svHandle = document.getElementById('sv-handle');
+  const hue = document.getElementById('hue');
+  const hueHandle = document.getElementById('hue-handle');
+  const swatch = document.getElementById('swatch');
+  const status = document.getElementById('status');
+  const hexInput = document.getElementById('hex');
+  const rgbOut = document.getElementById('rgb');
+  const hOut = document.getElementById('h');
+  const sOut = document.getElementById('s');
+  const vOut = document.getElementById('v');
+  const lastSnapOut = document.getElementById('last-snap');
+  const snapMode = document.getElementById('snap-mode');
+  const resetButton = document.getElementById('reset');
+
+  // The picker position: h in [0, 360] degrees, s and v in [0, 1].
+  let pos = { h: 0, s: 0, v: 0 };
+  // The 24-bit color [r, g, b] that pos is exactly, or null while a drag has it in between colors.
+  let exactRgb = null;
+  // The drag in progress: { el, pointerId, moveTo }, or null.
+  let drag = null;
+  // How far the last snap moved the handles, in CSS pixels, or null.
+  let lastSnapPx = null;
+
+  function clamp01(x) {
+    return Math.min(1, Math.max(0, x));
+  }
+
+  function format(x, digits) {
+    return x.toFixed(digits);
+  }
+
+  function cssRgb(rgb255) {
+    return `rgb(${rgb255[0]} ${rgb255[1]} ${rgb255[2]})`;
+  }
+
+  function setExactColor(rgb) {
+    pos = ColorMath.positionForRgb(rgb, pos);
+    exactRgb = rgb;
+    render();
+  }
+
+  function moveSv(e) {
+    const r = sv.getBoundingClientRect();
+    pos = {
+      h: pos.h,
+      s: clamp01((e.clientX - r.left) / r.width),
+      v: clamp01(1 - (e.clientY - r.top) / r.height),
+    };
+  }
+
+  function moveHue(e) {
+    const r = hue.getBoundingClientRect();
+    pos = { h: 360 * clamp01(1 - (e.clientY - r.top) / r.height), s: pos.s, v: pos.v };
+  }
+
+  function snap() {
+    const snapTo = snapMode.value === 'rgb' ? ColorMath.snapToNearestRgb : ColorMath.snapToNearestPosition;
+    const result = snapTo(pos);
+    const next = { h: result.h, s: result.s, v: result.v };
+    lastSnapPx = ColorMath.pickerDistance(pos, next) * sv.getBoundingClientRect().height;
+    pos = next;
+    exactRgb = result.rgb;
+    render();
+  }
+
+  function bindDrag(el, moveTo) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || drag !== null) {
+        return;
+      }
+      e.preventDefault();
+      // Commit a hex being typed before the drag starts from it.
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      el.setPointerCapture(e.pointerId);
+      drag = { el, pointerId: e.pointerId, moveTo };
+      moveTo(e);
+      exactRgb = null;
+      render();
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (drag === null || drag.el !== el || drag.pointerId !== e.pointerId) {
+        return;
+      }
+      moveTo(e);
+      render();
+    });
+
+    // Snap when the left button is released. pointercancel and lostpointercapture end the drag too,
+    // so that the picker never stays in between colors.
+    const end = (e) => {
+      if (drag === null || drag.el !== el || drag.pointerId !== e.pointerId) {
+        return;
+      }
+      drag = null;
+      snap();
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
+  }
+
+  function render() {
+    sv.style.setProperty('--hue-color', cssRgb(ColorMath.hsvToRgbFloat(pos.h, 1, 1).map((x) => x * 255)));
+    svHandle.style.left = `${pos.s * 100}%`;
+    svHandle.style.top = `${(1 - pos.v) * 100}%`;
+    hueHandle.style.top = `${(1 - pos.h / 360) * 100}%`;
+
+    if (exactRgb !== null) {
+      renderExact();
+    } else {
+      renderInexact();
+    }
+
+    lastSnapOut.textContent = lastSnapPx === null ? 'none yet' : `handles moved ${format(lastSnapPx, 3)} px`;
+  }
+
+  function renderExact() {
+    const [r, g, b] = exactRgb;
+    const { m, c } = ColorMath.rgbToMcj(r, g, b);
+    // j from the position, so that red at the top of the slider reads 6c / c.
+    const j = c === 0 ? 0 : Math.round((pos.h * c) / 60);
+
+    swatch.style.background = cssRgb(exactRgb);
+    status.textContent = 'Exact 24-bit color';
+    status.className = 'status exact';
+    hexInput.value = ColorMath.rgbToHex(exactRgb);
+    hexInput.classList.remove('inexact', 'invalid');
+    rgbOut.textContent = `${r}, ${g}, ${b}`;
+
+    hOut.innerHTML = c === 0
+      ? `${format(pos.h, 4)}&deg; <span class="note">any hue (${m === 0 ? 'black' : 'gray'})</span>`
+      : `${format(pos.h, 4)}&deg; <span class="note">= 60 &times; ${j}/${c}</span>`;
+    sOut.innerHTML = m === 0
+      ? `${format(pos.s * 100, 4)}% <span class="note">any saturation (black)</span>`
+      : `${format(pos.s * 100, 4)}% <span class="note">= ${c}/${m}</span>`;
+    vOut.innerHTML = `${format(pos.v * 100, 4)}% <span class="note">= ${m}/255</span>`;
+  }
+
+  function renderInexact() {
+    const rgb = ColorMath.hsvToRgbFloat(pos.h, pos.s, pos.v).map((x) => x * 255);
+
+    swatch.style.background = cssRgb(rgb);
+    status.textContent = 'Between 24-bit colors: release to snap';
+    status.className = 'status inexact';
+    hexInput.value = ColorMath.rgbToHex(rgb.map(Math.round));
+    hexInput.classList.add('inexact');
+    hexInput.classList.remove('invalid');
+    rgbOut.textContent = rgb.map((x) => format(x, 3)).join(', ');
+    hOut.textContent = `${format(pos.h, 4)}°`;
+    sOut.textContent = `${format(pos.s * 100, 4)}%`;
+    vOut.textContent = `${format(pos.v * 100, 4)}%`;
+  }
+
+  hexInput.addEventListener('input', () => {
+    hexInput.classList.toggle('invalid', ColorMath.hexToRgb(hexInput.value) === null);
+  });
+
+  hexInput.addEventListener('change', () => {
+    const rgb = ColorMath.hexToRgb(hexInput.value);
+    if (rgb !== null) {
+      lastSnapPx = null;
+      setExactColor(rgb);
+    }
+    hexInput.value = ColorMath.rgbToHex(exactRgb);
+    hexInput.classList.remove('invalid');
+  });
+
+  hexInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      hexInput.blur();
+    }
+  });
+
+  resetButton.addEventListener('click', () => {
+    lastSnapPx = null;
+    pos = { h: 0, s: 0, v: 0 };
+    setExactColor(ColorMath.hexToRgb(START_HEX));
+  });
+
+  bindDrag(sv, moveSv);
+  bindDrag(hue, moveHue);
+
+  setExactColor(ColorMath.hexToRgb(START_HEX));
+})();
