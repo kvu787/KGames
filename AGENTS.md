@@ -21,12 +21,12 @@ You must ignore `human_notes.md`.
 
 # Style
 
-For single and double quotes, only use the ASCII forms: ', "
-Never use these: “, ”, ‘, ’, etc.
+- For single and double quotes, only use the ASCII forms: ', "
+- Never use these: “, ”, ‘, ’, etc.
 
 # Application compatibility
 
-Do not attempt to maintain any sort of application compatibility between different commits of the repo. This creates unwanted complexity.
+Do not attempt to maintain any sort of application compatibility between different commits of the repo because this creates unwanted complexity.
 
 # Development platform compatibility
 
@@ -46,16 +46,16 @@ All PowerShell scripts must:
 
 # Git
 
-Never change stuff on GitHub.
-When implementing stuff, avoid difficult-to-review "mega-commits".
-When it makes sense, split work into multiple commits to make it easier to review.
-After you make changes, commit them. There's no need to ask the user for permission to commit.
-Run `git lfs checkout` after creating a new worktree.
+- Never change stuff on GitHub.
+- When implementing stuff, avoid difficult-to-review "mega-commits".
+- When it makes sense, split work into multiple commits to make it easier to review.
+- After you make changes, commit them. There's no need to ask the user for permission to commit.
+- Run `git lfs checkout` after creating a new worktree.
 
 # Markdown
 
-Tables in Markdown must be padded and aligned in a way to make them easy to read in a plaintext editor, not only in a Markdown viewer.
-Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must display properly in VSCode's Markdown previewer and GitHub.com's Markdown displayer.
+- Tables in Markdown must be padded and aligned in a way to make them easy to read in a plaintext editor, not only in a Markdown viewer.
+- Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must display properly in VSCode's Markdown previewer and GitHub.com's Markdown displayer.
 
 # Repo layout
 
