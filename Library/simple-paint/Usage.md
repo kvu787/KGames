@@ -115,11 +115,11 @@ The shader returns **linear RGB**, with alpha 1 supplied by the adapter. Encode 
 
 Every 3D model that isn't painted with SimplePaint is drawn with `Shaders/Unlit.hlsl`, as [agents/standard_rules.md](../../agents/standard_rules.md) says. Its pixel shader returns one value per material: each triangle is its material's color, as the host gives it, and no light, normal, position or view changes it.
 
-It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Define `UNLIT_COLOR_COUNT` when compiling both stages, and upload that many colors; it defaults to one.
+It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Compile both stages with the adapter's DXC flags, `-O3 -Ges -WX`, defining `UNLIT_COLOR_COUNT` instead, and upload that many colors; it defaults to one.
 
 ```rust
 let shaders = PathBuf::from(std::env::var("DEP_SIMPLE_PAINT_SHADERS").unwrap());
-shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-WX", "-D", "UNLIT_COLOR_COUNT=2"], "Unlit");
+shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-Ges", "-WX", "-D", "UNLIT_COLOR_COUNT=2"], "Unlit");
 ```
 
 Its colors are **sRGB**, as color pickers and hex codes say them, and its pipeline draws into a view that stores them as they are: `graphics::TARGET_FORMAT`, through a frame's `view`, not its `srgb_view`, which would wash them out. Divide each byte of a hex code by 255, convert nothing else, and the pixels are exactly that color:
