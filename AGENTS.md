@@ -52,13 +52,6 @@ When it makes sense, split work into multiple commits to make it easier to revie
 After you make changes, commit them. There's no need to ask the user for permission to commit.
 Run `git lfs checkout` after creating a new worktree.
 
-# Correctness
-
-- The law of the frame: given the state and the frame's input at its start, everything the input causes is in that frame's output.
-  - This applies to the GUI, the game simulation, and everything.
-- An effect delayed any number of frames is a bug.
-- When you test what an input or event does, run the one frame it happens in, then check everything it should lead to in that frame's output.
-
 # Markdown
 
 Tables in Markdown must be padded and aligned in a way to make them easy to read in a plaintext editor, not only in a Markdown viewer.
@@ -70,6 +63,13 @@ Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must di
 - `Library` contains shared stuff that isn't runnable.
 - `Test` contains all test stuff.
 - Every Rust package is a member of the Cargo workspace in the root `Cargo.toml`.
+
+# Correctness
+
+- The law of the frame: given the state and the frame's input at its start, everything the input causes is in that frame's output.
+  - This applies to the GUI, the game simulation, and everything.
+- An effect delayed any number of frames is a bug.
+- When you test what an input or event does, run the one frame it happens in, then check everything it should lead to in that frame's output.
 
 # GUI program rules
 
@@ -84,7 +84,7 @@ Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must di
   - `Ctrl + Shift + Alt + mouse wheel down`: Halves the mouse sensitivity.
   - `Ctrl + Shift + Alt + middle click`: Sets the mouse sensitivity back to its default.
 
-## Supported window setup
+# Supported window setup
 
 Programs only support the user's own setup, to keep development simple. They support exactly one window setup: **borderless fullscreen** on a 2560 × 1440 monitor at 100% scaling (96 DPI), where logical and physical pixels are the same, with a client area of 2560 × 1440 that covers the whole monitor.
 
@@ -96,7 +96,7 @@ So:
 - `Library/gui-2` is a standalone interface library, with few widgets so far, of which only the PerfBar's buttons are clickable, in the exact pixel style of `Library/gui-2/gui.aseprite`. Its PerfBar and the line under it are the top 19 pixels, `ui.content_top()`. Lay everything out in whole pixels, as its [README](Library/gui-2/README.md#layout) says: 1 pixel between characters, 10 between a card in a corner of the window and its edges, 4 between a card's border and what's in it, and 2 everywhere else, like between lines of text.
 - Don't add DPI scaling, other window sizes, a windowed mode, minimum sizes, or layouts that adapt to the window's size. Don't keep programs working in other setups beyond showing the error. A 3D view may fill the window.
 
-## Non-disruptive workflow
+# Non-disruptive workflow
 
 While working:
 
@@ -116,7 +116,7 @@ How:
 - Don't send keyboard or mouse input with `SendInput` or anything like it. It goes to the window that has focus, which is the user's, and programs ignore all input without focus anyway. Test input with tests and scripts instead, as below.
 - Tests that use the GPU, like `cargo test -p simple-paint-tests`, draw offscreen, without a window, so run them freely, with RunLightly like any other build.
 
-## Power and locking
+# Power and locking
 
 Assume that Windows' "Turn my screen off after", "Make my device sleep after" and "Make my device hibernate after" are all set to "Never", both plugged in and on battery. The machine may be locked or unlocked, though, and may lock or unlock while the agent works.
 
@@ -124,7 +124,7 @@ Assume that Windows' "Turn my screen off after", "Make my device sleep after" an
 - While it's locked, the lock screen has focus, so a program never does, as in any run.
 - Don't lock or unlock the machine, wake or turn off its displays, or change its power settings.
 
-## Testing input
+# Testing input
 
 Test what programs do with input in two layers, which never touch the user's input or focus:
 
