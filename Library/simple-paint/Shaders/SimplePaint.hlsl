@@ -37,7 +37,11 @@ struct VertexInput
 struct PixelInput
 {
     float4 position : SV_POSITION;
-    noperspective float3 paintNormal : NORMAL;
+    // With multisampling, centroid evaluates the normal inside the
+    // triangle's covered samples instead of extrapolating it to an uncovered
+    // pixel center, so it stays a blend of the corners' normals, inside the
+    // cone that validate_mesh checks.
+    noperspective centroid float3 paintNormal : NORMAL;
     nointerpolation uint materialIndex : MATERIAL;
 };
 

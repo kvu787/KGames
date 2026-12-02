@@ -193,7 +193,7 @@ input, as test runs want.
 
 [RunInBackground](../RunInBackground/README.md) builds the demo, opens it without taking focus, saves
 a screenshot of its window, and closes it. It's how coding agents run the demo while you work in
-other windows (see the [AGENTS.md](../../AGENTS.md) at the root).
+other windows (see [agents/standard_rules.md](../../agents/standard_rules.md)).
 
 ```powershell
 Program\RunInBackground\RunInBackground.ps1 game-input-demo --display KXGR16

@@ -2,7 +2,7 @@
 
 Runs a command lightly, so that it doesn't make a game that you're playing stutter: builds, tests,
 and RunInBackground, which runs through it. Coding agents run their builds and tests with it (see
-the [AGENTS.md](../../AGENTS.md) at the root).
+[agents/standard_rules.md](../../agents/standard_rules.md)).
 
 ```powershell
 Program\RunLightly\RunLightly.ps1 cargo test --workspace

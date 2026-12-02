@@ -20,5 +20,5 @@ fn main() {
         ],
         "SimplePaint",
     );
-    shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-WX", "-D", "UNLIT_COLOR_COUNT=3"], "Unlit");
+    shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-Ges", "-WX", "-D", "UNLIT_COLOR_COUNT=3"], "Unlit");
 }

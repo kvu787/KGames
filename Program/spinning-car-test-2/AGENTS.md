@@ -1,6 +1,6 @@
 # SpinningCarTest2
 
-Follow the rules for GUI programs in the [AGENTS.md](../../AGENTS.md) at the root, including the supported window setup and the non-disruptive workflow. Run the test with `Program\RunInBackground\RunInBackground.ps1 spinning-car-test-2`. About 3.4 seconds after it starts, the car is near the middle, so `--seconds 3.4` shows it.
+Follow the rules for GUI programs in [agents/standard_rules.md](../../agents/standard_rules.md), including the supported window setup and the non-disruptive workflow. Run the test with `Program\RunInBackground\RunInBackground.ps1 spinning-car-test-2`. About 3.4 seconds after it starts, the car is near the middle, so `--seconds 3.4` shows it.
 
 - It's built on [Library/gui-2](../../Library/gui-2/README.md). Keep the scene as the [README](README.md#scene) describes it, and the widgets to the PerfBar and the card of text at the bottom left.
 - Every frame draws the whole scene. Don't bake parts of it into images.

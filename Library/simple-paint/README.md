@@ -54,8 +54,8 @@ names in `DEP_SIMPLE_PAINT_SHADERS`. [Usage.md](Usage.md#use-from-a-rust-package
   offset 24); stride 28 bytes, as `simple_paint::Vertex`. Every triangle has one material
   index, in range.
 - Use orthographic projection, with +X right, +Y up, and +Z toward the camera. Rotation 0
-  shifts right, 90 up. Normals interpolate with `noperspective`; the material index uses
-  `nointerpolation`.
+  shifts right, 90 up. Normals interpolate with `noperspective centroid`; the material index
+  uses `nointerpolation`.
 - Output is opaque linear RGB. Encode to sRGB exactly once for display, such as through
   a frame's `srgb_view` from Library/graphics. No lights, textures, or samplers are
   required.

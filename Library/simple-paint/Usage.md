@@ -78,7 +78,7 @@ Handle the `Error` at your UI or loading boundary and display its message. Keep 
 
 Each material occupies **80 bytes**, aligned to 16 bytes: five consecutive HLSL `float4` registers. A material array has an 80-byte stride, not a 256-byte stride. Align the start of the containing DX12 constant buffer to 256 bytes; round its allocation/CBV size up to a multiple of 256, as `direct3d12::materials_size` does. Six materials use 480 bytes in a 512-byte allocation. Respect GPU fence ownership when updating an in-flight buffer.
 
-In your vertex shader, transform the normal to the view frame and call `SimplePaintRotateNormal`. Pass its result using `noperspective`, and pass the material index using `nointerpolation`. Call `SimplePaintShade` in the pixel shader:
+In your vertex shader, transform the normal to the view frame and call `SimplePaintRotateNormal`. Pass its result using `noperspective centroid`, so that with multisampling it's never extrapolated past the triangle, outside the cone that `validate_mesh` checks, and pass the material index using `nointerpolation`. Call `SimplePaintShade` in the pixel shader:
 
 ```hlsl
 #include "SimplePaintCore.hlsli"
@@ -96,22 +96,15 @@ Use an orthographic projection with affine object/view transforms and clip W = 1
 
 Before uploading geometry, call `validate_mesh(vertices, indices, material_count)`. It accepts slices of vertices and 32-bit indices. Vertices implement `PaintVertex`, which gives their position, normal, and material index; `simple_paint::Vertex` does. Use normal lengths in [0.5, 2], positions within [-1,000,000, 1,000,000], valid indices, one material per triangle, and the common normal cone described in the specification. The validation returns an error if interpolation could approach a zero normal under that contract. `direct3d12::Mesh::new` validates the mesh before uploading it, then copies it into the GPU's own memory once with `Gpu::run`, which waits for the GPU, so make meshes at setup. The GPU core assumes these checks have succeeded.
 
-Compile the HLSL entry points as `vs_6_0` and `ps_6_0` in your package's `build.rs`, with DXC `-O3 -Ges -WX`, adding `-D SIMPLE_PAINT_MATERIAL_COUNT=N` for your material count. The GPU tests additionally use `-all_resources_bound -Qstrip_debug -Qstrip_reflect`. The crate's build script tells your build script where the shaders are, in the `DEP_SIMPLE_PAINT_SHADERS` environment variable, and [Library/shader-compiler](../shader-compiler/README.md) runs DXC:
+Compile the HLSL entry points as `vs_6_0` and `ps_6_0` in your package's `build.rs`, with DXC `-O3 -Ges -WX`, adding `-D SIMPLE_PAINT_MATERIAL_COUNT=N` for your material count. The GPU tests additionally use `-all_resources_bound -Qstrip_debug -Qstrip_reflect`. The crate's build script tells your build script where the shaders are, in the `DEP_SIMPLE_PAINT_SHADERS` environment variable, and [Library/shader-compiler](../shader-compiler/README.md)'s `build_vertex_and_pixel` runs DXC for both stages, into `SimplePaintVertex.cso` and `SimplePaintPixel.cso` in `OUT_DIR`. It has Cargo run your build script again when anything in the shaders' folder changes, which covers `SimplePaintCore.hlsli`:
 
 ```rust
 let shaders = PathBuf::from(std::env::var("DEP_SIMPLE_PAINT_SHADERS").unwrap());
-let source = shaders.join("SimplePaint.hlsl");
-// Also covers SimplePaintCore.hlsli, which is in the same folder.
-shader_compiler::rerun_if_changed(&source);
-let output_directory = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-for (entry_point, profile, output) in [
-    ("VSMain", "vs_6_0", "SimplePaintVertex.cso"),
-    ("PSMain", "ps_6_0", "SimplePaintPixel.cso"),
-] {
-    let arguments = ["-O3", "-Ges", "-WX", "-D", "SIMPLE_PAINT_MATERIAL_COUNT=3"];
-    shader_compiler::compile(&source, entry_point, profile, &arguments, &output_directory.join(output))
-        .unwrap_or_else(|error| panic!("{error}"));
-}
+shader_compiler::build_vertex_and_pixel(
+    &shaders.join("SimplePaint.hlsl"),
+    &["-O3", "-Ges", "-WX", "-D", "SIMPLE_PAINT_MATERIAL_COUNT=3"],
+    "SimplePaint",
+);
 ```
 
 Embed the DXIL with `include_bytes!(concat!(env!("OUT_DIR"), "/SimplePaintVertex.cso"))`. Bind both constant buffers before drawing; `direct3d12::Mesh::draw` does.
@@ -120,13 +113,13 @@ The shader returns **linear RGB**, with alpha 1 supplied by the adapter. Encode 
 
 ## Unlit models
 
-Every 3D model that isn't painted with SimplePaint is drawn with `Shaders/Unlit.hlsl`, as the [AGENTS.md](../../AGENTS.md) at the root of the repository says. Its pixel shader returns one value per material: each triangle is its material's color, as the host gives it, and no light, normal, position or view changes it.
+Every 3D model that isn't painted with SimplePaint is drawn with `Shaders/Unlit.hlsl`, as [agents/standard_rules.md](../../agents/standard_rules.md) says. Its pixel shader returns one value per material: each triangle is its material's color, as the host gives it, and no light, normal, position or view changes it.
 
-It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Define `UNLIT_COLOR_COUNT` when compiling both stages, and upload that many colors; it defaults to one.
+It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Compile both stages with the adapter's DXC flags, `-O3 -Ges -WX`, defining `UNLIT_COLOR_COUNT` instead, and upload that many colors; it defaults to one.
 
 ```rust
 let shaders = PathBuf::from(std::env::var("DEP_SIMPLE_PAINT_SHADERS").unwrap());
-shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-WX", "-D", "UNLIT_COLOR_COUNT=2"], "Unlit");
+shader_compiler::build_vertex_and_pixel(&shaders.join("Unlit.hlsl"), &["-O3", "-Ges", "-WX", "-D", "UNLIT_COLOR_COUNT=2"], "Unlit");
 ```
 
 Its colors are **sRGB**, as color pickers and hex codes say them, and its pipeline draws into a view that stores them as they are: `graphics::TARGET_FORMAT`, through a frame's `view`, not its `srgb_view`, which would wash them out. Divide each byte of a hex code by 255, convert nothing else, and the pixels are exactly that color:
@@ -154,4 +147,4 @@ The `shader_compilation` test compiles both shader stages of SimplePaint.hlsl an
 
 The `unlit` test draws a sphere and a turned cube with Unlit.hlsl, on the preferred adapter and on WARP, through a view that stores colors as they are, and checks that every pixel they cover is exactly its material's sRGB color.
 
-The `model_shaders` test lists every shader in the repository, with what it draws, and fails on one that isn't listed, or on HLSL written into Rust, so that a shader for models can't come in beside SimplePaint.hlsl and Unlit.hlsl without the rule in the root's AGENTS.md being read.
+The `model_shaders` test lists every shader in the repository, with what it draws, and fails on one that isn't listed, or on HLSL written into Rust, so that a shader for models can't come in beside SimplePaint.hlsl and Unlit.hlsl without the rule in [agents/standard_rules.md](../../agents/standard_rules.md) being read.
