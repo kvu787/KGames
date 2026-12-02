@@ -25,26 +25,43 @@
         </div>
 
         <div class="panel">
-          <div id="swatch" class="swatch"></div>
-          <div id="status" class="status"></div>
+          <div class="panel-section">
+            <button id="reset" type="button">Reset</button>
+          </div>
 
-          <dl class="readout">
-            <dt id="hex-label"><label for="hex">Hex</label></dt>
-            <dd id="hex-value"><input id="hex" class="hex" type="text" spellcheck="false" autocomplete="off" maxlength="7"></dd>
-            <dt>RGB</dt>
-            <dd id="rgb"></dd>
-            <dt>H</dt>
-            <dd id="h"></dd>
-            <dt>S</dt>
-            <dd id="s"></dd>
-            <dt>V</dt>
-            <dd id="v"></dd>
-            <dt>Last snap</dt>
-            <dd id="last-snap"></dd>
-          </dl>
+          <div class="panel-section controls">
+            <label>
+              Snap to
+              <select id="snap-mode">
+                <option value="off" selected>Mode 1 = Off (keep the HSV value where released)</option>
+                <option value="position">Mode 2 = Nearest picker position (least handle movement)</option>
+                <option value="rgb">Mode 3 = Nearest RGB value (round each channel)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="panel-section">
+            <div id="swatch" class="swatch"></div>
+            <div id="status" class="status"></div>
+
+            <dl class="readout">
+              <dt id="hex-label"><label for="hex">Hex</label></dt>
+              <dd id="hex-value"><input id="hex" class="hex" type="text" spellcheck="false" autocomplete="off" maxlength="7"></dd>
+              <dt>RGB</dt>
+              <dd id="rgb"></dd>
+              <dt>H</dt>
+              <dd id="h"></dd>
+              <dt>S</dt>
+              <dd id="s"></dd>
+              <dt>V</dt>
+              <dd id="v"></dd>
+              <dt>Last snap</dt>
+              <dd id="last-snap"></dd>
+            </dl>
+          </div>
 
           <!-- Shown only in mode 1, where releasing doesn't snap. -->
-          <section id="snap-previews" class="snap-previews" hidden>
+          <section id="snap-previews" class="panel-section snap-previews" hidden>
             <h2>Would snap to</h2>
             <div class="snap-preview-grid">
               <div class="snap-preview">
@@ -59,21 +76,6 @@
               </div>
             </div>
           </section>
-
-          <div class="controls">
-            <label>
-              Snap to
-              <select id="snap-mode">
-                <option value="off" selected>Mode 1 = Off (keep the HSV value where released)</option>
-                <option value="position">Mode 2 = Nearest picker position (least handle movement)</option>
-                <option value="rgb">Mode 3 = Nearest RGB value (round each channel)</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="reset-row">
-            <button id="reset" type="button">Reset</button>
-          </div>
         </div>
       </div>
     </main>

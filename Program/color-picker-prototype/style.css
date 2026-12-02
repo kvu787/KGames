@@ -126,6 +126,13 @@ h1 {
   border-radius: 8px;
 }
 
+/* Every section of the panel but the first is below a divider. */
+.panel-section + .panel-section {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
 .swatch {
   height: 72px;
   border-radius: 6px;
@@ -160,7 +167,7 @@ h1 {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 6px 16px;
-  margin: 0 0 16px;
+  margin: 0;
   font-family: ui-monospace, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
@@ -194,11 +201,6 @@ h1 {
 
 .hex.invalid {
   border-color: var(--invalid);
-}
-
-.snap-previews {
-  padding: 12px 0 16px;
-  border-top: 1px solid var(--line);
 }
 
 .snap-previews h2 {
@@ -238,18 +240,11 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Keeps the label, and so the menu, as narrow as its content. */
 .controls {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 0 16px;
-  border-top: 1px solid var(--line);
-}
-
-.reset-row {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
 }
 
 .controls label {
