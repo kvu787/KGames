@@ -30,9 +30,14 @@ The "Snap to" menu turns snapping off, or picks what "nearest" means:
 
 - Mode 1 = Off, the default: keeps the HSV value where you let go, which is usually in between 24-bit
   colors. The panel then shows the unrounded RGB values, and no hex value, since a color in between
-  24-bit colors takes a snap to get one. Under "Would snap
-  to", it also shows the colors that modes 2 and 3 would snap to, and how far each would move the
-  handles, updated as you drag. Choosing mode 2 or 3 snaps to the one it shows.
+  24-bit colors takes a snap to get one. Under "Would snap to", it also shows the colors that modes
+  2 and 3 would snap to, and how far each would move the handles, updated as you drag. Choosing mode
+  2 or 3 snaps to the one it shows.
+
+Whatever the mode, when the handles are exactly on a 24-bit color's position, the panel says so and
+shows its hex value, even mid-drag. That's mostly at the square's edges and corners and the
+slider's ends, where the pointer is clamped to exactly 0 or 1: the bottom edge is black, for
+example, and the top-left corner white.
 - Mode 2 = Nearest picker position: the exact color that moves the handles the least,
   measured as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the
   square, so that's in units of the picker's height. It tries every `m` and `c` and, for each, the

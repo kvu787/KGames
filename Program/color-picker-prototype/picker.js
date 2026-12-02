@@ -29,8 +29,8 @@
 
   // The picker position: h in [0, 360] degrees, s and v in [0, 1].
   let pos = { h: 0, s: 0, v: 0 };
-  // The 24-bit color [r, g, b] that pos is exactly, or null when pos is in between colors: during a
-  // drag, and after one while snapping is off.
+  // The 24-bit color [r, g, b] that pos is exactly, or null when pos is in between colors, which it
+  // can be during a drag, and after one while snapping is off.
   let exactRgb = null;
   // The drag in progress: { el, pointerId, moveTo }, or null.
   let drag = null;
@@ -69,6 +69,14 @@
     pos = { h: 360 * clamp01(1 - (e.clientY - r.top) / r.height), s: pos.s, v: pos.v };
   }
 
+  // Sets exactRgb to the 24-bit color that pos is exactly, if it is one, or else to null. A drag can
+  // land on one, mostly at the square's edges and corners and the slider's ends, where the pointer
+  // is clamped to exactly 0 or 1: the bottom edge is black, the top-left corner white, and so on.
+  function updateExactness() {
+    const nearest = ColorMath.snapToNearestPosition(pos);
+    exactRgb = ColorMath.pickerDistance(pos, nearest) === 0 ? nearest.rgb : null;
+  }
+
   // How far snapping from pos to next would move the handles, in CSS pixels.
   function handleTravelPx(next) {
     return ColorMath.pickerDistance(pos, next) * sv.getBoundingClientRect().height;
@@ -96,7 +104,7 @@
       el.setPointerCapture(e.pointerId);
       drag = { el, pointerId: e.pointerId, moveTo };
       moveTo(e);
-      exactRgb = null;
+      updateExactness();
       render();
     });
 
@@ -105,6 +113,7 @@
         return;
       }
       moveTo(e);
+      updateExactness();
       render();
     });
 
