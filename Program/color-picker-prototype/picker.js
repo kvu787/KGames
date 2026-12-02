@@ -24,11 +24,13 @@
   const previewPositionValue = document.getElementById('preview-position-value');
   const previewRgbSwatch = document.getElementById('preview-rgb-swatch');
   const previewRgbValue = document.getElementById('preview-rgb-value');
+  const svMarkerOff = document.getElementById('sv-marker-off');
   const svMarkerPosition = document.getElementById('sv-marker-position');
   const svMarkerRgb = document.getElementById('sv-marker-rgb');
+  const hueMarkerOff = document.getElementById('hue-marker-off');
   const hueMarkerPosition = document.getElementById('hue-marker-position');
   const hueMarkerRgb = document.getElementById('hue-marker-rgb');
-  const snapMarkers = [svMarkerPosition, svMarkerRgb, hueMarkerPosition, hueMarkerRgb];
+  const markers = [svMarkerOff, svMarkerPosition, svMarkerRgb, hueMarkerOff, hueMarkerPosition, hueMarkerRgb];
   const snapMode = document.getElementById('snap-mode');
   const resetButton = document.getElementById('reset');
 
@@ -156,8 +158,7 @@
   }
 
   function render() {
-    // While dragging, the mouse pointer and the handles are hidden, so that the snap markers can be
-    // seen.
+    // While dragging, the mouse pointer and the handles are hidden, so that the markers can be seen.
     document.documentElement.classList.toggle('dragging', drag !== null);
     sv.style.setProperty('--hue-color', cssRgb(ColorMath.hsvToRgbFloat(pos.h, 1, 1).map((x) => x * 255)));
     svHandle.style.left = `${pos.s * 100}%`;
@@ -191,7 +192,7 @@
     const snaps = showMarkers || showPreviews
       ? { position: ColorMath.snapToNearestPosition(pos), rgb: ColorMath.snapToNearestRgb(pos) }
       : null;
-    renderSnapMarkers(showMarkers ? snaps : null);
+    renderMarkers(showMarkers ? snaps : null);
     renderSnapPreviews(showPreviews ? snaps : null);
   }
 
@@ -201,56 +202,54 @@
   const BADGE_OFFSET_PX = 8;
   const BADGE_SPACING_PX = 2;
 
-  // In every mode, while dragging, marks where modes 2 and 3 would snap to: a point on the square
-  // and a line on the slider for each. snaps is null when not dragging.
-  function renderSnapMarkers(snaps) {
-    for (const marker of snapMarkers) {
+  // In every mode, while dragging, marks where each mode would leave the handles on release: mode 1
+  // at pos, and modes 2 and 3 where they would snap to. Each has a point on the square and a line on
+  // the slider. snaps is null when not dragging.
+  function renderMarkers(snaps) {
+    for (const marker of markers) {
       marker.hidden = snaps === null;
     }
     if (snaps === null) {
       return;
     }
-    placeSvMarker(svMarkerPosition, snaps.position, 'above');
-    placeSvMarker(svMarkerRgb, snaps.rgb, 'below');
+    placeSvMarker(svMarkerOff, pos, 0);
+    placeSvMarker(svMarkerPosition, snaps.position, 1);
+    placeSvMarker(svMarkerRgb, snaps.rgb, 2);
+    placeHueMarker(hueMarkerOff, pos);
     placeHueMarker(hueMarkerPosition, snaps.position);
     placeHueMarker(hueMarkerRgb, snaps.rgb);
   }
 
-  // Puts a marker at result's position in the square, with its badge to the right of it, or to the
-  // left near the right edge, and above or below it. Mode 2's badge goes above and mode 3's below,
-  // so that both can be read when the two mark the same point. Near the top or the bottom edge, the
-  // pair moves down or up to stay inside the square, the same for both, so they still don't overlap.
-  function placeSvMarker(marker, result, side) {
+  // Puts a marker at a position in the square, with its badge to the right of it, or to the left
+  // near the right edge. The badges go in a column of three slots, centered on the point: mode 1's
+  // at the top, mode 2's in the middle and mode 3's at the bottom, so that all three can be read when
+  // they mark the same point. Near the top or the bottom edge, the column moves down or up to stay
+  // inside the square, the same for all three, so they still don't overlap.
+  function placeSvMarker(marker, at, slot) {
     const width = sv.clientWidth;
     const height = sv.clientHeight;
-    const x = result.s * width;
-    const y = (1 - result.v) * height;
-    marker.style.left = `${result.s * 100}%`;
-    marker.style.top = `${(1 - result.v) * 100}%`;
+    const x = at.s * width;
+    const y = (1 - at.v) * height;
+    marker.style.left = `${at.s * 100}%`;
+    marker.style.top = `${(1 - at.v) * 100}%`;
 
     const badgeLeft = x + BADGE_OFFSET_PX + BADGE_PX <= width
       ? x + BADGE_OFFSET_PX
       : x - BADGE_OFFSET_PX - BADGE_PX;
-    let aboveTop = y - BADGE_OFFSET_PX - BADGE_PX;
-    let belowTop = y + BADGE_OFFSET_PX;
-    if (aboveTop < 0) {
-      aboveTop = 0;
-      belowTop = Math.max(belowTop, BADGE_PX + BADGE_SPACING_PX);
-    } else if (belowTop + BADGE_PX > height) {
-      belowTop = height - BADGE_PX;
-      aboveTop = Math.min(aboveTop, belowTop - BADGE_SPACING_PX - BADGE_PX);
-    }
+    const columnHeight = 3 * BADGE_PX + 2 * BADGE_SPACING_PX;
+    const columnTop = Math.min(height - columnHeight, Math.max(0, y - columnHeight / 2));
+    const badgeTop = columnTop + slot * (BADGE_PX + BADGE_SPACING_PX);
     const badge = marker.firstElementChild;
     badge.style.left = `${badgeLeft - x}px`;
-    badge.style.top = `${(side === 'above' ? aboveTop : belowTop) - y}px`;
+    badge.style.top = `${badgeTop - y}px`;
   }
 
-  // Puts a marker at result's hue on the slider, with its badge centered on it, but inside the
-  // slider. The CSS puts mode 2's on the left and mode 3's on the right.
-  function placeHueMarker(marker, result) {
+  // Puts a marker at a position's hue on the slider, with its badge centered on it, but inside the
+  // slider. The CSS puts mode 1's on the left, mode 2's in the middle and mode 3's on the right.
+  function placeHueMarker(marker, at) {
     const height = hue.clientHeight;
-    const y = (1 - result.h / 360) * height;
-    marker.style.top = `${(1 - result.h / 360) * 100}%`;
+    const y = (1 - at.h / 360) * height;
+    marker.style.top = `${(1 - at.h / 360) * 100}%`;
     const badgeTop = Math.min(height - BADGE_PX, Math.max(0, y - BADGE_PX / 2));
     marker.firstElementChild.style.top = `${badgeTop - y}px`;
   }

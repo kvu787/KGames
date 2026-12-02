@@ -12,21 +12,23 @@
       <p class="intro">
         Drag in the square or the hue slider. In modes 2 and 3, when you let go of the left mouse
         button, the picker snaps to the nearest exact 24-bit sRGB color. While you drag, in any mode,
-        the pointer and the handles are hidden, and markers labeled 2 and 3 show where modes 2 and 3
-        would snap to.
+        the pointer and the handles are hidden, and markers labeled 1, 2 and 3 show where each mode
+        would leave them.
       </p>
 
       <div class="layout">
         <div class="picker">
           <div id="sv" class="sv" aria-label="Saturation and value">
             <div id="sv-handle" class="sv-handle"></div>
-            <div id="sv-marker-position" class="snap-marker sv-marker mode-2" hidden><span>2</span></div>
-            <div id="sv-marker-rgb" class="snap-marker sv-marker mode-3" hidden><span>3</span></div>
+            <div id="sv-marker-off" class="marker sv-marker mode-1" hidden><span>1</span></div>
+            <div id="sv-marker-position" class="marker sv-marker mode-2" hidden><span>2</span></div>
+            <div id="sv-marker-rgb" class="marker sv-marker mode-3" hidden><span>3</span></div>
           </div>
           <div id="hue" class="hue" aria-label="Hue">
             <div id="hue-handle" class="hue-handle"></div>
-            <div id="hue-marker-position" class="snap-marker hue-marker mode-2" hidden><span>2</span></div>
-            <div id="hue-marker-rgb" class="snap-marker hue-marker mode-3" hidden><span>3</span></div>
+            <div id="hue-marker-off" class="marker hue-marker mode-1" hidden><span>1</span></div>
+            <div id="hue-marker-position" class="marker hue-marker mode-2" hidden><span>2</span></div>
+            <div id="hue-marker-rgb" class="marker hue-marker mode-3" hidden><span>3</span></div>
           </div>
         </div>
 

@@ -9,11 +9,13 @@ plain HTML, CSS and JavaScript, with no build step and no network access.
 - It starts at `#2e22bc`, with snapping off (mode 1). "Reset" goes back to both.
 - While you drag, the position follows the pointer freely. In modes 2 and 3, when you let go of the
   left mouse button, the picker snaps to the nearest exact 24-bit color.
-- While you drag, in any mode, the mouse pointer and the handles are hidden, and four markers show
-  where modes 2 and 3 would snap to: on the square, a dot for each, with a badge labeled 2 above it
-  and one labeled 3 below it; on the slider, a line across its left half for mode 2 and its right
-  half for mode 3, each with its badge at the edge. When you let go, the markers go away and the
-  pointer and the handles come back.
+- While you drag, in any mode, the mouse pointer and the handles are hidden, and six markers show
+  where each mode would leave the handles when you let go: mode 1 where the pointer is, and modes 2
+  and 3 where they would snap to. On the square, each mode has a dot, with a badge labeled 1, 2 or
+  3 beside it; when the dots are at the same point, the badges stack from 1 at the top to 3 at the
+  bottom. On the slider, each mode has a line across a third of it, the left third for mode 1, the
+  middle for mode 2 and the right for mode 3, with its badge on the line. When you let go, the
+  markers go away and the pointer and the handles come back.
 
 ## Exact positions
 
@@ -58,9 +60,9 @@ handles.
 
 ## Files
 
-| File            | Contents                                                          |
-| --------------- | ----------------------------------------------------------------- |
-| `index.html`    | The page                                                          |
-| `style.css`     | The layout and the gradients of the square and the slider         |
-| `color-math.js` | Conversions between HSV, `(m, c, j)` and RGB, and snapping        |
-| `picker.js`     | Dragging, snapping on release, the snap markers, and the readouts |
+| File            | Contents                                                     |
+| --------------- | ------------------------------------------------------------ |
+| `index.html`    | The page                                                     |
+| `style.css`     | The layout and the gradients of the square and the slider    |
+| `color-math.js` | Conversions between HSV, `(m, c, j)` and RGB, and snapping   |
+| `picker.js`     | Dragging, snapping on release, the markers, and the readouts |

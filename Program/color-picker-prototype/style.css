@@ -120,8 +120,8 @@ h1 {
 }
 
 /* While dragging, picker.js puts the dragging class on the root element, so that the mouse pointer
-   and the handles get out of the way of the snap markers. The pointer is hidden on every element,
-   since it can leave the square or the slider during a drag. */
+   and the handles get out of the way of the markers. The pointer is hidden on every element, since
+   it can leave the square or the slider during a drag. */
 .dragging,
 .dragging * {
   cursor: none;
@@ -132,10 +132,10 @@ h1 {
   visibility: hidden;
 }
 
-/* While dragging, where modes 2 and 3 would snap to. Each marker is a point, at the snap target's
-   position, with a badge saying which mode it is. picker.js places the badges, so that they stay
-   inside the square or the slider. */
-.snap-marker {
+/* While dragging, where each mode would leave the handles on release: mode 1 where the pointer is,
+   and modes 2 and 3 where they would snap to. Each marker is a point, with a badge saying which mode
+   it is. picker.js places the badges, so that they stay inside the square or the slider. */
+.marker {
   position: absolute;
   width: 0;
   height: 0;
@@ -143,11 +143,11 @@ h1 {
   pointer-events: none;
 }
 
-.snap-marker[hidden] {
+.marker[hidden] {
   display: none;
 }
 
-.snap-marker span {
+.marker span {
   position: absolute;
   width: 16px;
   height: 16px;
@@ -159,7 +159,7 @@ h1 {
   text-align: center;
 }
 
-/* On the square: a dot at the target. */
+/* On the square: a dot at the point. */
 .sv-marker::before {
   content: '';
   position: absolute;
@@ -172,8 +172,10 @@ h1 {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8);
 }
 
-/* On the slider: a line across half of it at the target, the left half for mode 2 and the right
-   half for mode 3, each with its badge at the slider's edge. */
+/* On the slider: a line across a third of it at the hue, the left third for mode 1, the middle
+   third for mode 2 and the right third for mode 3, each with its badge in the middle of the slider
+   or at its edge. When all three are at the same hue, they make one line, with the badges 1, 2 and
+   3 from left to right. */
 .hue-marker {
   left: 0;
   width: 100%;
@@ -183,15 +185,23 @@ h1 {
   content: '';
   position: absolute;
   top: -1px;
-  width: 50%;
+  width: calc(100% / 3);
   height: 2px;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8);
 }
 
-.hue-marker.mode-2::before,
-.hue-marker.mode-2 span {
+.hue-marker.mode-1::before,
+.hue-marker.mode-1 span {
   left: 0;
+}
+
+.hue-marker.mode-2::before {
+  left: calc(100% / 3);
+}
+
+.hue-marker.mode-2 span {
+  left: calc(50% - 8px);
 }
 
 .hue-marker.mode-3::before,
