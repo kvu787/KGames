@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Exact 24-bit Color Picker</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main>
+      <h1>Exact 24-bit HSV color picker</h1>
+      <p class="intro">
+        Drag in the square or the hue slider. In modes 2 and 3, when you let go of the left mouse
+        button, the picker snaps to the nearest exact 24-bit sRGB color. While you drag, in any mode,
+        the pointer and the handles are hidden, and markers labeled 1, 2 and 3 show where each mode
+        would leave them.
+      </p>
+
+      <div class="layout">
+        <div class="picker">
+          <div id="sv" class="sv" aria-label="Saturation and value">
+            <div id="sv-handle" class="sv-handle"></div>
+            <div id="sv-marker-off" class="marker sv-marker mode-1" hidden><span>1</span></div>
+            <div id="sv-marker-position" class="marker sv-marker mode-2" hidden><span>2</span></div>
+            <div id="sv-marker-rgb" class="marker sv-marker mode-3" hidden><span>3</span></div>
+          </div>
+          <div id="hue" class="hue" aria-label="Hue">
+            <div id="hue-handle" class="hue-handle"></div>
+            <div id="hue-marker-off" class="marker hue-marker mode-1" hidden><span>1</span></div>
+            <div id="hue-marker-position" class="marker hue-marker mode-2" hidden><span>2</span></div>
+            <div id="hue-marker-rgb" class="marker hue-marker mode-3" hidden><span>3</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-section">
+            <button id="reset" type="button">Reset</button>
+          </div>
+
+          <div class="panel-section controls">
+            <label>
+              Snap to
+              <select id="snap-mode">
+                <option value="off" selected>Mode 1 = Off (keep the HSV value where released)</option>
+                <option value="position">Mode 2 = Nearest picker position (least handle movement)</option>
+                <option value="rgb">Mode 3 = Nearest RGB value (round each channel)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="panel-section">
+            <div id="swatch" class="swatch"></div>
+            <div id="status" class="status"></div>
+
+            <dl class="readout">
+              <dt id="hex-label">Hex</dt>
+              <dd id="hex"></dd>
+              <dt>RGB</dt>
+              <dd id="rgb"></dd>
+              <dt>H</dt>
+              <dd id="h"></dd>
+              <dt>S</dt>
+              <dd id="s"></dd>
+              <dt>V</dt>
+              <dd id="v"></dd>
+              <dt>Last snap</dt>
+              <dd id="last-snap"></dd>
+            </dl>
+          </div>
+
+          <!-- Shown only in mode 1, where releasing doesn't snap. -->
+          <section id="snap-previews" class="panel-section snap-previews" hidden>
+            <h2>Would snap to</h2>
+            <div class="snap-preview-grid">
+              <div class="snap-preview">
+                <div id="preview-position-swatch" class="preview-swatch"></div>
+                <div class="preview-label">Mode 2 = Nearest picker position</div>
+                <div id="preview-position-value" class="preview-value"></div>
+              </div>
+              <div class="snap-preview">
+                <div id="preview-rgb-swatch" class="preview-swatch"></div>
+                <div class="preview-label">Mode 3 = Nearest RGB value</div>
+                <div id="preview-rgb-value" class="preview-value"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script src="color-math.js"></script>
+    <script src="picker.js"></script>
+  </body>
+</html>

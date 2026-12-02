@@ -1,0 +1,376 @@
+:root {
+  --gap: 16px;
+  /* The square's side. The picker is 1.25 sizes wide, plus the gap and its padding. */
+  --size: 800px;
+  --bg: #f2f2f2;
+  --fg: #1f1f1f;
+  --muted: #666666;
+  --panel: #ffffff;
+  --line: #d4d4d4;
+  --frame: rgb(0 0 0 / 0.25);
+  --exact: #1d7f36;
+  --inexact: #9a5b00;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+/* A fixed size, whatever the window's size: centered in a larger window, and scrolled in a smaller
+   one. */
+main {
+  width: 2160px;
+  height: 1040px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.intro {
+  margin: 0 0 24px;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* The picker: the SV square, and to its right the hue slider, as tall as the square and a quarter
+   as wide. Neither has a border, so that the pointer maps to the full box. */
+.picker {
+  display: flex;
+  gap: var(--gap);
+  padding: 8px;
+  user-select: none;
+}
+
+.sv,
+.hue {
+  position: relative;
+  height: var(--size);
+  touch-action: none;
+  outline: 1px solid var(--frame);
+}
+
+.sv {
+  --hue-color: #f00;
+  width: var(--size);
+  cursor: crosshair;
+  /* Value rises from bottom to top, saturation from left to right. With sRGB interpolation, the
+     result at (s, v) is v * ((1 - s) * white + s * hue color), which is HSV. */
+  background:
+    linear-gradient(to top, #000, rgb(0 0 0 / 0)),
+    linear-gradient(to right, #fff, var(--hue-color));
+}
+
+.hue {
+  width: calc(var(--size) * 0.25);
+  cursor: ns-resize;
+  /* Hue rises from bottom (0 degrees) to top (360 degrees). */
+  background: linear-gradient(
+    to top,
+    #f00 0%,
+    #ff0 calc(100% / 6),
+    #0f0 calc(200% / 6),
+    #0ff 50%,
+    #00f calc(400% / 6),
+    #f0f calc(500% / 6),
+    #f00 100%
+  );
+}
+
+.sv-handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(0 0 0 / 0.8);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hue-handle {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(0 0 0 / 0.8);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* While dragging, picker.js puts the dragging class on the root element, so that the mouse pointer
+   and the handles get out of the way of the markers. The pointer is hidden on every element, since
+   it can leave the square or the slider during a drag. */
+.dragging,
+.dragging * {
+  cursor: none;
+}
+
+.dragging .sv-handle,
+.dragging .hue-handle {
+  visibility: hidden;
+}
+
+/* While dragging, where each mode would leave the handles on release: mode 1 where the pointer is,
+   and modes 2 and 3 where they would snap to. Each marker is a point, with a badge saying which mode
+   it is. picker.js places the badges, so that they stay inside the square or the slider.
+
+   Each mode has its color: red for mode 1, green for mode 2 and blue for mode 3. The badges' text is
+   black or white, whichever is easier to read on that color. The dots, the lines and the badges have
+   a white and then a black outline, so that they show on any color in the square or the slider. */
+.marker {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.marker.mode-1 {
+  --marker-color: #ff0000;
+  --marker-text: #000000;
+}
+
+.marker.mode-2 {
+  --marker-color: #00ff00;
+  --marker-text: #000000;
+}
+
+.marker.mode-3 {
+  --marker-color: #0000ff;
+  --marker-text: #ffffff;
+}
+
+.marker[hidden] {
+  display: none;
+}
+
+.marker span {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 1px #000;
+  color: var(--marker-text);
+  font: 600 11px/14px system-ui, sans-serif;
+  text-align: center;
+}
+
+/* On the square: a dot at the point. The square's markers are see-through, outlines and all, so
+   that where they overlap, the ones underneath still show. The badges less so than the dots, so
+   that their text stays easy to read. */
+.sv-marker::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
+  opacity: 0.6;
+}
+
+.sv-marker span {
+  opacity: 0.75;
+}
+
+/* On the slider: a line across a third of it at the hue, the left third for mode 1, the middle
+   third for mode 2 and the right third for mode 3, each with its badge in the middle of the slider
+   or at its edge. When all three are at the same hue, they make one line, with the badges 1, 2 and
+   3 from left to right. */
+.hue-marker {
+  left: 0;
+  width: 100%;
+}
+
+.hue-marker::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  width: calc(100% / 3);
+  height: 2px;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
+}
+
+.hue-marker.mode-1::before,
+.hue-marker.mode-1 span {
+  left: 0;
+}
+
+.hue-marker.mode-2::before {
+  left: calc(100% / 3);
+}
+
+.hue-marker.mode-2 span {
+  left: calc(50% - 8px);
+}
+
+.hue-marker.mode-3::before,
+.hue-marker.mode-3 span {
+  right: 0;
+}
+
+.panel {
+  flex: 1 1 340px;
+  max-width: 460px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* Every section of the panel but the first is below a divider. */
+.panel-section + .panel-section {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.swatch {
+  height: 72px;
+  border-radius: 6px;
+  outline: 1px solid var(--frame);
+}
+
+.status {
+  margin: 10px 0 12px;
+  font-weight: 600;
+}
+
+.status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+.status.exact {
+  color: var(--exact);
+}
+
+.status.inexact {
+  color: var(--inexact);
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout dt {
+  color: var(--muted);
+}
+
+.readout dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.readout .note {
+  color: var(--muted);
+}
+
+/* A hex value rounded from a color in between 24-bit colors. */
+.readout dd.inexact {
+  color: var(--inexact);
+}
+
+.snap-previews h2 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: normal;
+}
+
+/* Each preview's swatch, label and value fill a column, and share rows with the other preview's, so
+   that they line up when one label wraps and the other doesn't. */
+.snap-preview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 6px 12px;
+}
+
+.snap-preview {
+  display: contents;
+}
+
+.preview-swatch {
+  height: 40px;
+  border-radius: 6px;
+  outline: 1px solid var(--frame);
+}
+
+.preview-label {
+  font-weight: 600;
+}
+
+.preview-value {
+  white-space: pre-line;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keeps the label, and so the menu, as narrow as its content. */
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+select,
+button {
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
