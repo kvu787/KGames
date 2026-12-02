@@ -243,6 +243,11 @@ h1 {
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--line);
+}
+
+.reset-row {
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
