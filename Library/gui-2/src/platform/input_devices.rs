@@ -2,8 +2,8 @@
 // mice, which are all the input there is. The main loop reads them once a
 // frame, right before the frame, and turns what they read into the
 // interface's events (input/reader.rs). Programs that show the devices
-// themselves, like GameInputDemo, read the same frame's readings and device
-// events from here, through Startup::devices.
+// themselves read the same frame's readings and device events from here,
+// through Startup::devices.
 //
 // GameInput's input is readings, not presses and releases: each reading is a
 // snapshot of one device's whole state, with the time that it came. GameInput
