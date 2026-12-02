@@ -1,7 +1,7 @@
 :root {
   --gap: 16px;
   /* The square's side. The picker is 1.25 sizes wide, plus the gap and its padding. */
-  --size: min(360px, calc((100vw - 64px) / 1.25));
+  --size: 360px;
   --bg: #f2f2f2;
   --fg: #1f1f1f;
   --muted: #666666;
@@ -25,8 +25,11 @@ body {
   font: 14px/1.45 system-ui, sans-serif;
 }
 
+/* A fixed size, whatever the window's size: centered in a larger window, and scrolled in a smaller
+   one. */
 main {
-  max-width: 1200px;
+  width: 2160px;
+  height: 1040px;
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
