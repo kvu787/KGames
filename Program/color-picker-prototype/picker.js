@@ -20,7 +20,8 @@
 
   // The picker position: h in [0, 360] degrees, s and v in [0, 1].
   let pos = { h: 0, s: 0, v: 0 };
-  // The 24-bit color [r, g, b] that pos is exactly, or null while a drag has it in between colors.
+  // The 24-bit color [r, g, b] that pos is exactly, or null when pos is in between colors: during a
+  // drag, and after one while snapping is off.
   let exactRgb = null;
   // The drag in progress: { el, pointerId, moveTo }, or null.
   let drag = null;
@@ -94,14 +95,20 @@
       render();
     });
 
-    // Snap when the left button is released. pointercancel and lostpointercapture end the drag too,
-    // so that the picker never stays in between colors.
+    // Snap when the left button is released, unless snapping is off, in which case the position
+    // stays exactly where it was released. pointercancel and lostpointercapture end the drag too, so
+    // that the picker never stays in between colors while snapping is on.
     const end = (e) => {
       if (drag === null || drag.el !== el || drag.pointerId !== e.pointerId) {
         return;
       }
       drag = null;
-      snap();
+      if (snapMode.value === 'off') {
+        lastSnapPx = null;
+        render();
+      } else {
+        snap();
+      }
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
@@ -120,7 +127,13 @@
       renderInexact();
     }
 
-    lastSnapOut.textContent = lastSnapPx === null ? 'none yet' : `handles moved ${format(lastSnapPx, 3)} px`;
+    if (lastSnapPx !== null) {
+      lastSnapOut.textContent = `handles moved ${format(lastSnapPx, 3)} px`;
+    } else if (snapMode.value === 'off') {
+      lastSnapOut.textContent = 'none, snapping is off';
+    } else {
+      lastSnapOut.textContent = 'none yet';
+    }
   }
 
   function renderExact() {
@@ -149,7 +162,9 @@
     const rgb = ColorMath.hsvToRgbFloat(pos.h, pos.s, pos.v).map((x) => x * 255);
 
     swatch.style.background = cssRgb(rgb);
-    status.textContent = 'Between 24-bit colors: release to snap';
+    status.textContent = snapMode.value === 'off'
+      ? 'Between 24-bit colors: snapping is off'
+      : 'Between 24-bit colors: release to snap';
     status.className = 'status inexact';
     hexInput.value = ColorMath.rgbToHex(rgb.map(Math.round));
     hexInput.classList.add('inexact');
@@ -177,6 +192,16 @@
   hexInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       hexInput.blur();
+    }
+  });
+
+  // Turning snapping back on snaps a position left in between colors, so that while snapping is on,
+  // the picker only rests on exact colors.
+  snapMode.addEventListener('change', () => {
+    if (drag === null && exactRgb === null && snapMode.value !== 'off') {
+      snap();
+    } else {
+      render();
     }
   });
 

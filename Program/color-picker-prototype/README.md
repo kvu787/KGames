@@ -1,14 +1,14 @@
 # Color picker prototype
 
-An HSV color picker whose resting positions are exactly 24-bit sRGB colors. Open `index.html` in a
-browser. It's plain HTML, CSS and JavaScript, with no build step and no network access.
+An HSV color picker whose resting positions are exactly 24-bit sRGB colors, unless snapping is off.
+Open `index.html` in a browser. It's plain HTML, CSS and JavaScript, with no build step and no network access.
 
 - The square has saturation rising from left to right and value rising from bottom to top.
 - The hue slider, to the right of the square, is as tall as the square and a quarter as wide, with
   hue rising from bottom (0 degrees) to top (360 degrees).
 - It starts at `#2e22bc`.
 - While you drag, the handles follow the pointer freely. When you let go of the left mouse button,
-  the picker snaps to the nearest exact 24-bit color.
+  the picker snaps to the nearest exact 24-bit color, unless snapping is off.
 
 ## Exact positions
 
@@ -26,7 +26,7 @@ for a given `m` and `c`, the exact hues are every multiple of `60 / c` degrees.
 
 ## Snapping
 
-The "Snap to" menu picks what "nearest" means:
+The "Snap to" menu picks what "nearest" means, or turns snapping off:
 
 - Nearest picker position, the default: the exact color that moves the handles the least, measured
   as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the square, so
@@ -35,6 +35,9 @@ The "Snap to" menu picks what "nearest" means:
 - Nearest RGB value: rounds each sRGB channel. In dark and grayish areas, where few 24-bit colors
   are, this can move the handles a long way, since a small change in RGB is a large change in hue or
   saturation there.
+- Off: keeps the HSV value where you let go, which is usually in between 24-bit colors. The panel
+  shows the unrounded RGB values, and the hex value rounded. Choosing one of the other modes again
+  snaps it.
 
 The panel shows the exact fractions for `h`, `s` and `v`, and how far the last snap moved the
 handles.
