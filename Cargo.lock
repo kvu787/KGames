@@ -43,7 +43,6 @@ dependencies = [
  "json",
  "math",
  "mesh-modeler",
- "minimal-scene-test",
  "polygon-mesh",
  "present-timing",
  "ui-showcase",
@@ -314,31 +313,6 @@ name = "meshes-tests"
 version = "0.1.0"
 dependencies = [
  "meshes",
- "simple-paint",
-]
-
-[[package]]
-name = "minimal-scene-test"
-version = "0.1.0"
-dependencies = [
- "graphics",
- "gui-1",
- "json",
- "math",
- "meshes",
- "paint-settings",
- "shader-compiler",
- "simple-paint",
- "windows-api-raw",
- "windows-core",
-]
-
-[[package]]
-name = "minimal-scene-test-tests"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "minimal-scene-test",
  "simple-paint",
 ]
 

@@ -24,7 +24,6 @@ gui-2 = { path = "../../Library/gui-2" }
 json = { path = "../../Library/json" }
 math = { path = "../../Library/math" }
 mesh-modeler = { path = "../mesh-modeler" }
-minimal-scene-test = { path = "../minimal-scene-test" }
 polygon-mesh = { path = "../../Library/polygon-mesh" }
 present-timing = { path = "../../Library/present-timing" }
 ui-showcase = { path = "../ui-showcase" }

@@ -30,7 +30,6 @@ pub struct Modeler {
 }
 pub struct GameInput;
 pub struct Racing;
-pub struct Sphere;
 
 // Where programs that would save files would save them, which none of these
 // benchmarks make them do.
@@ -87,16 +86,6 @@ impl Subject for Racing {
         let mut app = Headless::start(Startup::for_tests("{}", &scratch("Veehiicuul")), veehiicuul::program::Veehiicuul::start);
         app.frames(2);
         app
-    }
-}
-
-impl Subject for Sphere {
-    type P = minimal_scene_test::moving_sphere::MovingSphere;
-    fn name(&self) -> &'static str {
-        "MinimalSceneTest"
-    }
-    fn make(&self) -> Headless<Self::P> {
-        Headless::new(minimal_scene_test::moving_sphere::MovingSphere::new(minimal_scene_test::settings::SceneSettings::default()))
     }
 }
 
@@ -173,7 +162,6 @@ pub fn frames(budget: Budget) -> Vec<Measurement> {
         steady(&GameInput, budget),
         steady(&Racing, budget),
         first(&Racing, budget),
-        steady(&Sphere, budget),
     ]
 }
 
@@ -186,7 +174,6 @@ pub fn draws(budget: Budget) -> Vec<Measurement> {
     all.extend(draw(&Modeler { levels: 4 }, &mut gpu, budget));
     all.extend(draw(&GameInput, &mut gpu, budget));
     all.extend(draw(&Racing, &mut gpu, budget));
-    all.extend(draw(&Sphere, &mut gpu, budget));
     all.extend(crate::pointer::pointer(&mut gpu, budget));
     all
 }
