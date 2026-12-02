@@ -156,6 +156,9 @@
   }
 
   function render() {
+    // While dragging, the mouse pointer and the handles are hidden, so that the snap markers can be
+    // seen.
+    document.documentElement.classList.toggle('dragging', drag !== null);
     sv.style.setProperty('--hue-color', cssRgb(ColorMath.hsvToRgbFloat(pos.h, 1, 1).map((x) => x * 255)));
     svHandle.style.left = `${pos.s * 100}%`;
     svHandle.style.top = `${(1 - pos.v) * 100}%`;

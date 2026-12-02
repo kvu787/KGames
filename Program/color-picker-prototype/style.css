@@ -119,6 +119,19 @@ h1 {
   pointer-events: none;
 }
 
+/* While dragging, picker.js puts the dragging class on the root element, so that the mouse pointer
+   and the handles get out of the way of the snap markers. The pointer is hidden on every element,
+   since it can leave the square or the slider during a drag. */
+.dragging,
+.dragging * {
+  cursor: none;
+}
+
+.dragging .sv-handle,
+.dragging .hue-handle {
+  visibility: hidden;
+}
+
 /* While dragging, where modes 2 and 3 would snap to. Each marker is a point, at the snap target's
    position, with a badge saying which mode it is. picker.js places the badges, so that they stay
    inside the square or the slider. */
@@ -146,7 +159,7 @@ h1 {
   text-align: center;
 }
 
-/* On the square: a dot at the target, inside the handle's ring when the target is under it. */
+/* On the square: a dot at the target. */
 .sv-marker::before {
   content: '';
   position: absolute;

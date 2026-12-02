@@ -7,12 +7,13 @@ plain HTML, CSS and JavaScript, with no build step and no network access.
 - The hue slider, to the right of the square, is as tall as the square and a quarter as wide, with
   hue rising from bottom (0 degrees) to top (360 degrees).
 - It starts at `#2e22bc`, with snapping off (mode 1). "Reset" goes back to both.
-- While you drag, the handles follow the pointer freely. In modes 2 and 3, when you let go of the
+- While you drag, the position follows the pointer freely. In modes 2 and 3, when you let go of the
   left mouse button, the picker snaps to the nearest exact 24-bit color.
-- While you drag, in any mode, four markers show where modes 2 and 3 would snap to: on the square,
-  a dot for each, with a badge labeled 2 above it and one labeled 3 below it; on the slider, a line
-  across its left half for mode 2 and its right half for mode 3, each with its badge at the edge.
-  They go away when you let go.
+- While you drag, in any mode, the mouse pointer and the handles are hidden, and four markers show
+  where modes 2 and 3 would snap to: on the square, a dot for each, with a badge labeled 2 above it
+  and one labeled 3 below it; on the slider, a line across its left half for mode 2 and its right
+  half for mode 3, each with its badge at the edge. When you let go, the markers go away and the
+  pointer and the handles come back.
 
 ## Exact positions
 
