@@ -2,14 +2,16 @@
   --gap: 16px;
   /* The square's side. The picker is 1.25 sizes wide, plus the gap and its padding. */
   --size: min(360px, calc((100vw - 64px) / 1.25));
-  --bg: #2a2a2a;
-  --fg: #e8e8e8;
-  --muted: #a0a0a0;
-  --panel: #343434;
-  --line: #4a4a4a;
-  --exact: #6fcf7f;
-  --inexact: #e8b64c;
-  color-scheme: dark;
+  --bg: #f2f2f2;
+  --fg: #1f1f1f;
+  --muted: #666666;
+  --panel: #ffffff;
+  --line: #d4d4d4;
+  --frame: rgb(0 0 0 / 0.25);
+  --exact: #1d7f36;
+  --inexact: #9a5b00;
+  --invalid: #c62828;
+  color-scheme: light;
 }
 
 * {
@@ -62,7 +64,7 @@ h1 {
   position: relative;
   height: var(--size);
   touch-action: none;
-  outline: 1px solid rgb(0 0 0 / 0.6);
+  outline: 1px solid var(--frame);
 }
 
 .sv {
@@ -120,13 +122,14 @@ h1 {
   max-width: 460px;
   padding: 16px;
   background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 
 .swatch {
   height: 72px;
   border-radius: 6px;
-  outline: 1px solid rgb(0 0 0 / 0.6);
+  outline: 1px solid var(--frame);
 }
 
 .status {
@@ -190,7 +193,7 @@ h1 {
 }
 
 .hex.invalid {
-  border-color: #e06c6c;
+  border-color: var(--invalid);
 }
 
 .controls {
