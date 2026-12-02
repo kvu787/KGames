@@ -14,7 +14,8 @@ plain HTML, CSS and JavaScript, with no build step and no network access.
   and 3 where they would snap to. Mode 1's markers are red (`#ff0000`), mode 2's green (`#00ff00`)
   and mode 3's blue (`#0000ff`). On the square, each mode has a dot, with a badge labeled 1, 2 or 3
   beside it; when the dots are at the same point, the badges stack from 1 at the top to 3 at the
-  bottom. On the slider, each mode has a line across a third of it, the left third for mode 1, the
+  bottom. The square's dots and badges are see-through, so that where they overlap, the ones
+  underneath still show. On the slider, each mode has a line across a third of it, the left third for mode 1, the
   middle for mode 2 and the right for mode 3, with its badge on the line. When you let go, the
   markers go away and the pointer and the handles come back.
 

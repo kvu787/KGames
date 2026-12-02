@@ -179,7 +179,9 @@ h1 {
   text-align: center;
 }
 
-/* On the square: a dot at the point. */
+/* On the square: a dot at the point. The square's markers are see-through, outlines and all, so
+   that where they overlap, the ones underneath still show. The badges less so than the dots, so
+   that their text stays easy to read. */
 .sv-marker::before {
   content: '';
   position: absolute;
@@ -190,6 +192,11 @@ h1 {
   border-radius: 50%;
   background: var(--marker-color);
   box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
+  opacity: 0.6;
+}
+
+.sv-marker span {
+  opacity: 0.75;
 }
 
 /* On the slider: a line across a third of it at the hue, the left third for mode 1, the middle
