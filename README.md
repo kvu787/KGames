@@ -54,8 +54,8 @@ library's README has the details, and the one window setup that programs support
 [Library/gui-2](Library/gui-2/README.md) is a second one, standalone, with few widgets so far, in
 the exact pixel style that [gui.aseprite](Library/gui-2/gui.aseprite) draws, whole pixels in one
 pixel font, black and white, which [SpinningCarTest2](Program/spinning-car-test-2/README.md) shows.
-[AGENTS.md](AGENTS.md) has the rules for coding agents, like how to run programs without disrupting
-you.
+[AGENTS.md](AGENTS.md) and [agents/standard_rules.md](agents/standard_rules.md) have the rules for coding
+agents, like how to run programs without disrupting you.
 
 KGames was once rewritten in C++, to compare it with the Rust in performance and in the structure
 of the code. KGames stayed in Rust, and the C++ is kept on the `cpp-rewrite` branch.

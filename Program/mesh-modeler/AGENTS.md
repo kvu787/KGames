@@ -1,6 +1,6 @@
 # MeshModeler
 
-Follow the rules for GUI programs in the [AGENTS.md](../../AGENTS.md) at the root, including the supported window setup and the non-disruptive workflow. Run the modeler with `Program\RunInBackground\RunInBackground.ps1 mesh-modeler`.
+Follow the rules for GUI programs in [agents/standard_rules.md](../../agents/standard_rules.md), including the supported window setup and the non-disruptive workflow. Run the modeler with `Program\RunInBackground\RunInBackground.ps1 mesh-modeler`.
 
 - Keep the mesh's data structure and its edits in [Library/polygon-mesh](../../Library/polygon-mesh/README.md), and test them in `Test/polygon-mesh`. The modeler's `src/editing.rs` only picks, selects, and runs them as steps of the history.
 - Every command is in `COMMANDS` in `src/modeler.rs`, with its label and shortcuts, which the menus, the buttons' tooltips and the keys all use. Add a command there, and run it with `Modeler::run`.

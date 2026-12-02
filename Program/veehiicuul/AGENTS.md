@@ -1,6 +1,6 @@
 # Veehiicuul
 
-Follow the rules for GUI programs in the [AGENTS.md](../../AGENTS.md) at the root, including the supported window setup and the non-disruptive workflow. Run the game with `Program\RunInBackground\RunInBackground.ps1 veehiicuul`.
+Follow the rules for GUI programs in [agents/standard_rules.md](../../agents/standard_rules.md), including the supported window setup and the non-disruptive workflow. Run the game with `Program\RunInBackground\RunInBackground.ps1 veehiicuul`.
 
 - Keep the game and its editors as the [README](README.md) describes them, and the README up to date with them.
 - The design notes at the end of the README, under "Design doc", are the user's. Don't change them unless the user asks.
