@@ -96,22 +96,15 @@ Use an orthographic projection with affine object/view transforms and clip W = 1
 
 Before uploading geometry, call `validate_mesh(vertices, indices, material_count)`. It accepts slices of vertices and 32-bit indices. Vertices implement `PaintVertex`, which gives their position, normal, and material index; `simple_paint::Vertex` does. Use normal lengths in [0.5, 2], positions within [-1,000,000, 1,000,000], valid indices, one material per triangle, and the common normal cone described in the specification. The validation returns an error if interpolation could approach a zero normal under that contract. `direct3d12::Mesh::new` validates the mesh before uploading it, then copies it into the GPU's own memory once with `Gpu::run`, which waits for the GPU, so make meshes at setup. The GPU core assumes these checks have succeeded.
 
-Compile the HLSL entry points as `vs_6_0` and `ps_6_0` in your package's `build.rs`, with DXC `-O3 -Ges -WX`, adding `-D SIMPLE_PAINT_MATERIAL_COUNT=N` for your material count. The GPU tests additionally use `-all_resources_bound -Qstrip_debug -Qstrip_reflect`. The crate's build script tells your build script where the shaders are, in the `DEP_SIMPLE_PAINT_SHADERS` environment variable, and [Library/shader-compiler](../shader-compiler/README.md) runs DXC:
+Compile the HLSL entry points as `vs_6_0` and `ps_6_0` in your package's `build.rs`, with DXC `-O3 -Ges -WX`, adding `-D SIMPLE_PAINT_MATERIAL_COUNT=N` for your material count. The GPU tests additionally use `-all_resources_bound -Qstrip_debug -Qstrip_reflect`. The crate's build script tells your build script where the shaders are, in the `DEP_SIMPLE_PAINT_SHADERS` environment variable, and [Library/shader-compiler](../shader-compiler/README.md)'s `build_vertex_and_pixel` runs DXC for both stages, into `SimplePaintVertex.cso` and `SimplePaintPixel.cso` in `OUT_DIR`. It has Cargo run your build script again when anything in the shaders' folder changes, which covers `SimplePaintCore.hlsli`:
 
 ```rust
 let shaders = PathBuf::from(std::env::var("DEP_SIMPLE_PAINT_SHADERS").unwrap());
-let source = shaders.join("SimplePaint.hlsl");
-// Also covers SimplePaintCore.hlsli, which is in the same folder.
-shader_compiler::rerun_if_changed(&source);
-let output_directory = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-for (entry_point, profile, output) in [
-    ("VSMain", "vs_6_0", "SimplePaintVertex.cso"),
-    ("PSMain", "ps_6_0", "SimplePaintPixel.cso"),
-] {
-    let arguments = ["-O3", "-Ges", "-WX", "-D", "SIMPLE_PAINT_MATERIAL_COUNT=3"];
-    shader_compiler::compile(&source, entry_point, profile, &arguments, &output_directory.join(output))
-        .unwrap_or_else(|error| panic!("{error}"));
-}
+shader_compiler::build_vertex_and_pixel(
+    &shaders.join("SimplePaint.hlsl"),
+    &["-O3", "-Ges", "-WX", "-D", "SIMPLE_PAINT_MATERIAL_COUNT=3"],
+    "SimplePaint",
+);
 ```
 
 Embed the DXIL with `include_bytes!(concat!(env!("OUT_DIR"), "/SimplePaintVertex.cso"))`. Bind both constant buffers before drawing; `direct3d12::Mesh::draw` does.
