@@ -362,23 +362,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "platformer"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "json",
-]
-
-[[package]]
-name = "platformer-tests"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "json",
- "platformer",
-]
-
-[[package]]
 name = "polygon-mesh"
 version = "0.1.0"
 dependencies = [

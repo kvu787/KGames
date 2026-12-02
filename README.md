@@ -76,7 +76,6 @@ programs start it.
 | Program                                                   | What it is                                                               |
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels             |
-| [Platformer](Program/platformer/README.md)                | A 2D platformer that runs on events, with nothing a frame late           |
 | [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput           |
 | [SimplePaintDemo](Program/simple-paint-demo/README.md)    | Edits a SimplePaint material live on a UV sphere                         |
 | [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint |
