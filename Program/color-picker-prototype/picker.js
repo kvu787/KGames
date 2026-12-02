@@ -17,6 +17,11 @@
   const sOut = document.getElementById('s');
   const vOut = document.getElementById('v');
   const lastSnapOut = document.getElementById('last-snap');
+  const snapPreviews = document.getElementById('snap-previews');
+  const previewPositionSwatch = document.getElementById('preview-position-swatch');
+  const previewPositionValue = document.getElementById('preview-position-value');
+  const previewRgbSwatch = document.getElementById('preview-rgb-swatch');
+  const previewRgbValue = document.getElementById('preview-rgb-value');
   const snapMode = document.getElementById('snap-mode');
   const resetButton = document.getElementById('reset');
 
@@ -62,12 +67,16 @@
     pos = { h: 360 * clamp01(1 - (e.clientY - r.top) / r.height), s: pos.s, v: pos.v };
   }
 
+  // How far snapping from pos to next would move the handles, in CSS pixels.
+  function handleTravelPx(next) {
+    return ColorMath.pickerDistance(pos, next) * sv.getBoundingClientRect().height;
+  }
+
   function snap() {
     const snapTo = snapMode.value === 'rgb' ? ColorMath.snapToNearestRgb : ColorMath.snapToNearestPosition;
     const result = snapTo(pos);
-    const next = { h: result.h, s: result.s, v: result.v };
-    lastSnapPx = ColorMath.pickerDistance(pos, next) * sv.getBoundingClientRect().height;
-    pos = next;
+    lastSnapPx = handleTravelPx(result);
+    pos = { h: result.h, s: result.s, v: result.v };
     exactRgb = result.rgb;
     render();
   }
@@ -136,6 +145,27 @@
     } else {
       lastSnapOut.textContent = 'none yet';
     }
+
+    renderSnapPreviews();
+  }
+
+  // In mode 1, shows the colors that modes 2 and 3 would snap to from pos, live during a drag too.
+  function renderSnapPreviews() {
+    snapPreviews.hidden = snapMode.value !== 'off';
+    if (snapPreviews.hidden) {
+      return;
+    }
+    renderSnapPreview(ColorMath.snapToNearestPosition(pos), previewPositionSwatch, previewPositionValue);
+    renderSnapPreview(ColorMath.snapToNearestRgb(pos), previewRgbSwatch, previewRgbValue);
+  }
+
+  function renderSnapPreview(result, swatchEl, valueEl) {
+    swatchEl.style.background = cssRgb(result.rgb);
+    valueEl.textContent = [
+      ColorMath.rgbToHex(result.rgb),
+      result.rgb.join(', '),
+      `handles move ${format(handleTravelPx(result), 3)} px`,
+    ].join('\n');
   }
 
   function renderExact() {

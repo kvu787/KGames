@@ -43,6 +43,23 @@
             <dd id="last-snap"></dd>
           </dl>
 
+          <!-- Shown only in mode 1, where releasing doesn't snap. -->
+          <section id="snap-previews" class="snap-previews" hidden>
+            <h2>Would snap to</h2>
+            <div class="snap-preview-grid">
+              <div class="snap-preview">
+                <div id="preview-position-swatch" class="preview-swatch"></div>
+                <div class="preview-label">Mode 2 = Nearest picker position</div>
+                <div id="preview-position-value" class="preview-value"></div>
+              </div>
+              <div class="snap-preview">
+                <div id="preview-rgb-swatch" class="preview-swatch"></div>
+                <div class="preview-label">Mode 3 = Nearest RGB value</div>
+                <div id="preview-rgb-value" class="preview-value"></div>
+              </div>
+            </div>
+          </section>
+
           <div class="controls">
             <label>
               Snap to

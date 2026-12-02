@@ -196,6 +196,48 @@ h1 {
   border-color: var(--invalid);
 }
 
+.snap-previews {
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--line);
+}
+
+.snap-previews h2 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: normal;
+}
+
+/* Each preview's swatch, label and value fill a column, and share rows with the other preview's, so
+   that they line up when one label wraps and the other doesn't. */
+.snap-preview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  gap: 6px 12px;
+}
+
+.snap-preview {
+  display: contents;
+}
+
+.preview-swatch {
+  height: 40px;
+  border-radius: 6px;
+  outline: 1px solid var(--frame);
+}
+
+.preview-label {
+  font-weight: 600;
+}
+
+.preview-value {
+  white-space: pre-line;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 .controls {
   display: flex;
   flex-direction: column;
