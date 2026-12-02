@@ -1,0 +1,49 @@
+# Color picker prototype
+
+An HSV color picker whose resting positions are exactly 24-bit sRGB colors. Open `index.html` in a
+browser. It's plain HTML, CSS and JavaScript, with no build step and no network access.
+
+- The square has saturation rising from left to right and value rising from bottom to top.
+- The hue slider, to the right of the square, is as tall as the square and a quarter as wide, with
+  hue rising from bottom (0 degrees) to top (360 degrees).
+- It starts at `#2e22bc`.
+- While you drag, the handles follow the pointer freely. When you let go of the left mouse button,
+  the picker snaps to the nearest exact 24-bit color.
+
+## Exact positions
+
+Every 24-bit color `(r, g, b)` is one triple of integers `(m, c, j)`, and its exact HSV position is:
+
+| Integer                     | Range            | Position          |
+| --------------------------- | ---------------- | ----------------- |
+| `m = max(r, g, b)`          | `0 <= m <= 255`  | `v = m / 255`     |
+| `c = m - min(r, g, b)`      | `0 <= c <= m`    | `s = c / m`       |
+| `j`, the hue index          | `0 <= j < 6c`    | `h = 60 * j / c`  |
+
+Grays (`c = 0`) leave the hue free, and black (`m = 0`) leaves the saturation free too, so snapping
+to them keeps those handles where they are. Every `(m, c, j)` in those ranges is a valid color, so
+for a given `m` and `c`, the exact hues are every multiple of `60 / c` degrees.
+
+## Snapping
+
+The "Snap to" menu picks what "nearest" means:
+
+- Nearest picker position, the default: the exact color that moves the handles the least, measured
+  as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the square, so
+  that's in units of the picker's height. It tries every `m` and `c` and, for each, the nearest exact
+  hue, `round(h * c / 60)`, so it's exact and takes about 33,000 steps.
+- Nearest RGB value: rounds each sRGB channel. In dark and grayish areas, where few 24-bit colors
+  are, this can move the handles a long way, since a small change in RGB is a large change in hue or
+  saturation there.
+
+The panel shows the exact fractions for `h`, `s` and `v`, and how far the last snap moved the
+handles.
+
+## Files
+
+| File            | Contents                                                     |
+| --------------- | ------------------------------------------------------------ |
+| `index.html`    | The page                                                     |
+| `style.css`     | The layout and the gradients of the square and the slider    |
+| `color-math.js` | Conversions between HSV, `(m, c, j)` and RGB, and snapping   |
+| `picker.js`     | Dragging, snapping on release, and the readouts              |
