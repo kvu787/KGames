@@ -67,5 +67,5 @@ All PowerShell scripts must:
 # Standard rules
 
 - `.\agents\standard_rules.md`
-- If the session starts with `ignore standard rules`, then ignore `.\agents\standard_rules.md`.
+- If the session starts with `ignore_standard_rules`, then ignore `.\agents\standard_rules.md`.
   - For example, this could be used for quick prototypes that use totally different tech stacks.
