@@ -24,6 +24,11 @@
   const previewPositionValue = document.getElementById('preview-position-value');
   const previewRgbSwatch = document.getElementById('preview-rgb-swatch');
   const previewRgbValue = document.getElementById('preview-rgb-value');
+  const svMarkerPosition = document.getElementById('sv-marker-position');
+  const svMarkerRgb = document.getElementById('sv-marker-rgb');
+  const hueMarkerPosition = document.getElementById('hue-marker-position');
+  const hueMarkerRgb = document.getElementById('hue-marker-rgb');
+  const snapMarkers = [svMarkerPosition, svMarkerRgb, hueMarkerPosition, hueMarkerRgb];
   const snapMode = document.getElementById('snap-mode');
   const resetButton = document.getElementById('reset');
 
@@ -176,17 +181,86 @@
       lastSnapOut.textContent = 'none yet';
     }
 
-    renderSnapPreviews();
+    // What modes 2 and 3 would snap to, for the markers and the "Would snap to" section, or null
+    // when neither shows.
+    const showMarkers = drag !== null;
+    const showPreviews = snapMode.value === 'off';
+    const snaps = showMarkers || showPreviews
+      ? { position: ColorMath.snapToNearestPosition(pos), rgb: ColorMath.snapToNearestRgb(pos) }
+      : null;
+    renderSnapMarkers(showMarkers ? snaps : null);
+    renderSnapPreviews(showPreviews ? snaps : null);
+  }
+
+  // The markers' badges: their size, how far they sit from the point they mark, and the space
+  // between two badges stacked one above the other.
+  const BADGE_PX = 16;
+  const BADGE_OFFSET_PX = 8;
+  const BADGE_SPACING_PX = 2;
+
+  // In every mode, while dragging, marks where modes 2 and 3 would snap to: a point on the square
+  // and a line on the slider for each. snaps is null when not dragging.
+  function renderSnapMarkers(snaps) {
+    for (const marker of snapMarkers) {
+      marker.hidden = snaps === null;
+    }
+    if (snaps === null) {
+      return;
+    }
+    placeSvMarker(svMarkerPosition, snaps.position, 'above');
+    placeSvMarker(svMarkerRgb, snaps.rgb, 'below');
+    placeHueMarker(hueMarkerPosition, snaps.position);
+    placeHueMarker(hueMarkerRgb, snaps.rgb);
+  }
+
+  // Puts a marker at result's position in the square, with its badge to the right of it, or to the
+  // left near the right edge, and above or below it. Mode 2's badge goes above and mode 3's below,
+  // so that both can be read when the two mark the same point. Near the top or the bottom edge, the
+  // pair moves down or up to stay inside the square, the same for both, so they still don't overlap.
+  function placeSvMarker(marker, result, side) {
+    const width = sv.clientWidth;
+    const height = sv.clientHeight;
+    const x = result.s * width;
+    const y = (1 - result.v) * height;
+    marker.style.left = `${result.s * 100}%`;
+    marker.style.top = `${(1 - result.v) * 100}%`;
+
+    const badgeLeft = x + BADGE_OFFSET_PX + BADGE_PX <= width
+      ? x + BADGE_OFFSET_PX
+      : x - BADGE_OFFSET_PX - BADGE_PX;
+    let aboveTop = y - BADGE_OFFSET_PX - BADGE_PX;
+    let belowTop = y + BADGE_OFFSET_PX;
+    if (aboveTop < 0) {
+      aboveTop = 0;
+      belowTop = Math.max(belowTop, BADGE_PX + BADGE_SPACING_PX);
+    } else if (belowTop + BADGE_PX > height) {
+      belowTop = height - BADGE_PX;
+      aboveTop = Math.min(aboveTop, belowTop - BADGE_SPACING_PX - BADGE_PX);
+    }
+    const badge = marker.firstElementChild;
+    badge.style.left = `${badgeLeft - x}px`;
+    badge.style.top = `${(side === 'above' ? aboveTop : belowTop) - y}px`;
+  }
+
+  // Puts a marker at result's hue on the slider, with its badge centered on it, but inside the
+  // slider. The CSS puts mode 2's on the left and mode 3's on the right.
+  function placeHueMarker(marker, result) {
+    const height = hue.clientHeight;
+    const y = (1 - result.h / 360) * height;
+    marker.style.top = `${(1 - result.h / 360) * 100}%`;
+    const badgeTop = Math.min(height - BADGE_PX, Math.max(0, y - BADGE_PX / 2));
+    marker.firstElementChild.style.top = `${badgeTop - y}px`;
   }
 
   // In mode 1, shows the colors that modes 2 and 3 would snap to from pos, live during a drag too.
-  function renderSnapPreviews() {
-    snapPreviews.hidden = snapMode.value !== 'off';
-    if (snapPreviews.hidden) {
+  // snaps is null in modes 2 and 3.
+  function renderSnapPreviews(snaps) {
+    snapPreviews.hidden = snaps === null;
+    if (snaps === null) {
       return;
     }
-    renderSnapPreview(ColorMath.snapToNearestPosition(pos), previewPositionSwatch, previewPositionValue);
-    renderSnapPreview(ColorMath.snapToNearestRgb(pos), previewRgbSwatch, previewRgbValue);
+    renderSnapPreview(snaps.position, previewPositionSwatch, previewPositionValue);
+    renderSnapPreview(snaps.rgb, previewRgbSwatch, previewRgbValue);
   }
 
   function renderSnapPreview(result, swatchEl, valueEl) {

@@ -11,16 +11,21 @@
       <h1>Exact 24-bit HSV color picker</h1>
       <p class="intro">
         Drag in the square or the hue slider. In modes 2 and 3, when you let go of the left mouse
-        button, the picker snaps to the nearest exact 24-bit sRGB color.
+        button, the picker snaps to the nearest exact 24-bit sRGB color. While you drag, in any mode,
+        markers labeled 2 and 3 on the square and the slider show where modes 2 and 3 would snap to.
       </p>
 
       <div class="layout">
         <div class="picker">
           <div id="sv" class="sv" aria-label="Saturation and value">
             <div id="sv-handle" class="sv-handle"></div>
+            <div id="sv-marker-position" class="snap-marker sv-marker mode-2" hidden><span>2</span></div>
+            <div id="sv-marker-rgb" class="snap-marker sv-marker mode-3" hidden><span>3</span></div>
           </div>
           <div id="hue" class="hue" aria-label="Hue">
             <div id="hue-handle" class="hue-handle"></div>
+            <div id="hue-marker-position" class="snap-marker hue-marker mode-2" hidden><span>2</span></div>
+            <div id="hue-marker-rgb" class="snap-marker hue-marker mode-3" hidden><span>3</span></div>
           </div>
         </div>
 
