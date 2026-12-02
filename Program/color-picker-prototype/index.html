@@ -10,8 +10,8 @@
     <main>
       <h1>Exact 24-bit HSV color picker</h1>
       <p class="intro">
-        Drag in the square or the hue slider. When you let go of the left mouse button, the picker
-        snaps to the nearest exact 24-bit sRGB color, unless snapping is off.
+        Drag in the square or the hue slider. In modes 2 and 3, when you let go of the left mouse
+        button, the picker snaps to the nearest exact 24-bit sRGB color.
       </p>
 
       <div class="layout">
@@ -47,8 +47,8 @@
             <label>
               Snap to
               <select id="snap-mode">
-                <option value="off">Mode 1 = Off (keep the HSV value where released)</option>
-                <option value="position" selected>Mode 2 = Nearest picker position (least handle movement)</option>
+                <option value="off" selected>Mode 1 = Off (keep the HSV value where released)</option>
+                <option value="position">Mode 2 = Nearest picker position (least handle movement)</option>
                 <option value="rgb">Mode 3 = Nearest RGB value (round each channel)</option>
               </select>
             </label>

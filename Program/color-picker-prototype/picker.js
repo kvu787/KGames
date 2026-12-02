@@ -2,6 +2,8 @@
 
 (() => {
   const START_HEX = '#2e22bc';
+  // Mode 1: snapping off.
+  const START_SNAP_MODE = 'off';
 
   const sv = document.getElementById('sv');
   const svHandle = document.getElementById('sv-handle');
@@ -205,14 +207,19 @@
     }
   });
 
-  resetButton.addEventListener('click', () => {
+  // Goes back to the starting color and the starting snap mode.
+  function reset() {
+    snapMode.value = START_SNAP_MODE;
     lastSnapPx = null;
     pos = { h: 0, s: 0, v: 0 };
     setExactColor(ColorMath.hexToRgb(START_HEX));
-  });
+  }
+
+  resetButton.addEventListener('click', reset);
 
   bindDrag(sv, moveSv);
   bindDrag(hue, moveHue);
 
-  setExactColor(ColorMath.hexToRgb(START_HEX));
+  // Also overrides a snap mode that the browser restores when the page is reloaded.
+  reset();
 })();

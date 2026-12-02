@@ -1,14 +1,14 @@
 # Color picker prototype
 
-An HSV color picker whose resting positions are exactly 24-bit sRGB colors, unless snapping is off.
-Open `index.html` in a browser. It's plain HTML, CSS and JavaScript, with no build step and no network access.
+An HSV color picker that can snap to exact 24-bit sRGB colors. Open `index.html` in a browser. It's
+plain HTML, CSS and JavaScript, with no build step and no network access.
 
 - The square has saturation rising from left to right and value rising from bottom to top.
 - The hue slider, to the right of the square, is as tall as the square and a quarter as wide, with
   hue rising from bottom (0 degrees) to top (360 degrees).
-- It starts at `#2e22bc`.
-- While you drag, the handles follow the pointer freely. When you let go of the left mouse button,
-  the picker snaps to the nearest exact 24-bit color, unless snapping is off.
+- It starts at `#2e22bc`, with snapping off (mode 1). "Reset" goes back to both.
+- While you drag, the handles follow the pointer freely. In modes 2 and 3, when you let go of the
+  left mouse button, the picker snaps to the nearest exact 24-bit color.
 
 ## Exact positions
 
@@ -28,9 +28,10 @@ for a given `m` and `c`, the exact hues are every multiple of `60 / c` degrees.
 
 The "Snap to" menu turns snapping off, or picks what "nearest" means:
 
-- Mode 1 = Off: keeps the HSV value where you let go, which is usually in between 24-bit colors. The
-  panel shows the unrounded RGB values, and the hex value rounded. Choosing mode 2 or 3 snaps it.
-- Mode 2 = Nearest picker position, the default: the exact color that moves the handles the least,
+- Mode 1 = Off, the default: keeps the HSV value where you let go, which is usually in between 24-bit
+  colors. The panel shows the unrounded RGB values, and the hex value rounded. Choosing mode 2 or 3
+  snaps it.
+- Mode 2 = Nearest picker position: the exact color that moves the handles the least,
   measured as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the
   square, so that's in units of the picker's height. It tries every `m` and `c` and, for each, the
   nearest exact hue, `round(h * c / 60)`, so it's exact and takes about 33,000 steps.
