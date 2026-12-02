@@ -79,7 +79,6 @@ programs start it.
 | [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput           |
 | [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint |
 | [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it        |
-| [WinUi3Sample](Program/WinUi3Sample/README.md)            | A real WinUI 3 app, in C# and XAML, to compare the UI framework with     |
 | [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint        |
 | [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`          |
 | [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it              |
