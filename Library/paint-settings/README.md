@@ -1,8 +1,8 @@
 # PaintSettings
 
 Reads and writes [SimplePaint](../simple-paint/README.md) materials in programs' JSON files, in
-one format, so that a material can be copied between programs, like from SimplePaintDemo's
-`Paint.json` into another program's `Settings.json`:
+one format, so that a material can be copied between programs, like from a MeshModeler model's
+paints into another program's `Settings.json`:
 
 ```json
 {

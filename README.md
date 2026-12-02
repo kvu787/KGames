@@ -77,7 +77,6 @@ programs start it.
 | --------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels             |
 | [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput           |
-| [SimplePaintDemo](Program/simple-paint-demo/README.md)    | Edits a SimplePaint material live on a UV sphere                         |
 | [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint |
 | [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it        |
 | [WinUi3Sample](Program/WinUi3Sample/README.md)            | A real WinUI 3 app, in C# and XAML, to compare the UI framework with     |
@@ -129,7 +128,7 @@ root.
 ```powershell
 cargo build --release --workspace
 cargo test --workspace
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --all-scripts
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
 The GPU tests need a GPU with Shader Model 6.0, and run on WARP too. Scripts open the program

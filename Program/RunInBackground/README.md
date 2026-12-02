@@ -8,9 +8,9 @@ locked, which works the same.
 
 ```powershell
 Program\RunInBackground\RunInBackground.ps1 game-input-demo
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --display KXGR16 --keep-open
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --script Test\simple-paint-demo\Scripts\DragSlider.json
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --all-scripts
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --display KXGR16 --keep-open
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --script Test\ui-showcase\Scripts\Sliders.json
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
 The program opens with `--display`, `--no-activate`, `--no-input` and `--vsync`, which every
@@ -99,4 +99,4 @@ an error, which includes expectations in the script that weren't met, if it runs
 RunInBackground prints whether each script passed, and the frames it captured. Each script's
 folder in `target\RunInBackground\<program>` has its captures, as `<name>.png`, the program's
 state at each, as `<name>.json`, and `Output.log` and `Errors.log`. Files that the program
-writes, like SimplePaintDemo's `Paint.json`, go there too, not in the program's folder.
+writes, like MeshModeler's models, go there too, not in the program's folder.

@@ -25,7 +25,6 @@ pub trait Subject {
 }
 
 pub struct Showcase;
-pub struct SimplePaint;
 pub struct Modeler {
     pub levels: u32,
 }
@@ -46,16 +45,6 @@ impl Subject for Showcase {
     }
     fn make(&self) -> Headless<Self::P> {
         Headless::new(ui_showcase::showcase::Showcase::default())
-    }
-}
-
-impl Subject for SimplePaint {
-    type P = simple_paint_demo::demo::Demo;
-    fn name(&self) -> &'static str {
-        "SimplePaintDemo"
-    }
-    fn make(&self) -> Headless<Self::P> {
-        Headless::new(simple_paint_demo::demo::Demo::new(simple_paint::Parameters::default(), scratch("Paint.json")))
     }
 }
 
@@ -178,7 +167,6 @@ pub fn frames(budget: Budget) -> Vec<Measurement> {
         steady(&Showcase, budget),
         moving(&Showcase, budget),
         first(&Showcase, budget),
-        steady(&SimplePaint, budget),
         steady(&Modeler { levels: 0 }, budget),
         steady(&Modeler { levels: 4 }, budget),
         moving(&Modeler { levels: 4 }, budget),
@@ -195,7 +183,6 @@ pub fn draws(budget: Budget) -> Vec<Measurement> {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).expect("a GPU");
     let mut all = Vec::new();
     all.extend(draw(&Showcase, &mut gpu, budget));
-    all.extend(draw(&SimplePaint, &mut gpu, budget));
     all.extend(draw(&Modeler { levels: 4 }, &mut gpu, budget));
     all.extend(draw(&GameInput, &mut gpu, budget));
     all.extend(draw(&Racing, &mut gpu, budget));

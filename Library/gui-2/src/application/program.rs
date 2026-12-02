@@ -79,7 +79,7 @@ pub trait Program {
 // Ctrl+Shift+Alt+F10 and the PerfBar's button switch it.
 #[derive(Clone, Debug)]
 pub struct Options {
-    // The program's name, like "SimplePaintDemo".
+    // The program's name, like "SpinningCarTest2".
     pub name: &'static str,
     // The program's folder, which has its Settings.json: env!("CARGO_MANIFEST_DIR").
     pub folder: &'static str,
