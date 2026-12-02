@@ -72,9 +72,22 @@
   // Sets exactRgb to the 24-bit color that pos is exactly, if it is one, or else to null. A drag can
   // land on one, mostly at the square's edges and corners and the slider's ends, where the pointer
   // is clamped to exactly 0 or 1: the bottom edge is black, the top-left corner white, and so on.
+  //
+  // It can also land on one in between, a whole number of pixels from the top, but dividing by the
+  // picker's height can leave pos off from it by about 1e-16, as on a 360 px slider, where 300 px
+  // from the top is 59.999999999999986 degrees. So a pos within EXACT_TOLERANCE of a color counts as
+  // that color, and moves onto its exact position. Distinct 24-bit colors are at least 1/1530 apart,
+  // so the tolerance can't mistake one for another.
+  const EXACT_TOLERANCE = 1e-12;
+
   function updateExactness() {
     const nearest = ColorMath.snapToNearestPosition(pos);
-    exactRgb = ColorMath.pickerDistance(pos, nearest) === 0 ? nearest.rgb : null;
+    if (ColorMath.pickerDistance(pos, nearest) <= EXACT_TOLERANCE) {
+      pos = { h: nearest.h, s: nearest.s, v: nearest.v };
+      exactRgb = nearest.rgb;
+    } else {
+      exactRgb = null;
+    }
   }
 
   // How far snapping from pos to next would move the handles, in CSS pixels.
