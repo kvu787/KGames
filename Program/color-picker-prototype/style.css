@@ -134,13 +134,32 @@ h1 {
 
 /* While dragging, where each mode would leave the handles on release: mode 1 where the pointer is,
    and modes 2 and 3 where they would snap to. Each marker is a point, with a badge saying which mode
-   it is. picker.js places the badges, so that they stay inside the square or the slider. */
+   it is. picker.js places the badges, so that they stay inside the square or the slider.
+
+   Each mode has its color: red for mode 1, green for mode 2 and blue for mode 3. The badges' text is
+   black or white, whichever is easier to read on that color. The dots, the lines and the badges have
+   a white and then a black outline, so that they show on any color in the square or the slider. */
 .marker {
   position: absolute;
   width: 0;
   height: 0;
   z-index: 1;
   pointer-events: none;
+}
+
+.marker.mode-1 {
+  --marker-color: #ff0000;
+  --marker-text: #000000;
+}
+
+.marker.mode-2 {
+  --marker-color: #00ff00;
+  --marker-text: #000000;
+}
+
+.marker.mode-3 {
+  --marker-color: #0000ff;
+  --marker-text: #ffffff;
 }
 
 .marker[hidden] {
@@ -153,8 +172,9 @@ h1 {
   height: 16px;
   border: 1px solid #fff;
   border-radius: 3px;
-  background: #1f1f1f;
-  color: #fff;
+  background: var(--marker-color);
+  box-shadow: 0 0 0 1px #000;
+  color: var(--marker-text);
   font: 600 11px/14px system-ui, sans-serif;
   text-align: center;
 }
@@ -168,8 +188,8 @@ h1 {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8);
+  background: var(--marker-color);
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
 }
 
 /* On the slider: a line across a third of it at the hue, the left third for mode 1, the middle
@@ -187,8 +207,8 @@ h1 {
   top: -1px;
   width: calc(100% / 3);
   height: 2px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.8);
+  background: var(--marker-color);
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
 }
 
 .hue-marker.mode-1::before,
