@@ -2,8 +2,8 @@
 // mice, which are all the input there is. The main loop reads them once a
 // frame, right before the frame, and turns what they read into the
 // interface's events (input/reader.rs). Programs that show the devices
-// themselves, like GameInputDemo, read the same frame's readings and device
-// events from here, through Startup::devices, and run gamepads' motors.
+// themselves read the same frame's readings and device events from here,
+// through Startup::devices.
 //
 // GameInput's input is readings, not presses and releases: each reading is a
 // snapshot of one device's whole state, with the time that it came. GameInput
@@ -321,13 +321,6 @@ impl Devices {
     // of focus.
     pub fn focused(&self) -> bool {
         self.focused
-    }
-
-    // Runs a gamepad's motors, or stops them with None.
-    pub fn set_rumble(&mut self, device: usize, params: Option<&GameInputRumbleParams>) {
-        if let Some((object, _)) = self.known.iter().find(|(_, known)| known.id == device) {
-            unsafe { object.SetRumbleState(params.map(|params| params as *const _)) };
-        }
     }
 
     // The device's data, from what's known about it, or from GameInput.

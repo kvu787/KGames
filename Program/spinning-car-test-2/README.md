@@ -88,7 +88,8 @@ of the car and for the sphere, in the format of
 
 A setting that's wrong, like a material that SimplePaint rejects, keeps its default, and the
 card says what's wrong with it. Tune a material in
-[SimplePaintDemo](../simple-paint-demo/README.md), save it, and copy it from its `Paint.json`.
+[MeshModeler](../mesh-modeler/README.md), save the model, and copy the paint from its
+`Models/<name>.json`.
 
 ## Testing
 

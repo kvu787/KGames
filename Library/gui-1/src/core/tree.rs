@@ -30,7 +30,6 @@ pub enum TooltipLine {
     Text(String),
     // A label and its value, in two columns.
     Pair(String, String),
-    Mono(String),
     Separator,
 }
 
@@ -45,10 +44,6 @@ impl TooltipLine {
 
     pub fn pair(label: impl Into<String>, value: impl Into<String>) -> Self {
         TooltipLine::Pair(label.into(), value.into())
-    }
-
-    pub fn mono(text: impl Into<String>) -> Self {
-        TooltipLine::Mono(text.into())
     }
 }
 
@@ -211,21 +206,6 @@ impl<M: 'static> Element<M> {
         self
     }
 
-    pub fn tooltip_lines(mut self, lines: Vec<TooltipLine>) -> Self {
-        self.tooltip = Some(Tooltip {
-            lines,
-            max_width: crate::design::controls::TOOLTIP_MAX_WIDTH,
-        });
-        self
-    }
-
-    // A tooltip with more in it than WinUI's 320 pixels hold well, up to
-    // `max_width` wide.
-    pub fn tooltip_wide(mut self, lines: Vec<TooltipLine>, max_width: f32) -> Self {
-        self.tooltip = Some(Tooltip { lines, max_width });
-        self
-    }
-
     // A menu that opens at the pointer when it's right-clicked.
     pub fn context_menu(mut self, items: Vec<MenuItem<M>>) -> Self {
         self.context_menu = Some(items);
@@ -240,11 +220,6 @@ impl<M: 'static> Element<M> {
     // The same, on an element that's in a tree.
     pub fn set_enabled(&mut self, enabled: bool) -> &mut Self {
         self.enabled = enabled;
-        self
-    }
-
-    pub fn set_label(&mut self, label: impl Into<String>) -> &mut Self {
-        self.label = Some(label.into());
         self
     }
 

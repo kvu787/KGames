@@ -13,8 +13,8 @@ fn assert_near(actual: &[f32], expected: &[f32]) {
     );
 }
 
-// MinimalSceneTest's camera, 5 units along BACKWARD from the origin: 47.5
-// degrees above the horizon, and 30 degrees from +Z toward +X.
+// A camera 5 units along BACKWARD from the origin: 47.5 degrees above the
+// horizon, and 30 degrees from +Z toward +X.
 const RIGHT: Vector3 = [0.8660254, 0.0, -0.5];
 const UP: Vector3 = [-0.36863866, 0.6755902, -0.63850087];
 const BACKWARD: Vector3 = [0.3377951, 0.7372773, 0.5850783];

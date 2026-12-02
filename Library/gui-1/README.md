@@ -104,9 +104,9 @@ in its last step, after its
 events, and is 0 in the steps before it, so a simulation that `input` ticks every step, and moves
 by `ui.delta()`, moves once a frame, by the frame's time, with every event of the frame applied
 before it moves. A simulation that keeps a clock of its own takes `ui.time()` in the frame's last
-step, as Platformer's and Veehiicuul's do, so that it moves by exactly the frame's delta. That holds
-only if a tick of no time moves nothing: a simulation skips its step when no time passed, and still
-takes the step's one-off presses, like a jump, as Platformer does. `ui.last_step()` says whether a
+step, as Veehiicuul's does, so that it moves by exactly the frame's delta. That holds only if a
+tick of no time moves nothing: a simulation skips its step when no time passed, and still takes
+the step's one-off presses, like a jump. `ui.last_step()` says whether a
 step is its frame's last, for what a program does once a frame, after all of its input, like
 reading the devices' readings itself, as GameInputDemo does. A frame without input, or with one
 event that does something, like a press or a key, is one step, like most frames. A key's press and
@@ -187,7 +187,8 @@ frame's state through `Interface`'s getters, like `theme()`, `time()`, `input()`
 | `Expander`                         | Expander                  | A header that shows and hides what's under it                   |
 | `InfoBar`                          | InfoBar                   | Informational, success, warning or error; closable              |
 | `ScrollArea`, `ScrollBar`          | ScrollViewer              | Content taller than its area, with the wheel                    |
-| `Element::tooltip`, `tooltip_wide` | ToolTip                   | 0.5 s after the pointer gets on it, above it; wider if asked    |
+| `Element::tooltip`                 | ToolTip                   | 0.5 s after the pointer gets on it, above it; wider with        |
+|                                    |                           | `set_tooltip_wide`                                              |
 | `ProgressBar`, `ProgressRing`      | ProgressBar, ProgressRing | Determinate, or of unknown length                               |
 | `Tree::card`                       | Card                      | A card with children; `with_view` leaves a hole for 3D          |
 | `Tree::sized_card`                 | Card                      | A card as tall as its content                                   |
@@ -197,13 +198,12 @@ frame's state through `Interface`'s getters, like `theme()`, `time()`, `input()`
 | `Canvas`                           |                           | Draws a program's own graphics, with the frame's `Painter`      |
 | `CursorView`                       |                           | One of the pointer's looks, `Cursor::ALL`, as a picture         |
 | `Cover`, `Group`                   |                           | A surface that stops the pointer, and a bare grouping           |
-| `Tree::info_card`                  |                           | A test program's floating card: frame rate, GPU, display, keys  |
 | `Form`                             |                           | Lays a card's content out top to bottom, with headers           |
 | `Keycaps`, `Badge`, `Divider`      | InfoBadge, and others     | Keycaps of shortcuts, counts on a pill, and lines               |
 | `Text`, `Field`, `Swatch`, `Spans` |                           | Labels, captions, label-value rows, color squares, mixed runs   |
 
-`tree.add(...)` returns the element, whose `set_enabled`, `set_tooltip`, `set_label` and
-`set_context_menu` say more about it. A container's children, like a card's, inherit its enabling,
+`tree.add(...)` returns the element, whose `set_enabled`, `set_tooltip` and `set_context_menu`
+say more about it. A container's children, like a card's, inherit its enabling,
 so a disabled card can't have a working widget.
 A widget that takes the wheel says so in its `Sense` - `takes_wheel()`, like a slider's, or
 `takes_wheel_while_focused()`, like a number box's and its buttons', while the box has focus - so

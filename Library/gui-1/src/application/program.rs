@@ -84,7 +84,7 @@ pub trait Program {
 // otherwise, and F9 and Ctrl+Shift+Alt+F10 switch them.
 #[derive(Clone, Debug)]
 pub struct Options {
-    // The program's name, like "SimplePaintDemo".
+    // The program's name, like "GameInputDemo".
     pub name: &'static str,
     // The program's folder, which has its Settings.json: env!("CARGO_MANIFEST_DIR").
     pub folder: &'static str,

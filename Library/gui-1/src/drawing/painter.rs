@@ -426,21 +426,6 @@ impl<'a> Painter<'a> {
 
     // A line `width` wide, with round ends.
     pub fn line(&mut self, from: Point, to: Point, width: f32, color: Color) {
-        self.segment(from, to, width, color, true);
-    }
-
-    // A line `width` wide, with square ends that stop at its points.
-    pub fn line_flat(&mut self, from: Point, to: Point, width: f32, color: Color) {
-        self.segment(from, to, width, color, false);
-    }
-
-    pub fn polyline(&mut self, points: &[Point], width: f32, color: Color) {
-        for pair in points.windows(2) {
-            self.line(pair[0], pair[1], width, color);
-        }
-    }
-
-    fn segment(&mut self, from: Point, to: Point, width: f32, color: Color, round: bool) {
         // Only the part in the clip is drawn, so that a line that reaches far
         // past the window, like a grid's in a zoomed view, isn't a huge quad.
         let Some((from, to)) = clip_segment(from, to, self.clip().expand(width)) else {
@@ -450,11 +435,17 @@ impl<'a> Painter<'a> {
             KIND_LINE,
             Instance {
                 bounds: [from.x, from.y, to.x, to.y],
-                radii: [width, if round { 1.0 } else { 0.0 }, 0.0, 0.0],
+                radii: [width, 0.0, 0.0, 0.0],
                 colors: [color.pack_premultiplied(), 0, 0, 0],
                 ..Default::default()
             },
         );
+    }
+
+    pub fn polyline(&mut self, points: &[Point], width: f32, color: Color) {
+        for pair in points.windows(2) {
+            self.line(pair[0], pair[1], width, color);
+        }
     }
 
     // A convex polygon, like a hexagon or a triangle, with its corners in

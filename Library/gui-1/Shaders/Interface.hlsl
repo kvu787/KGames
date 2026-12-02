@@ -191,13 +191,9 @@ float4 PSMain(Varyings input) : SV_Target {
         float halfWidth = max(width, 1.0) * 0.5;
         float along = input.local.x;
         float across = input.local.y;
-        float distance;
-        if (input.radii.y > 0.5) {
-            float nearest = clamp(along, 0, segmentLength);
-            distance = length(float2(along - nearest, across)) - halfWidth;
-        } else {
-            distance = max(abs(across) - halfWidth, max(-along, along - segmentLength));
-        }
+        // Round ends: how far the point is from the segment's nearest point.
+        float nearest = clamp(along, 0, segmentLength);
+        float distance = length(float2(along - nearest, across)) - halfWidth;
         return unpack(input.colors.x) * coverage(distance) * min(width, 1.0);
     }
 

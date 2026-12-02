@@ -8,9 +8,9 @@ locked, which works the same.
 
 ```powershell
 Program\RunInBackground\RunInBackground.ps1 game-input-demo
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --display KXGR16 --keep-open
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --script Test\simple-paint-demo\Scripts\DragSlider.json
-Program\RunInBackground\RunInBackground.ps1 simple-paint-demo --all-scripts
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --display KXGR16 --keep-open
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --script Test\ui-showcase\Scripts\Sliders.json
+Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
 The program opens with `--display`, `--no-activate`, `--no-input` and `--vsync`, which every
@@ -54,12 +54,6 @@ job's limits until it's stopped.
 The script only runs `RunInBackground.cs`, a .NET file-based app, with `dotnet run`, which
 builds it into its own cache first. It needs the .NET 10 SDK.
 
-A program with a `.csproj` in its folder, like [WinUi3Sample](../WinUi3Sample/README.md), is a
-WinUI 3 app instead, which `dotnet build` builds, into `target\DotNet`. It opens with `--display`
-and `--no-activate` alone, as it has no GameInput or vertical sync to turn off, and doesn't run
-scripts. WinUI 3's menus and flyouts are windows of their own, so its screenshot has the process's
-other windows that show drawn over its own, where they are on the screen.
-
 | Argument              | Value                                                                      |
 | --------------------- | -------------------------------------------------------------------------- |
 | `<program>`           | The program to run, like `game-input-demo`: its folder in `Program`. Its   |
@@ -69,16 +63,14 @@ other windows that show drawn over its own, where they are on the screen.
 | `--screenshot <path>` | Where to save the screenshot, as a PNG.                                    |
 |                       | `target\RunInBackground\<program>.png` by default                          |
 | `--keep-open`         | Leaves the program running after the screenshot                            |
-| `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer, or  |
-|                       | a WinUI 3 app's Debug configuration                                        |
+| `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer      |
 | `--no-vsync`          | Runs without vertical sync, drawing frames as fast as it can. Runs are     |
 |                       | vertically synced by default                                               |
 | `--script <path>`     | Runs the program with a script of input instead, and saves what it         |
 |                       | captures in `target\RunInBackground\<program>\<script>`                    |
 | `--all-scripts`       | Runs every script in `Test\<program>\Scripts`, one at a time               |
 | `--timeout <seconds>` | How long a script may run before it fails. 60 by default                   |
-| `--arguments <text>`  | More arguments for the program, after the others, like WinUi3Sample's      |
-|                       | `"--page Settings --theme Dark"`                                           |
+| `--arguments <text>`  | More arguments for the program, after the others, like `"--theme Dark"`    |
 
 The screenshot is of what the program draws in its window's client area. It comes
 from `PrintWindow`, so it doesn't matter if other windows are in front of the program's. What
@@ -99,4 +91,4 @@ an error, which includes expectations in the script that weren't met, if it runs
 RunInBackground prints whether each script passed, and the frames it captured. Each script's
 folder in `target\RunInBackground\<program>` has its captures, as `<name>.png`, the program's
 state at each, as `<name>.json`, and `Output.log` and `Errors.log`. Files that the program
-writes, like SimplePaintDemo's `Paint.json`, go there too, not in the program's folder.
+writes, like MeshModeler's models, go there too, not in the program's folder.

@@ -1,7 +1,7 @@
 // Laying a card's content out in fixed pixels, top to bottom: a Form gives
 // rows for controls with their headers above them, as XAML's Header puts
-// them, or labels beside them, and headings, captions and gaps between them,
-// adding the text to the tree as it goes. Its `bottom` is where the content
+// them, and headings, captions and gaps between them, adding the text to the
+// tree as it goes. Its `bottom` is where the content
 // ends, for a card that sizes itself.
 //
 // And a 3D view's area, which takes every mouse button and the wheel without
@@ -20,8 +20,6 @@ use crate::widgets::widget::{Reaction, react};
 
 pub struct Form {
     area: Rect,
-    // Labels go beside controls, in a column this wide, or above them.
-    label_width: Option<f32>,
     gap: f32,
     used: f32,
     // Whether everything taken so far fit in the area.
@@ -33,18 +31,9 @@ impl Form {
     pub fn new(area: Rect) -> Self {
         Self {
             area,
-            label_width: None,
             gap: FORM_ROW_GAP,
             used: area.y,
             fits: true,
-        }
-    }
-
-    // Labels beside the controls, in a column `label_width` wide.
-    pub fn beside(area: Rect, label_width: f32) -> Self {
-        Self {
-            label_width: Some(label_width),
-            ..Self::new(area)
         }
     }
 
@@ -62,23 +51,14 @@ impl Form {
         rect
     }
 
-    // A control's row with its label, which goes in the tree: above the
-    // control, or beside it. Returns the control's rectangle, `height` tall.
+    // A control's row with its label above it, which goes in the tree.
+    // Returns the control's rectangle, `height` tall.
     pub fn row<M: 'static>(&mut self, tree: &mut Tree<M>, label: &str, height: f32) -> Rect {
-        match self.label_width {
-            Some(width) => {
-                let row = self.take(height.max(CONTROL_HEIGHT));
-                tree.draw(Rect::new(row.x, row.y, width - SPACE_S, CONTROL_HEIGHT.min(row.height)), Text::label(label));
-                Rect::new(row.x + width, row.y, row.width - width, height)
-            }
-            None => {
-                if !label.is_empty() {
-                    let header = self.area.cut_top(BODY.line_height, TEXT_BOX_HEADER_GAP);
-                    tree.draw(header, Text::label(label));
-                }
-                self.take(height)
-            }
+        if !label.is_empty() {
+            let header = self.area.cut_top(BODY.line_height, TEXT_BOX_HEADER_GAP);
+            tree.draw(header, Text::label(label));
         }
+        self.take(height)
     }
 
     // A control's row of the standard height.

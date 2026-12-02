@@ -152,7 +152,7 @@ fn the_exit_code_comes_back_whole_and_a_crash_is_said_in_full() {
 fn run_in_background_through_run_lightly_says_to_run_it_directly() {
     let run_in_background = concat!(env!("CARGO_MANIFEST_DIR"), r"\..\..\Program\RunInBackground\RunInBackground.ps1");
     let mut command = run_lightly();
-    command.args([run_in_background, "minimal-scene-test"]);
+    command.args([run_in_background, "game-input-demo"]);
     let output = output_within(command, Duration::from_secs(300));
     let errors = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(1), "{errors}");

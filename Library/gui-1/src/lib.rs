@@ -65,7 +65,6 @@ mod widgets {
     pub mod combo_box;
     pub mod dialog;
     pub mod expander;
-    pub mod info_card;
     pub mod info_bar;
     pub mod layout;
     pub mod list_view;
@@ -124,7 +123,6 @@ pub use widgets::combo_box::ComboBox;
 pub use widgets::dialog::{Dialog, DialogArea, DialogResult};
 pub use widgets::expander::{Expander, ExpanderContent};
 pub use widgets::info_bar::{InfoBar, Severity};
-pub use widgets::info_card::InfoCard;
 pub use widgets::layout::{Cover, Form, Group, View, ViewInput};
 pub use widgets::list_view::{ListRows, ListView, WHEEL_ROWS};
 pub use widgets::menu::{MenuBar, MenuItem};

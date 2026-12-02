@@ -299,7 +299,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
-    assert!(files >= 7, "found only {files} programs' Settings.json in {}", programs.display());
+    assert!(files >= 4, "found only {files} programs' Settings.json in {}", programs.display());
 }
 
 #[test]

@@ -11,8 +11,8 @@ else.
 and verification criteria. The Rust/HLSL sources implement that contract, and
 [Test/simple-paint](../../Test/simple-paint) verifies it. Keep the specification, implementation,
 and tests aligned when changing the shader. [Usage.md](Usage.md) explains the controls and
-integration, and [SimplePaintDemo](../../Program/simple-paint-demo/README.md) edits a material
-live on a sphere.
+integration, and [MeshModeler](../../Program/mesh-modeler/README.md) edits materials live on the
+meshes that it paints.
 
 ## Compile a material
 

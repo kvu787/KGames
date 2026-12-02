@@ -43,11 +43,8 @@ dependencies = [
  "json",
  "math",
  "mesh-modeler",
- "minimal-scene-test",
  "polygon-mesh",
  "present-timing",
- "simple-paint",
- "simple-paint-demo",
  "ui-showcase",
  "veehiicuul",
  "windows-api-raw",
@@ -320,31 +317,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "minimal-scene-test"
-version = "0.1.0"
-dependencies = [
- "graphics",
- "gui-1",
- "json",
- "math",
- "meshes",
- "paint-settings",
- "shader-compiler",
- "simple-paint",
- "windows-api-raw",
- "windows-core",
-]
-
-[[package]]
-name = "minimal-scene-test-tests"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "minimal-scene-test",
- "simple-paint",
-]
-
-[[package]]
 name = "paint-settings"
 version = "0.1.0"
 dependencies = [
@@ -359,23 +331,6 @@ dependencies = [
  "json",
  "paint-settings",
  "simple-paint",
-]
-
-[[package]]
-name = "platformer"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "json",
-]
-
-[[package]]
-name = "platformer-tests"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "json",
- "platformer",
 ]
 
 [[package]]
@@ -447,33 +402,6 @@ dependencies = [
  "math",
  "windows-api-raw",
  "windows-core",
-]
-
-[[package]]
-name = "simple-paint-demo"
-version = "0.1.0"
-dependencies = [
- "graphics",
- "gui-1",
- "json",
- "math",
- "meshes",
- "paint-settings",
- "shader-compiler",
- "simple-paint",
- "windows-api-raw",
- "windows-core",
-]
-
-[[package]]
-name = "simple-paint-demo-tests"
-version = "0.1.0"
-dependencies = [
- "gui-1",
- "paint-settings",
- "simple-paint",
- "simple-paint-demo",
- "windows-api-raw",
 ]
 
 [[package]]

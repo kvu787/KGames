@@ -417,11 +417,6 @@ impl Theme {
         }
     }
 
-    // How a color looks over the window's background.
-    pub fn on_background(&self, color: Color) -> Color {
-        color.over(self.background)
-    }
-
     // How a card looks, opaque, over the window's background: what a 3D view
     // in a card should clear to, to match it.
     pub fn card_opaque(&self) -> Color {

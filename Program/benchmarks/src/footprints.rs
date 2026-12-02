@@ -17,7 +17,7 @@ use gui_1::{Draw, Font, Fonts, Headless, Point, Program, Rect, TextStyle, Tree, 
 use polygon_mesh::{Mesh, Shading, primitives};
 
 use crate::harness::Budget;
-use crate::interface::{GameInput, Modeler, Racing, Showcase, SimplePaint, Sphere, Subject};
+use crate::interface::{GameInput, Modeler, Racing, Showcase, Subject};
 use crate::memory::{self, Report, Usage, Video};
 
 // How many frames or runs a benchmark counts at most. A memory benchmark
@@ -144,13 +144,11 @@ pub fn frames(budget: Budget) -> Report {
     let mut all = Vec::new();
     all.extend(program(&Showcase, budget));
     all.push(moving(&Showcase, budget));
-    all.extend(program(&SimplePaint, budget));
     all.extend(program(&Modeler { levels: 0 }, budget));
     all.extend(program(&Modeler { levels: 4 }, budget));
     all.push(moving(&Modeler { levels: 4 }, budget));
     all.extend(program(&GameInput, budget));
     all.extend(program(&Racing, budget));
-    all.extend(program(&Sphere, budget));
     all.push(long(budget));
     Report::of(all)
 }
@@ -298,11 +296,9 @@ pub fn video(_budget: Budget) -> Report {
         note: format!("{} x {} target, over an idle device", WINDOW_WIDTH as u32, WINDOW_HEIGHT as u32),
     });
     video.push(drawn(&Showcase, &mut gpu, &mut target));
-    video.push(drawn(&SimplePaint, &mut gpu, &mut target));
     video.push(drawn(&Modeler { levels: 4 }, &mut gpu, &mut target));
     video.push(drawn(&GameInput, &mut gpu, &mut target));
     video.push(drawn(&Racing, &mut gpu, &mut target));
-    video.push(drawn(&Sphere, &mut gpu, &mut target));
     Report { heap: Vec::new(), video }
 }
 

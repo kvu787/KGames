@@ -35,7 +35,7 @@ use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::hashing::{QuickMap, QuickSet};
 use crate::drawing::painter::{DrawList, Layer, Painter};
 use crate::drawing::text::{Fonts, TextStyle};
-use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton, Shortcut};
+use crate::input::devices::{Gamepad, Key, Modifiers, MouseButton};
 use crate::input::events::{Event, FrameInput, Input};
 
 // What the program runs on, for its bars and its title.
@@ -935,18 +935,6 @@ impl Interface {
         }
     }
 
-    // The target that the pointer is on, and the one with a press, for
-    // widgets built of others.
-    pub fn hovered_target(&self) -> Option<&Target> {
-        let hovered = self.hovered?;
-        self.targets.iter().rev().find(|target| target.id == hovered)
-    }
-
-    pub fn held_target(&self) -> Option<&Target> {
-        let (active, _) = self.active?;
-        self.targets.iter().rev().find(|target| target.id == active)
-    }
-
     // The theme, whose roles color everything: the one this step's view is
     // built in, as the step's toggles leave it.
     pub fn theme(&self) -> &Theme {
@@ -1064,10 +1052,6 @@ impl Interface {
     // Whether the key was pressed with exactly these modifiers, like Ctrl+S.
     pub fn shortcut(&self, modifiers: Modifiers, key: Key) -> bool {
         self.input.modifiers() == modifiers && self.key_pressed(key)
-    }
-
-    pub fn shortcut_pressed(&self, shortcut: Shortcut) -> bool {
-        self.shortcut(shortcut.modifiers, shortcut.key)
     }
 
     // Whether the text field with the name has keyboard focus.
@@ -1403,12 +1387,6 @@ impl<M> Context<'_, M> {
     // Shows a notice under the app bar.
     pub fn notify(&mut self, notice: Notice) {
         self.inner.notices.push(notice);
-    }
-
-    pub fn remove_notice(&mut self, index: usize) {
-        if index < self.inner.notices.len() {
-            self.inner.notices.remove(index);
-        }
     }
 
     // Whether the tree that the step's input was on had a dialog, which
