@@ -78,13 +78,17 @@
   // from the top is 59.999999999999986 degrees. So a pos within EXACT_TOLERANCE of a color counts as
   // that color, and moves onto its exact position. Distinct 24-bit colors are at least 1/1530 apart,
   // so the tolerance can't mistake one for another.
+  //
+  // It checks the color that rounding RGB gives, which is quicker than searching for the nearest
+  // position, and gives the same answer: moving pos by d changes each RGB channel by at most about
+  // 6.2 * 255 * d, so a pos within 1e-12 of a color's position rounds to that color.
   const EXACT_TOLERANCE = 1e-12;
 
   function updateExactness() {
-    const nearest = ColorMath.snapToNearestPosition(pos);
-    if (ColorMath.pickerDistance(pos, nearest) <= EXACT_TOLERANCE) {
-      pos = { h: nearest.h, s: nearest.s, v: nearest.v };
-      exactRgb = nearest.rgb;
+    const rounded = ColorMath.snapToNearestRgb(pos);
+    if (ColorMath.pickerDistance(pos, rounded) <= EXACT_TOLERANCE) {
+      pos = { h: rounded.h, s: rounded.s, v: rounded.v };
+      exactRgb = rounded.rgb;
     } else {
       exactRgb = null;
     }
