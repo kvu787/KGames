@@ -7,7 +7,7 @@
 use crate::core::interaction::{ControlState, Cursor, Interaction, Part, Sense};
 use crate::core::interface::{Interface, Ui};
 use crate::core::tree::{Dispatch, Draw, Parts, Widget};
-use crate::design::controls::{BUTTON_ICON_GAP, BUTTON_ICON_ONLY_WIDTH, BUTTON_PADDING, DROP_DOWN_CHEVRON_GAP, DROP_DOWN_CHEVRON_SIZE, HYPERLINK_PADDING};
+use crate::design::controls::{BUTTON_BORDER, BUTTON_ICON_GAP, BUTTON_ICON_ONLY_WIDTH, BUTTON_PADDING, DROP_DOWN_CHEVRON_GAP, DROP_DOWN_CHEVRON_SIZE, HYPERLINK_PADDING};
 use crate::design::icons::Icon;
 use crate::design::theme::Theme;
 use crate::design::tokens::{BODY, ICON, RADIUS_CONTROL};
@@ -167,7 +167,7 @@ pub(crate) fn draw_button(ctx: &mut Draw, rect: Rect, text: &str, icon: Option<I
     // gradient; pressed and disabled, it's flat.
     let border = colors.border.map(|(elevation, flat)| match state {
         ControlState::Normal | ControlState::PointerOver => elevation.border(theme, rect),
-        ControlState::Pressed | ControlState::Disabled => Border::new(flat.get(state), 1.0),
+        ControlState::Pressed | ControlState::Disabled => Border::new(flat.get(state), BUTTON_BORDER),
     });
     painter.shape(rect, RADIUS_CONTROL, background, border);
     let content = rect.pad(BUTTON_PADDING);
