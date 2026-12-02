@@ -29,7 +29,8 @@ for a given `m` and `c`, the exact hues are every multiple of `60 / c` degrees.
 The "Snap to" menu turns snapping off, or picks what "nearest" means:
 
 - Mode 1 = Off, the default: keeps the HSV value where you let go, which is usually in between 24-bit
-  colors. The panel shows the unrounded RGB values, and the hex value rounded. Under "Would snap
+  colors. The panel then shows the unrounded RGB values, and no hex value, since a color in between
+  24-bit colors takes a snap to get one. Under "Would snap
   to", it also shows the colors that modes 2 and 3 would snap to, and how far each would move the
   handles, updated as you drag. Choosing mode 2 or 3 snaps to the one it shows.
 - Mode 2 = Nearest picker position: the exact color that moves the handles the least,

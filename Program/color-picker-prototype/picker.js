@@ -11,6 +11,8 @@
   const hueHandle = document.getElementById('hue-handle');
   const swatch = document.getElementById('swatch');
   const status = document.getElementById('status');
+  const hexLabel = document.getElementById('hex-label');
+  const hexValue = document.getElementById('hex-value');
   const hexInput = document.getElementById('hex');
   const rgbOut = document.getElementById('rgb');
   const hOut = document.getElementById('h');
@@ -131,6 +133,12 @@
     svHandle.style.left = `${pos.s * 100}%`;
     svHandle.style.top = `${(1 - pos.v) * 100}%`;
     hueHandle.style.top = `${(1 - pos.h / 360) * 100}%`;
+
+    // In mode 1, a color in between 24-bit colors has no hex value: it takes a snap, as in mode 2 or
+    // 3, to get one. So the hex row is left out, rather than showing a rounded one.
+    const hideHex = exactRgb === null && snapMode.value === 'off';
+    hexLabel.hidden = hideHex;
+    hexValue.hidden = hideHex;
 
     if (exactRgb !== null) {
       renderExact();
