@@ -33,18 +33,20 @@ The "Snap to" menu turns snapping off, or picks what "nearest" means:
   24-bit colors takes a snap to get one. Under "Would snap to", it also shows the colors that modes
   2 and 3 would snap to, and how far each would move the handles, updated as you drag. Choosing mode
   2 or 3 snaps to the one it shows.
+- Mode 2 = Nearest picker position: the exact color that moves the handles the least,
+  measured as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the
+  square, so that's in units of the picker's height. It tries every `m` and `c` and, for each, the
+  nearest exact hue, `round(h * c / 60)`, so it's exact. It starts from the mode 3 color, which is
+  always close, so that it can skip the `m` and `c` too far away to beat it: it tries about 250 of
+  the 32,895 pairs, on average.
+- Mode 3 = Nearest RGB value: rounds each sRGB channel. In dark and grayish areas, where few 24-bit
+  colors are, this can move the handles a long way, since a small change in RGB is a large change in
+  hue or saturation there.
 
 Whatever the mode, when the handles are exactly on a 24-bit color's position, the panel says so and
 shows its hex value, even mid-drag. That's mostly at the square's edges and corners and the
 slider's ends, where the pointer is clamped to exactly 0 or 1: the bottom edge is black, for
 example, and the top-left corner white.
-- Mode 2 = Nearest picker position: the exact color that moves the handles the least,
-  measured as the straight-line distance in `(h / 360, s, v)`. The hue slider is as tall as the
-  square, so that's in units of the picker's height. It tries every `m` and `c` and, for each, the
-  nearest exact hue, `round(h * c / 60)`, so it's exact and takes about 33,000 steps.
-- Mode 3 = Nearest RGB value: rounds each sRGB channel. In dark and grayish areas, where few 24-bit
-  colors are, this can move the handles a long way, since a small change in RGB is a large change in
-  hue or saturation there.
 
 The panel shows the exact fractions for `h`, `s` and `v`, and how far the last snap moved the
 handles.

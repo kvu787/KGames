@@ -96,20 +96,33 @@ const ColorMath = (() => {
   // Distance between two picker positions, in units of the picker's height. The hue slider is as
   // tall as the SV square, so this is how far the two handles move, together, in the picker.
   function pickerDistance(a, b) {
+    return Math.sqrt(pickerDistanceSquared(a, b));
+  }
+
+  function pickerDistanceSquared(a, b) {
     const dh = (a.h - b.h) / 360;
     const ds = a.s - b.s;
     const dv = a.v - b.v;
-    return Math.sqrt(dh * dh + ds * ds + dv * dv);
+    return dh * dh + ds * ds + dv * dv;
   }
 
   // Snaps to the exact 24-bit color whose picker position is nearest, so that the handles move as
   // little as possible. It tries each m and c, and for each, the nearest exact hue, which is
-  // round(h * c / 60) * 60 / c, so it's exact and needs only about 33,000 steps.
+  // round(h * c / 60) * 60 / c, so the result is exact.
+  //
+  // It starts from the color that rounding RGB gives, which is always close, so that it can skip
+  // every m, and every c, too far away to beat it. That leaves about 250 of the 32,895 pairs of m
+  // and c to try, on average.
   function snapToNearestPosition(pos) {
     const { h, s, v } = pos;
-    // Black: v = 0, with s and h left as they are.
-    let bestD2 = v * v;
-    let best = { rgb: [0, 0, 0], h, s, v: 0 };
+    let best = snapToNearestRgb(pos);
+    let bestD2 = pickerDistanceSquared(pos, best);
+    // Black: v = 0, with s and h left as they are. The loop below starts at m = 1, so it doesn't
+    // try black, which can be nearer than the RGB-rounded color in dark areas.
+    if (v * v < bestD2) {
+      bestD2 = v * v;
+      best = { rgb: [0, 0, 0], h, s, v: 0 };
+    }
     for (let m = 1; m <= 255; m++) {
       const vm = m / 255;
       const dv = v - vm;
