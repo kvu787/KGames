@@ -146,10 +146,6 @@ impl Rect {
         Self { x, y, width, height }
     }
 
-    pub fn from_origin(origin: Point, size: Size) -> Self {
-        Self::new(origin.x, origin.y, size.width, size.height)
-    }
-
     // The rectangle between two corners, in either order.
     pub fn from_corners(a: Point, b: Point) -> Self {
         let (left, right) = (a.x.min(b.x), a.x.max(b.x));
@@ -206,10 +202,6 @@ impl Rect {
 
     pub fn is_empty(&self) -> bool {
         self.width <= 0.0 || self.height <= 0.0
-    }
-
-    pub fn intersects(&self, other: Rect) -> bool {
-        !self.intersect(other).is_empty()
     }
 
     // The part that's in both, which is empty if they don't overlap.
@@ -504,12 +496,6 @@ impl Color {
 
     pub fn to_linear(&self) -> [f32; 3] {
         [decode_srgb(self.r), decode_srgb(self.g), decode_srgb(self.b)]
-    }
-
-    // Relative luminance, as WCAG defines it.
-    pub fn luminance(&self) -> f32 {
-        let [r, g, b] = self.to_linear();
-        0.2126 * r + 0.7152 * g + 0.0722 * b
     }
 
     // Hue in degrees from 0 to 360, saturation and value from 0 to 1.

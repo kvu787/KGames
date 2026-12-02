@@ -211,21 +211,6 @@ impl<M: 'static> Element<M> {
         self
     }
 
-    pub fn tooltip_lines(mut self, lines: Vec<TooltipLine>) -> Self {
-        self.tooltip = Some(Tooltip {
-            lines,
-            max_width: crate::design::controls::TOOLTIP_MAX_WIDTH,
-        });
-        self
-    }
-
-    // A tooltip with more in it than WinUI's 320 pixels hold well, up to
-    // `max_width` wide.
-    pub fn tooltip_wide(mut self, lines: Vec<TooltipLine>, max_width: f32) -> Self {
-        self.tooltip = Some(Tooltip { lines, max_width });
-        self
-    }
-
     // A menu that opens at the pointer when it's right-clicked.
     pub fn context_menu(mut self, items: Vec<MenuItem<M>>) -> Self {
         self.context_menu = Some(items);

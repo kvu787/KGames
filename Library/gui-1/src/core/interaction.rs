@@ -110,10 +110,6 @@ impl Part {
             _ => None,
         }
     }
-
-    pub fn is_named(&self, name: &str) -> bool {
-        matches!(self, Part::Named(own) if own == name)
-    }
 }
 
 // A widget's area, which the pointer can be on: the whole widget, or one
