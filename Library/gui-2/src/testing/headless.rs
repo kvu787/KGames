@@ -36,7 +36,6 @@ pub struct Headless<P: Program> {
     pending: Vec<Event>,
     // Messages a test sends, applied in the next frame before the input's.
     sent: Vec<P::Message>,
-    gamepad: Gamepad,
     renderer: Option<Renderer>,
     closed: bool,
 }
@@ -49,7 +48,6 @@ impl<P: Program> Headless<P> {
             ui: Interface::load().expect("the interface's files can be read"),
             pending: Vec::new(),
             sent: Vec::new(),
-            gamepad: Gamepad::default(),
             renderer: None,
             closed: false,
         };
@@ -106,7 +104,7 @@ impl<P: Program> Headless<P> {
 
     fn run_frame_of(&mut self, delta: f64) -> &mut Self {
         let mut events = std::mem::take(&mut self.pending);
-        events.push(Event::Gamepad(self.gamepad));
+        events.push(Event::Gamepad(Gamepad::default()));
         let sent = std::mem::take(&mut self.sent);
         let size = self.size();
         let input = FrameInput { delta, events };
@@ -138,7 +136,7 @@ impl<P: Program> Headless<P> {
     // right.
     pub fn unsupported_frame(&mut self, problems: &[String]) -> &mut Self {
         let mut events = std::mem::take(&mut self.pending);
-        events.push(Event::Gamepad(self.gamepad));
+        events.push(Event::Gamepad(Gamepad::default()));
         let size = self.size();
         let input = FrameInput { delta: DEFAULT_FRAME_TIME, events };
         self.ui.frame_of(&unsupported_setup(problems), &input, size);
@@ -271,11 +269,6 @@ impl<P: Program> Headless<P> {
     pub fn queue(&mut self, events: &[Event]) -> &mut Self {
         self.pending.extend_from_slice(events);
         self
-    }
-
-    pub fn set_gamepad(&mut self, gamepad: Gamepad) -> &mut Self {
-        self.gamepad = gamepad;
-        self.run_frame()
     }
 
     // Draws the pointer, as a window's frames do while it keeps Windows'
