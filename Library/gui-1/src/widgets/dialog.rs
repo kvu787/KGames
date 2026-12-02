@@ -1,6 +1,6 @@
 // WinUI's ContentDialog: a box in the middle of the window, over smoke that
 // keeps the page from input, with a title, a message or content of the
-// program's own, and up to three buttons, of which the default is the
+// program's own, and up to three buttons, of which the primary one is the
 // accent's.
 //
 // The program's view adds it while it's open, in the area that `area`
@@ -47,7 +47,6 @@ pub struct Dialog<M> {
     primary: Option<String>,
     secondary: Option<String>,
     close: String,
-    default: Option<DialogResult>,
     width: Option<f32>,
     // How tall the program's own content under the message is.
     content_height: f32,
@@ -83,7 +82,6 @@ impl<M: Clone + 'static> Dialog<M> {
             primary: None,
             secondary: None,
             close: "Close".to_string(),
-            default: None,
             width: None,
             content_height: 0.0,
             on_result: None,
@@ -93,7 +91,6 @@ impl<M: Clone + 'static> Dialog<M> {
     // The primary button, which is the default, in the accent's colors.
     pub fn primary(mut self, text: impl Into<String>) -> Self {
         self.primary = Some(text.into());
-        self.default.get_or_insert(DialogResult::Primary);
         self
     }
 
@@ -104,11 +101,6 @@ impl<M: Clone + 'static> Dialog<M> {
 
     pub fn close(mut self, text: impl Into<String>) -> Self {
         self.close = text.into();
-        self
-    }
-
-    pub fn default_button(mut self, button: DialogResult) -> Self {
-        self.default = Some(button);
         self
     }
 
@@ -259,7 +251,7 @@ impl<M: Clone + 'static> Widget<M> for Dialog<M> {
         }
         for (button_rect, result, text) in self.buttons(rect) {
             let part = Part::Named(result.part_name().to_string());
-            let style = if self.default == Some(result) { ButtonStyle::Accent } else { ButtonStyle::Standard };
+            let style = if result == DialogResult::Primary { ButtonStyle::Accent } else { ButtonStyle::Standard };
             let state = look.part_state(&part);
             draw_button(ctx, button_rect, text, None, style, false, false, state);
         }

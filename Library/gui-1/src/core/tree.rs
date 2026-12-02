@@ -30,7 +30,6 @@ pub enum TooltipLine {
     Text(String),
     // A label and its value, in two columns.
     Pair(String, String),
-    Mono(String),
     Separator,
 }
 
@@ -45,10 +44,6 @@ impl TooltipLine {
 
     pub fn pair(label: impl Into<String>, value: impl Into<String>) -> Self {
         TooltipLine::Pair(label.into(), value.into())
-    }
-
-    pub fn mono(text: impl Into<String>) -> Self {
-        TooltipLine::Mono(text.into())
     }
 }
 

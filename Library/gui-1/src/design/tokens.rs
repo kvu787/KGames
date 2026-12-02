@@ -125,8 +125,7 @@ pub const CARD_PADDING: f32 = SPACE_L;
 // with a gap under it.
 pub const CARD_HEADER_HEIGHT: f32 = CONTROL_HEIGHT;
 pub const CARD_HEADER_GAP: f32 = SPACE_S;
-// A card's form rows: a label above a control, or beside it.
-pub const FORM_LABEL_GAP: f32 = SPACE_XS;
+// The gap between a card's form rows.
 pub const FORM_ROW_GAP: f32 = SPACE_M;
 
 // The window's client area in the one supported setup: borderless

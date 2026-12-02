@@ -9,7 +9,7 @@
 use crate::core::interface::Interface;
 use crate::core::tree::{Tooltip, TooltipLine};
 use crate::design::controls::{TOOLTIP_OFFSET, TOOLTIP_PADDING};
-use crate::design::tokens::{CAPTION, CAPTION_STRONG, MONO, RADIUS_CONTROL, SPACE_S, SPACE_XS};
+use crate::design::tokens::{CAPTION, CAPTION_STRONG, RADIUS_CONTROL, SPACE_S, SPACE_XS};
 use crate::drawing::geometry::{Point, Rect, Size};
 use crate::drawing::painter::{Align, Border, Layer};
 
@@ -42,7 +42,6 @@ pub(crate) fn place_tooltip(ui: &mut Interface, tooltip: Tooltip, anchor: Point)
         let (size, line_width) = match line {
             TooltipLine::Heading(text) => (ui.fonts.measure_wrapped(text, CAPTION_STRONG, inner_width), ui.fonts.measure(text, CAPTION_STRONG).width),
             TooltipLine::Text(text) => (ui.fonts.measure_wrapped(text, CAPTION, inner_width), ui.fonts.measure(text, CAPTION).width),
-            TooltipLine::Mono(text) => (ui.fonts.measure_wrapped(text, MONO, inner_width), ui.fonts.measure(text, MONO).width),
             TooltipLine::Pair(_, value) => {
                 let value_width = inner_width - label_width - SPACE_S;
                 (ui.fonts.measure_wrapped(value, CAPTION, value_width), label_width + SPACE_S + ui.fonts.measure(value, CAPTION).width)
@@ -85,9 +84,6 @@ pub(crate) fn draw_tooltip(ui: &mut Interface, tooltip: &PlacedTooltip) {
             }
             TooltipLine::Text(text) => {
                 painter.text_wrapped(row, text, CAPTION, theme.text_primary);
-            }
-            TooltipLine::Mono(text) => {
-                painter.text_wrapped(row, text, MONO, theme.text_primary);
             }
             TooltipLine::Pair(label, value) => {
                 painter.text_in(Rect::new(row.x, row.y, label_width, CAPTION.line_height), label, CAPTION, theme.text_secondary, Align::Start);

@@ -35,7 +35,6 @@ pub(crate) struct FieldSettings {
     pub placeholder: String,
     pub button: Option<Icon>,
     pub max_length: Option<usize>,
-    pub clear_button: bool,
     pub accept: Option<fn(char) -> bool>,
     // Room at its right end for controls of another widget's, like a number
     // box's spin buttons, and at its left, like a color field's swatch.
@@ -52,7 +51,6 @@ impl Default for FieldSettings {
             placeholder: String::new(),
             button: None,
             max_length: None,
-            clear_button: true,
             accept: None,
             trailing: 0.0,
             leading: 0.0,
@@ -106,11 +104,6 @@ impl<M: Clone + 'static> TextBox<M> {
     // At most this many characters.
     pub fn max_length(mut self, length: usize) -> Self {
         self.settings.max_length = Some(length);
-        self
-    }
-
-    pub fn without_clear_button(mut self) -> Self {
-        self.settings.clear_button = false;
         self
     }
 
@@ -202,7 +195,7 @@ pub(crate) struct Edited {
 // in sight, as each step's tree is laid out, so that a press in the next step
 // lands on the text where it is then, after typing in the same frame.
 pub(crate) fn field_parts(ctx: &mut Parts, text: &str, settings: &FieldSettings) {
-    let clear_shown = settings.clear_button && ctx.is_focused() && !text.is_empty() && ctx.enabled();
+    let clear_shown = ctx.is_focused() && !text.is_empty() && ctx.enabled();
     let layout = field_layout(ctx.rect(), settings, clear_shown);
     let sense = Sense {
         wheel: settings.wheel,
@@ -234,7 +227,7 @@ pub(crate) fn field_parts(ctx: &mut Parts, text: &str, settings: &FieldSettings)
 pub(crate) fn field_interact<M>(text: &str, settings: &FieldSettings, interaction: &Interaction, ctx: &mut Dispatch<M>) -> Edited {
     let mut edited = Edited::default();
     let hit = interaction.whole();
-    let clear_shown = settings.clear_button && ctx.is_focused() && !text.is_empty() && ctx.enabled();
+    let clear_shown = ctx.is_focused() && !text.is_empty() && ctx.enabled();
     let content = field_layout(ctx.rect(), settings, clear_shown).content;
     let now = ctx.time();
     let mut text = text.to_string();
@@ -297,7 +290,7 @@ pub(crate) fn field_draw(ctx: &mut Draw, text: &str, settings: &FieldSettings) {
     let focused = ctx.focused();
     let enabled = ctx.enabled();
     let now = ctx.time();
-    let clear_shown = settings.clear_button && focused && !text.is_empty() && enabled;
+    let clear_shown = focused && !text.is_empty() && enabled;
     let layout = field_layout(rect, settings, clear_shown);
     let content = layout.content;
     let text_y = (rect.center().y - BODY.line_height / 2.0).round();
