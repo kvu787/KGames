@@ -8,14 +8,18 @@
     { "Frame": 4, "Press": "CursorButton" },
     { "Frame": 4, "Expect": { "Interface": { "CursorMode": "GameInput" } } },
     { "Frame": 5, "Release": true },
-    { "Frame": 6, "Press": "VSyncButton" },
-    { "Frame": 6, "Expect": { "Interface": { "VerticalSync": false } } },
-    { "Frame": 6, "Capture": "VSyncOff" },
-    { "Frame": 7, "Release": true },
-    { "Frame": 8, "Press": "VSyncButton" },
-    { "Frame": 8, "Expect": { "Interface": { "VerticalSync": true } } },
-    { "Frame": 9, "Release": true },
-    { "Frame": 10, "Press": "CloseButton" },
-    { "Frame": 10, "Capture": "Closing" }
+    { "Frame": 6, "Key": "Ctrl+Shift+Alt+F11" },
+    { "Frame": 6, "Expect": { "Interface": { "CursorMode": "Windows" } } },
+    { "Frame": 8, "Key": "Ctrl+Shift+Alt+F11" },
+    { "Frame": 8, "Expect": { "Interface": { "CursorMode": "GameInput" } } },
+    { "Frame": 10, "Press": "VSyncButton" },
+    { "Frame": 10, "Expect": { "Interface": { "VerticalSync": false } } },
+    { "Frame": 10, "Capture": "VSyncOff" },
+    { "Frame": 11, "Release": true },
+    { "Frame": 12, "Press": "VSyncButton" },
+    { "Frame": 12, "Expect": { "Interface": { "VerticalSync": true } } },
+    { "Frame": 13, "Release": true },
+    { "Frame": 14, "Press": "CloseButton" },
+    { "Frame": 14, "Capture": "Closing" }
   ]
 }

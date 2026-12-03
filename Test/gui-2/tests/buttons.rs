@@ -1,7 +1,9 @@
 // The window's buttons at the PerfBar's right end, for its cursor mode,
 // vertical sync and closing (widgets/buttons.rs): each drawn as its sprite,
 // where gui.aseprite draws it, and acting as the left mouse button goes down
-// on it, on that frame, with a press that the program doesn't get.
+// on it, on that frame, with a press that the program doesn't get. And the
+// interface's shortcuts that do what two of them do, Ctrl+Shift+Alt+F10 and
+// Ctrl+Shift+Alt+F11.
 
 use aseprite::Canvas;
 use gui_2::drawing::painter::SOLID;
@@ -199,6 +201,67 @@ fn f10_otherwise_is_only_a_key() {
     app.send(&[Event::KeyPressed(Key::F10), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F10)]);
     assert!(app.vertical_sync());
     assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
+}
+
+// Ctrl+Shift+Alt+F11 does what the cursor button does, on the frame of its
+// press, which draws the pointer, or doesn't, as the new mode has it, while
+// the window keeps Windows' cursor. The program gets the modifiers, but
+// neither F11's press nor its release.
+#[test]
+fn ctrl_shift_alt_f11_switches_the_cursor_s_mode_and_never_reaches_the_program() {
+    let mut app = new_app();
+    app.draw_pointer(true).move_point(AWAY);
+    assert!(app.ui.draw_list().pointer().is_some());
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F11)]);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
+    assert!(app.ui.draw_list().pointer().is_none(), "Windows draws its own cursor");
+    assert_eq!(interface_state(&app, "CursorMode"), Value::from("Windows"));
+    assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
+    assert!(!app.ui.input().key_down(Key::F11));
+    app.send(&[Event::KeyReleased(Key::F11)]);
+    assert!(app.ui.input().keys_released().is_empty());
+    assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
+    app.send(&[Event::KeyPressed(Key::F11)]);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
+    assert!(app.ui.draw_list().pointer().is_some());
+    assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
+}
+
+// F11 alone, with fewer of the modifiers, or pressed before them, is a key
+// like any other, which switches nothing.
+#[test]
+fn f11_otherwise_is_only_a_key() {
+    let mut app = new_app();
+    app.send(&[Event::KeyPressed(Key::F11), Event::KeyReleased(Key::F11)]);
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F11), Event::KeyReleased(Key::F11)]);
+    app.send(&[Event::KeyPressed(Key::F11), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F11)]);
+    assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
+    assert_eq!(app.program.keys, [Key::F11, Key::CONTROL, Key::ALT, Key::F11, Key::F11, Key::SHIFT]);
+}
+
+// Each switch of a frame switches the mode, by the shortcut or the button,
+// so two leave it as the frame found it.
+#[test]
+fn two_switches_in_a_frame_cancel_out() {
+    let mut app = new_app();
+    app.queue(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT)])
+        .queue(&[Event::KeyPressed(Key::F11), Event::KeyReleased(Key::F11), Event::KeyPressed(Key::F11)])
+        .frame();
+    assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
+    let at = app.area("CursorButton").center();
+    app.queue(&[Event::KeyReleased(Key::F11), Event::KeyPressed(Key::F11)]).queue_move(at).queue(&[PRESS]).frame();
+    assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput);
+    assert_eq!(app.program.presses, 0);
+}
+
+// A script presses Ctrl+Shift+Alt+F11 like any of the interface's shortcuts.
+#[test]
+fn a_script_can_press_ctrl_shift_alt_f11() {
+    let presses = [r#"{ "Frame": 1, "Key": "Ctrl+Shift+Alt+F11" }"#, r#"{ "Frame": 1, "Hold": ["Ctrl", "Shift", "Alt"] }, { "Frame": 2, "Key": "F11" }"#];
+    for steps in presses {
+        let script = format!(r#"{{ "Steps": [ {steps} ] }}"#);
+        assert!(gui_2::Script::parse(&script).is_ok(), "{steps}");
+    }
 }
 
 // The frame that switches the mode draws the pointer, or doesn't, as the new

@@ -16,22 +16,17 @@
 //   and platform/cursor.rs).
 //   Only mice's relative motion counts, not the absolute positions of a pen
 //   or a touch screen.
-// - In Windows' cursor mode, which Ctrl+Shift+Alt+F11 switches to, the
-//   mice's motion moves nothing, and Windows' cursor moves the pointer
-//   instead, to where the window found it went, with Event::PointerMoved,
-//   at the time it found it, which can be a little after the cursor moved,
-//   while the mice's input reaches the interface. Their buttons and wheels
-//   still come from their readings. The press of Ctrl+Shift+Alt+F11 changes
-//   the mode from its point in the stream on: the mice's motion before it
-//   moves the pointer, and Windows' cursor after it, or the other way
-//   around. Windows' cursor's moves come only while the window is in
-//   Windows' cursor mode, which it switches to as the frame's input left it
-//   once the frame has had it, so a frame that switches to it has none
-//   after its press, and Windows' cursor shows where the frame left the
-//   pointer. The PerfBar's cursor button switches the mode too, which the
-//   interface finds after the reader has read the frame's input (see
-//   core/interface.rs), so what moves the pointer changes from the next
-//   frame's input on.
+// - In Windows' cursor mode, the mice's motion moves nothing, and Windows'
+//   cursor moves the pointer instead, to where the window found it went,
+//   with Event::PointerMoved, at the time it found it, which can be a little
+//   after the cursor moved, while the mice's input reaches the interface.
+//   Their buttons and wheels still come from their readings.
+// - A frame's input is all read in one cursor mode: the window's as the
+//   frame starts, which the frame before left it in. Ctrl+Shift+Alt+F11 and
+//   the PerfBar's cursor button, which switch the mode, are the interface's
+//   (see core/interface.rs), so F11's press is a key like any other here. The
+//   frame that switches is drawn in the new mode, which the window takes on,
+//   and reads the next frame's input in.
 //   A mouse's motion and wheels are running totals, which only its readings
 //   with relative positions have: GameInput gives each mouse a reading as
 //   focus goes that has none, and whose totals are 0, and goes on adding up
@@ -51,11 +46,9 @@
 // - A gamepad is known from when it connects, and a device that's unplugged
 //   lets go of what it held after the frame's readings, as GameInput doesn't
 //   say when it went.
-// - Ctrl+Shift+Alt+F12 and Ctrl+Shift+Alt+F11 are the platform's, and never
-//   reach the interface: F12's press while the interface has Ctrl, Shift and
-//   Alt held quits, and F11's switches the cursor's mode (see
-//   platform/cursor.rs), from that point in the stream on. F12 and F11
-//   alone, or with fewer of them, are keys like any other.
+// - Ctrl+Shift+Alt+F12 is the platform's, and never reaches the interface:
+//   F12's press while the interface has Ctrl, Shift and Alt held quits. F12
+//   alone, or with fewer of them, is a key like any other.
 // - The mice's input reaches the interface only while the window keeps
 //   Windows' cursor, hidden or, in Windows' cursor mode, shown (see
 //   platform/cursor.rs): not while it doesn't, when Windows' arrow moves
@@ -110,9 +103,6 @@ pub struct FrameRead {
     // events are what came before it, which happen, and nothing after it
     // does.
     pub quit: bool,
-    // The cursor's mode as the frame's input leaves it, which
-    // Ctrl+Shift+Alt+F11 switches, for the window to take on.
-    pub cursor_mode: CursorMode,
 }
 
 // A keyboard's held keys.
@@ -173,7 +163,8 @@ pub struct InputReader {
     placed: Option<Point>,
     // Whether Ctrl+Shift+Alt+F12 was pressed in the frame.
     quit: bool,
-    // The cursor's mode at this point in the frame's input.
+    // The cursor's mode that the whole frame's input is read in: the
+    // window's as the frame starts.
     cursor_mode: CursorMode,
 }
 
@@ -374,7 +365,6 @@ impl InputReader {
             self.reading(*time, reading, &mut frame);
             if self.quit {
                 frame.quit = std::mem::take(&mut self.quit);
-                frame.cursor_mode = self.cursor_mode;
                 return frame;
             }
         }
@@ -411,7 +401,6 @@ impl InputReader {
         if self.gamepad && self.focused {
             self.send_gamepad(&mut frame.events);
         }
-        frame.cursor_mode = self.cursor_mode;
         frame
     }
 
@@ -632,8 +621,6 @@ impl InputReader {
                     let shortcut = Shortcut::new(self.modifiers_sent(), key);
                     if shortcut == Shortcut::QUIT {
                         self.quit = true;
-                    } else if shortcut == Shortcut::TOGGLE_CURSOR {
-                        self.cursor_mode = self.cursor_mode.other();
                     } else {
                         events.push(Event::KeyPressed(key));
                         self.keys_sent[code] = true;

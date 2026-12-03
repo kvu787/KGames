@@ -148,14 +148,14 @@ impl Interface {
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own shortcut,
-    // Ctrl+Shift+Alt+F10, and buttons, and then what `step` does. Once a step
-    // closes the window, with the PerfBar's button or Context::close, the
-    // frame's later steps don't happen: their input came after the program
-    // closed, and mustn't change what it closed with. The frame's time is the
-    // frames' deltas added up, which every step sees, and the PerfBar takes
-    // what's known about the frames presented so far, so that it goes on
-    // measuring whatever the window shows.
+    // steps: each step's input, the interface's own shortcuts,
+    // Ctrl+Shift+Alt+F10 and Ctrl+Shift+Alt+F11, and buttons, and then what
+    // `step` does. Once a step closes the window, with the PerfBar's button
+    // or Context::close, the frame's later steps don't happen: their input
+    // came after the program closed, and mustn't change what it closed with.
+    // The frame's time is the frames' deltas added up, which every step sees,
+    // and the PerfBar takes what's known about the frames presented so far,
+    // so that it goes on measuring whatever the window shows.
     fn run_steps(&mut self, input: &FrameInput, size: Size, mut step: impl FnMut(&mut Interface)) {
         no_platform_shortcut(self.input.modifiers(), &input.events);
         let time = self.input.time + input.delta.max(0.0);
@@ -177,6 +177,9 @@ impl Interface {
             // from this very frame; the loop re-reads the truth after.
             if self.input.vertical_sync_shortcut() {
                 self.toggle_vertical_sync();
+            }
+            if self.input.cursor_shortcut() {
+                self.toggle_cursor_mode();
             }
             self.press_bar_button();
             step(self);
@@ -203,7 +206,7 @@ impl Interface {
         };
         self.input.take_press(MouseButton::Left);
         match button {
-            BarButton::Cursor => self.environment.cursor_mode = self.environment.cursor_mode.other(),
+            BarButton::Cursor => self.toggle_cursor_mode(),
             BarButton::VerticalSync => self.toggle_vertical_sync(),
             BarButton::Close => self.requests.push(Request::Close),
         }
@@ -287,6 +290,15 @@ impl Interface {
     pub(crate) fn toggle_vertical_sync(&mut self) {
         self.environment.vertical_sync = !self.environment.vertical_sync;
         self.requests.push(Request::ToggleVerticalSync);
+    }
+
+    // Switches the cursor's mode, as Ctrl+Shift+Alt+F11 and the PerfBar's
+    // button do. The frame is drawn in the new mode, which the window takes
+    // on before it's presented, but every frame's mouse input is read in one
+    // mode, the one it starts in (see input/reader.rs), so the new mode reads
+    // the next frame's.
+    fn toggle_cursor_mode(&mut self) {
+        self.environment.cursor_mode = self.environment.cursor_mode.other();
     }
 
     // The window's client area.
@@ -428,12 +440,11 @@ impl Interface {
     }
 }
 
-// The platform's shortcuts, Ctrl+Shift+Alt+F12, which quits, and
-// Ctrl+Shift+Alt+F11, which switches the cursor, never reach the interface,
-// whoever made the frame's events: the reader takes F12's and F11's presses
-// while Ctrl, Shift and Alt are held, and scripts can't press them. `held`
-// are the modifiers held as the frame starts. F12 and F11 are otherwise keys
-// like any other.
+// The platform's shortcut, Ctrl+Shift+Alt+F12, which quits, never reaches the
+// interface, whoever made the frame's events: the reader takes F12's press
+// while Ctrl, Shift and Alt are held, and scripts can't press it. `held` are
+// the modifiers held as the frame starts. F12 is otherwise a key like any
+// other.
 fn no_platform_shortcut(mut held: Modifiers, events: &[Event]) {
     for event in events {
         if let Some(shortcut) = event.shortcut(held)
