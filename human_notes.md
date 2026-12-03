@@ -1,3 +1,17 @@
+# Color picker design
+
+- https://bottosson.github.io/misc/colorpicker/#ff0000
+- Hue-saturation-value (HSV)
+- Cross-check with Blender, Aseprite, and Godot to ensure the HSV fundamentals are correct and matching
+- Only allows 24-bit RGB colors to be selected
+  -
+
+1200 x 1200
+1200 x 200
+200 x 200
+
+See `Program\color-picker-prototype`.
+
 # misc notes
 
 SetCursor(NULL)
