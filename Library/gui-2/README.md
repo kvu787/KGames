@@ -310,13 +310,20 @@ before, but reports gamepads' whole state, their held buttons too.
   from GameInput as ever, in the stream's order with the keys. The window keeps the cursor as in
   GameInput's mode, inside the client area, shown, and as the window starts to keep it, Windows'
   cursor goes to the middle of the client area if it was outside, where the pointer is placed. As
-  focus goes, it's let go of where it is. The switch is in the frame that it's pressed in: the
-  mice's motion before the press moves the pointer, and Windows' cursor after it, or the other way
-  around, and as the frame leaves GameInput's mode, Windows' cursor shows where the frame left the
-  pointer, which it went its own way from while it was hidden, before the frame is presented, or as
-  it leaves Windows' mode, Windows' cursor hides, and the pointer goes on from where it is. A
-  switch while the window doesn't keep the cursor only changes how it keeps it next, and so does
-  the `Cursor` setting, which the window takes on before it ever has focus.
+  focus goes, it's let go of where it is. A frame's input is all read in one mode, the one that
+  the frame before left. So the switch is in the frame that it's pressed in, which is drawn in the
+  new mode, and the next frame's input is read in it: all of that frame's motion, after the press
+  too, moves the pointer as the old mode does. As the frame leaves GameInput's mode, Windows'
+  cursor shows where the frame left the pointer, which it went its own way from while it was
+  hidden, before the frame is presented, and as it leaves Windows' mode, Windows' cursor hides,
+  and the pointer goes on from where Windows' cursor took it. Two switches in a frame leave the
+  mode as it was. A switch while the window doesn't keep the cursor only changes how it keeps it
+  next, and so does the `Cursor` setting, which the window takes on before it ever has focus. The
+  shortcut is the interface's, as `Ctrl+Shift+Alt+F10` is: it's `F11`'s press while Ctrl, Shift
+  and Alt are held, which the interface takes in its step, so no program gets that press, or the
+  key's release. The presses of the modifiers before it reach the program, as any keys do, and
+  `F11` alone, with fewer of them, or pressed before them, is a key like any other. Scripts and
+  tests press it like any shortcut.
 - A device that's unplugged lets go of what it held after the frame's readings, as GameInput
   doesn't say when it went.
 - `ui.key_pressed` and `ui.shortcut` are for programs' shortcuts, and `ui.key_down` for keys held.
@@ -354,20 +361,20 @@ before, but reports gamepads' whole state, their held buttons too.
   the one that closes don't happen, as after the close button's. In a scripted run, that frame is
   still drawn, and its `Capture` and `Expect` steps happen, and a script with steps in later
   frames, which never run, fails.
-- `Ctrl+Shift+Alt+F12` and `Ctrl+Shift+Alt+F11` are the platform's, under the interface: each is
-  its key's press while Ctrl, Shift and Alt are held, as the interface has them, in any order
-  before it, and the reader takes it from GameInput's keys, so no program gets that press, or the
-  key's release. The presses of the modifiers before it reach the program, as any keys do. The
-  interface stops the program if a frame's events press either, whoever made the events, and a
-  script that presses either, whichever steps hold the modifiers, says so before it runs. `F12`
-  and `F11` alone, with fewer of the modifiers, or pressed before them, are keys like any other,
-  and so is `F1`.
+- `Ctrl+Shift+Alt+F12` is the platform's, under the interface: it's `F12`'s press while Ctrl,
+  Shift and Alt are held, as the interface has them, in any order before it, and the reader takes
+  it from GameInput's keys, so no program gets that press, or the key's release. The presses of the
+  modifiers before it reach the program, as any keys do. The interface stops the program if a
+  frame's events press it, whoever made the events, and a script that presses it, whichever steps
+  hold the modifiers, says so before it runs. `F12` alone, with fewer of the modifiers, or pressed
+  before them, is a key like any other, and so is `F1`.
 - `Alt+F4` is only two keys. Windows' own window shortcuts do nothing in the window, which
   swallows the system keys' messages, so Alt and F10 don't open the menu's keyboard mode,
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `Ctrl+Shift+Alt+F10` is the library's in every program, which never gets it.
+- `Ctrl+Shift+Alt+F10` and `Ctrl+Shift+Alt+F11` are the library's in every program, which never
+  gets them.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -593,10 +600,11 @@ let go of. The press is the library's, so the program gets neither it nor its re
 (`core/interface.rs`). As anywhere in the window, the click that gives the window focus does only
 that.
 
-The frame that presses the cursor button is in the new mode: it draws the pointer, or hides it
-and shows Windows' cursor where it is. But the frame's [input](#input) was read before the button
-was found, so any motion after the press, in that frame, moves the pointer as it did before. The
-new mode's GameInput mice, or Windows' cursor, move it from the next frame on.
+The frame that presses the cursor button is in the new mode, as one that presses
+`Ctrl+Shift+Alt+F11` is: it draws the pointer, or hides it and shows Windows' cursor where it is.
+Each frame's [input](#input) is read in one mode, the one that the frame before left, so any
+motion after the press, in that frame, moves the pointer as it did before. The new mode's
+GameInput mice, or Windows' cursor, move it from the next frame on.
 
 Programs read the sprites as they start, with [Library/aseprite](../aseprite/README.md): each
 file's first frame, with its visible layers flattened. Each has to be a square as tall as the
