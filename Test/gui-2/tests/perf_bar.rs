@@ -1,19 +1,19 @@
 // What the PerfBar says, and where it draws it, as gui.aseprite draws it:
 // every label and value stays in the same columns whatever the stats are,
 // each value padded on its left to its longest's width, numbers that aren't
-// known yet are dashes, the bar's text is 2 pixels inside it, a pixel
-// between characters, over a line 2 pixels tall, with lines as tall as the
-// bar between its sections, and stops in whole characters 2 pixels before
-// the window's buttons. It goes on measuring over
-// the error page of a setup that isn't supported, and says VSync from the
-// frame that Ctrl+Shift+Alt+F10 switches it. What holds here holds however
-// the font's glyphs are drawn.
+// known yet are dashes, the bar's text is 2 pixels inside it, starts with a
+// space, a pixel between characters, over a line 2 pixels tall, with lines
+// as tall as the bar between its sections, and stops in whole characters 2
+// pixels before the window's buttons. It goes on measuring over the error
+// page of a setup that isn't supported, and says VSync from the frame that
+// Ctrl+Shift+Alt+F10 switches it. What holds here holds however the font's
+// glyphs are drawn.
 
 use gui_2::drawing::painter::SOLID;
 use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
 use gui_2::widgets::buttons::buttons_left;
-use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, divider_columns, perf_bar_sections, perf_bar_text};
+use gui_2::widgets::shell::{FLIP_WIDTH, LEAD, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, divider_columns, perf_bar_sections, perf_bar_text};
 use gui_2::{Color, Context, Event, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
 use present_timing::PresentMode;
 
@@ -47,7 +47,7 @@ fn it_says_each_stat_as_a_label_and_its_padded_value() {
     assert_eq!(
         text,
         format!(
-            "FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off",
+            " FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off",
             "Independent flip", "immediate"
         )
     );
@@ -58,7 +58,7 @@ fn it_says_each_stat_as_a_label_and_its_padded_value() {
 #[test]
 fn the_fields_are_as_wide_as_gui_aseprite_draws_them() {
     let text = perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::ComposedGpuCopy, false), true);
-    assert!(text.starts_with("FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 s | "), "{text}");
+    assert!(text.starts_with(" FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 s | "), "{text}");
     assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh | VSync =  on"), "{text}");
 }
 
@@ -68,19 +68,19 @@ fn numbers_that_aren_t_known_are_dashes_and_why_comes_last() {
     assert_eq!(
         text,
         format!(
-            "FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Input latency = starting",
+            " FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Input latency = starting",
             "-", "-"
         )
     );
     let text = perf_bar_text(&without_latency("none without input"), false);
-    assert!(text.starts_with("FPS =   60.00 | Input latency =        - ms"), "{text}");
+    assert!(text.starts_with(" FPS =   60.00 | Input latency =        - ms"), "{text}");
     assert!(text.ends_with("| VSync = off | Input latency = none without input"), "{text}");
 }
 
 #[test]
 fn a_number_too_wide_for_its_field_fills_it_with_hashes() {
     let text = perf_bar_text(&measuring(123456.0, 12345.0, PresentMode::OverlayPlane, false), true);
-    assert!(text.starts_with("FPS = ####### | Input latency = ######## ms | "), "{text}");
+    assert!(text.starts_with(" FPS = ####### | Input latency = ######## ms | "), "{text}");
 }
 
 // Each label's and separator's column, which never change.
@@ -178,6 +178,17 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_2_pixels_tall() {
     assert!(text_quads(&app).iter().all(|quad| quad.rgb() == rgb(Color::BLACK)));
 }
 
+// The text starts with a space, as gui.aseprite draws it, so the first
+// section's first glyph is a character in from the bar's 2 pixels.
+#[test]
+fn the_text_starts_a_space_in() {
+    let app = Headless::new(Empty);
+    let text = app.ui.perf_bar_text().unwrap();
+    assert!(text.starts_with(" FPS = "), "{text}");
+    let first = text_quads(&app)[0];
+    assert_eq!((first.glyph, first.origin), (u32::from(b'F'), [PADDING as i32 + app.ui.fonts().advance() as i32, PADDING as i32]));
+}
+
 // Between each two sections, where the text has a `|`, gui.aseprite draws a
 // divider instead of the glyph: a black line 2 pixels wide, from the window's
 // top edge down to the bar's line, in the middle of the `|`'s column.
@@ -218,13 +229,13 @@ fn only_the_bars_between_sections_are_dividers() {
     assert_eq!(glyphs, [[PADDING as i32 + own as i32 * advance, PADDING as i32]]);
 }
 
-// The bar's text is its sections with a separator between each two, whose
-// `|`s are the dividers' columns.
+// The bar's text is the lead, then its sections with a separator between
+// each two, whose `|`s are the dividers' columns.
 #[test]
 fn the_dividers_are_the_separators_bars() {
     let summary = measuring(144.0, 12.3456, PresentMode::IndependentFlip, true);
     let sections = perf_bar_sections(&summary, false);
-    assert_eq!(sections.join(SEPARATOR), perf_bar_text(&summary, false));
+    assert_eq!(format!("{LEAD}{}", sections.join(SEPARATOR)), perf_bar_text(&summary, false));
     assert_eq!(divider_columns(&sections), bars(&perf_bar_text(&summary, false)));
 }
 
@@ -280,5 +291,5 @@ fn the_perf_bar_goes_on_measuring_over_the_error_page() {
         app.unsupported_frame(&problems);
     }
     let text = app.ui.perf_bar_text().unwrap();
-    assert!(text.starts_with("FPS =   60.00 |"), "{text}");
+    assert!(text.starts_with(" FPS =   60.00 |"), "{text}");
 }

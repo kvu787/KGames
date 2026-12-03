@@ -6,10 +6,11 @@
 // it: one line of text, 2 pixels from the bar's edges, and a line 2 pixels
 // tall under it, across the window. With the font's glyphs 13 pixels tall,
 // the bar is 17 pixels tall, and the program has the window from 19 pixels
-// down, `Interface::content_top`. Its sections go one after another from its
-// left, ` | ` between each two, each a label, ` = ` and its value:
+// down, `Interface::content_top`. Its text starts with a space, and its
+// sections go one after another from there, ` | ` between each two, each a
+// label, ` = ` and its value:
 //
-//     FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = ...
+//      FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = ...
 //
 // Each `|` between sections is a divider, which the bar draws as a black
 // line 2 pixels wide instead of the glyph: from the window's top edge down to
@@ -61,15 +62,25 @@ pub fn columns(fonts: &Fonts, width: f32) -> usize {
     ((room + spacing) / fonts.advance()).floor().max(0.0) as usize
 }
 
+// What the bar's text starts with, before its first section: a space, a
+// character's width between the window's left edge and what the bar says.
+pub const LEAD: &str = " ";
+
 // What separates the bar's sections: a space, the divider's column, which has
 // a `|` in the bar's text, and a space.
 pub const SEPARATOR: &str = " | ";
 // The divider's column in the separator.
 const DIVIDER: usize = 1;
 
+// The bar's text: the lead, then the sections, with a separator between each
+// two.
+pub fn text_of(sections: &[String]) -> String {
+    format!("{LEAD}{}", sections.join(SEPARATOR))
+}
+
 // The columns of the dividers between the sections, in the bar's text.
 pub fn divider_columns(sections: &[String]) -> Vec<usize> {
-    let mut column = 0;
+    let mut column = LEAD.len();
     let mut dividers = Vec::new();
     for section in sections.iter().take(sections.len().saturating_sub(1)) {
         column += section.chars().count();
@@ -162,9 +173,9 @@ pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool) -> Vec<String> 
     sections
 }
 
-// What the bar says: its sections, with a separator between each two.
+// What the bar says.
 pub fn perf_bar_text(summary: &Summary, vertical_sync: bool) -> String {
-    perf_bar_sections(summary, vertical_sync).join(SEPARATOR)
+    text_of(&perf_bar_sections(summary, vertical_sync))
 }
 
 impl Interface {
@@ -176,7 +187,7 @@ impl Interface {
 
     // What the PerfBar says this frame.
     pub fn perf_bar_text(&self) -> Option<String> {
-        Some(self.perf_bar_sections()?.join(SEPARATOR))
+        Some(text_of(&self.perf_bar_sections()?))
     }
 
     // Draws the PerfBar along the top of the window, over everything under
@@ -192,7 +203,7 @@ impl Interface {
         // The dividers that are among the characters shown, which are lines,
         // with a space in their columns of the text instead of the `|`.
         let dividers: Vec<usize> = divider_columns(&sections).into_iter().filter(|&column| column < count).collect();
-        let mut shown: Vec<char> = sections.join(SEPARATOR).chars().take(count).collect();
+        let mut shown: Vec<char> = text_of(&sections).chars().take(count).collect();
         for &column in &dividers {
             shown[column] = ' ';
         }

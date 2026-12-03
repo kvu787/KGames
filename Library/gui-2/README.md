@@ -491,12 +491,13 @@ Every program's window shows its performance along its top, in the PerfBar
 line of text, black, 2 pixels inside a white bar, with a black line 2 pixels tall under it, across
 the window. It shows the frames over the last second, and the input latency over the second before
 the newest frame known on the screen, since Windows' events about presents come late: about 15 ms,
-as PresentTiming flushes ETW's buffers every 8 ms. Its sections go one after another from its left,
-` | ` between each two, each `<label> = <value>`, with the value padded on its left to the width of
-its longest:
+as PresentTiming flushes ETW's buffers every 8 ms. Its text starts with a space, a character's
+width between the window's left edge and its first section. Its sections go one after another from
+there, ` | ` between each two, each `<label> = <value>`, with the value padded on its left to the
+width of its longest:
 
 ```text
-FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -523,8 +524,8 @@ in place when it comes and goes. It changes what it says 10 times a second, but 
 frame that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
-the last whole character that fits, 357 of them with 6-pixel glyphs: what doesn't fit isn't drawn,
-and no character is cut.
+the last whole character that fits, 357 of them with 6-pixel glyphs, the leading space among them:
+what doesn't fit isn't drawn, and no character is cut.
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
 PresentMon's `AllowsTearing`, not whether the program lets frames tear. Without a variable refresh
