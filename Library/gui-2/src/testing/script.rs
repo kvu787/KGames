@@ -365,14 +365,13 @@ fn keys_gesture(action: &Action, held: &[Key]) -> Result<Frames, String> {
     })
 }
 
-// The platform's shortcuts, Ctrl+Shift+Alt+F12, which quits, and
-// Ctrl+Shift+Alt+F11, which switches the cursor, never reach the interface,
-// so a script can't press them: F12's or F11's press while Ctrl, Shift and
+// The platform's shortcut, Ctrl+Shift+Alt+F12, which quits, never reaches the
+// interface, so a script can't press it: F12's press while Ctrl, Shift and
 // Alt are held, whichever steps hold them. This plays the steps' keys frame
 // by frame, as the runner makes them: in a frame, those that earlier frames'
-// steps put off to it, like a key's release, and then its own steps'. F12
-// and F11 are otherwise keys like any other. `steps` are in the order they
-// run, each with its index in the script.
+// steps put off to it, like a key's release, and then its own steps'. F12 is
+// otherwise a key like any other. `steps` are in the order they run, each
+// with its index in the script.
 fn no_platform_shortcut(steps: &[(usize, Step)]) -> Result<(), String> {
     // Each frame's key events, with the step that made each: its index, and
     // its action's name.

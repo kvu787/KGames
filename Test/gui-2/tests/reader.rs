@@ -2,8 +2,8 @@
 // mouse's buttons, wheel and motion, which moves the pointer, or in Windows'
 // cursor mode, Windows' cursor, which the pointer follows, the gamepad, what
 // the window's focus does to them, which the interface never hears of,
-// Ctrl+Shift+Alt+F12 and Ctrl+Shift+Alt+F11, and the time of a frame's newest
-// input, which its input latency starts at. The readings, the window's size,
+// Ctrl+Shift+Alt+F12, the cursor's mode that a frame's input is read in, and
+// the time of a frame's newest input, which its input latency starts at. The readings, the window's size,
 // the focus changes and Windows' cursor's moves are made up, with times on
 // the performance counter.
 
@@ -519,58 +519,25 @@ fn ctrl_shift_alt_f12_without_focus_does_nothing() {
     assert!(!frame.quit);
 }
 
-// Ctrl+Shift+Alt+F11 is the platform's: the reader doesn't give F11's press
-// with the three held, or its release, and the frame's input leaves the
-// cursor in the other mode, which the window takes on. The modifiers'
-// presses before it reach the interface. In one reading with them, it's the
-// shortcut too.
+// Ctrl+Shift+Alt+F11 is the interface's, which switches the cursor's mode
+// (see Test/gui-2/tests/buttons.rs), so to the reader it's keys like any
+// other, in either mode: F11's press and its release, after the modifiers'
+// presses. In one reading with them, the modifiers go down first.
 #[test]
-fn ctrl_shift_alt_f11_is_the_platform_s() {
-    let mut reader = focused();
-    let frame = reader.read(
-        &[keyboard(10, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT]), keyboard(20, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11]), keyboard(30, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT])],
-        &[],
-        &window(None),
-    );
-    assert_eq!(keys(&frame.events), [Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT)]);
-    assert_eq!((frame.cursor_mode, frame.quit), (CursorMode::Windows, false));
-    let frame = reader.read(&[keyboard(40, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11])], &[], &following(None, &[]));
-    assert_eq!(keys(&frame.events), []);
-    assert_eq!(frame.cursor_mode, CursorMode::GameInput);
-    let frame = reader.read(&[keyboard(50, &[])], &[], &window(None));
-    assert_eq!(keys(&frame.events), [Event::KeyReleased(Key::SHIFT), Event::KeyReleased(Key::CONTROL), Event::KeyReleased(Key::ALT)]);
-    assert_eq!(frame.cursor_mode, CursorMode::GameInput);
+fn ctrl_shift_alt_f11_is_only_keys_to_the_reader() {
+    let held = [LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT];
+    let pressed = [LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11];
+    let modifiers = [Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT)];
+    for state in [window(None), following(None, &[])] {
+        let mut reader = focused();
+        let frame = reader.read(&[keyboard(10, &held), keyboard(20, &pressed), keyboard(30, &held)], &[], &state);
+        assert_eq!(keys(&frame.events), [&modifiers[..], &[Event::KeyPressed(Key::F11), Event::KeyReleased(Key::F11)]].concat());
+        assert!(!frame.quit);
 
-    let mut reader = focused();
-    let frame = reader.read(&[keyboard(10, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11])], &[], &window(None));
-    assert_eq!(keys(&frame.events), [Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT)]);
-    assert_eq!(frame.cursor_mode, CursorMode::Windows);
-}
-
-// F11 alone, with fewer of the modifiers, or pressed before them, is a key
-// like any other, which switches nothing. Without focus, Ctrl+Shift+Alt+F11
-// does nothing, and modifiers held from before the window got focus count
-// only once they're let go of. A frame without it leaves the cursor in the
-// mode that it started in.
-#[test]
-fn f11_otherwise_is_a_key() {
-    let mut focused = focused();
-    let frame = focused.read(&[keyboard(10, &[F11]), keyboard(20, &[]), keyboard(30, &[LEFT_CONTROL, LEFT_ALT]), keyboard(40, &[LEFT_CONTROL, LEFT_ALT, F11])], &[], &window(None));
-    assert_eq!(
-        keys(&frame.events),
-        [Event::KeyPressed(Key::F11), Event::KeyReleased(Key::F11), Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F11)]
-    );
-    assert_eq!(frame.cursor_mode, CursorMode::GameInput);
-    let frame = focused.read(&[keyboard(50, &[]), keyboard(60, &[F11]), keyboard(70, &[F11, LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT])], &[], &following(None, &[]));
-    assert_eq!(frame.cursor_mode, CursorMode::Windows);
-
-    let mut unfocused = reader();
-    let frame = unfocused.read(&[keyboard(10, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11])], &[], &window(None));
-    assert_eq!(frame.cursor_mode, CursorMode::GameInput);
-    let mut focusing = reader();
-    let frame = focusing.read(&[keyboard(10, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT]), keyboard(30, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11])], &[], &window(Some((20, true))));
-    assert_eq!(keys(&frame.events), [Event::KeyPressed(Key::F11)]);
-    assert_eq!(frame.cursor_mode, CursorMode::GameInput);
+        let mut reader = focused();
+        let frame = reader.read(&[keyboard(10, &pressed)], &[], &state);
+        assert_eq!(keys(&frame.events), [&modifiers[..], &[Event::KeyPressed(Key::F11)]].concat());
+    }
 }
 
 // In Windows' cursor mode, the mice's motion moves nothing, and Windows'
@@ -599,7 +566,6 @@ fn in_windows_mode_windows_cursor_moves_the_pointer_and_the_mice_s_motion_doesn_
             Event::PointerMoved(third),
         ]
     );
-    assert_eq!(frame.cursor_mode, CursorMode::Windows);
     let mut input = Input::default();
     input.resize(gui_2::Size::new(2560.0, 1440.0));
     let mut presses = Vec::new();
@@ -612,36 +578,26 @@ fn in_windows_mode_windows_cursor_moves_the_pointer_and_the_mice_s_motion_doesn_
     assert_eq!((presses, input.pointer), (vec![Some(second)], Some(third)));
 }
 
-// The press of Ctrl+Shift+Alt+F11 switches from its point in the stream on:
-// the mice's motion before it moves the pointer, and none after it does.
-// The window, which was in GameInput's mode for the frame, found nothing of
-// Windows' cursor, which it shows where the frame left the pointer, and
-// follows from the next frame. Switching back, Windows' cursor's moves
-// before the press move the pointer, and the mice's motion after it does.
+// A frame's mouse input is all read in one cursor mode, the window's as the
+// frame starts, whatever the frame's keys, like Ctrl+Shift+Alt+F11, which
+// switches the mode that the next frame's input is read in (see
+// core/interface.rs). In GameInput's mode, all of the mice's motion moves the
+// pointer, before the press and after it, and in Windows' mode, every move of
+// Windows' cursor does, and none of the mice's motion.
 #[test]
-fn ctrl_shift_alt_f11_switches_from_its_point_in_the_stream_on() {
+fn a_frame_s_mouse_input_is_all_read_in_the_mode_it_starts_in() {
     let (first, second) = (Point::new(300.0, 400.0), Point::new(320.0, 400.0));
+    let switch = [LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11];
     let mut reader = focused();
     reader.read(&[mouse_at(5, GameInputMouseNone, 0, 0)], &[], &window(None));
+    let frame = reader.read(&[mouse_at(10, GameInputMouseNone, 10, 0), keyboard(20, &switch), mouse_at(30, GameInputMouseNone, 20, 0)], &[], &window(None));
+    assert_eq!(mouse_events(&frame.events), [Event::MouseMoved { x: 10.0, y: 0.0 }, Event::MouseMoved { x: 10.0, y: 0.0 }]);
     let frame = reader.read(
-        &[mouse_at(10, GameInputMouseNone, 10, 0), keyboard(20, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11]), mouse_at(30, GameInputMouseNone, 20, 0)],
+        &[mouse_at(40, GameInputMouseNone, 30, 0), keyboard(50, &[]), keyboard(60, &switch), mouse_at(70, GameInputMouseNone, 40, 0)],
         &[],
-        &window(None),
+        &following(None, &[(45, first), (65, second)]),
     );
-    assert_eq!(motions(&frame.events), [(10.0, 0.0)]);
-    assert_eq!(frame.cursor_mode, CursorMode::Windows);
-    let frame = reader.read(
-        &[
-            keyboard(40, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT]),
-            mouse_at(45, GameInputMouseNone, 30, 0),
-            keyboard(60, &[LEFT_CONTROL, LEFT_SHIFT, LEFT_ALT, F11]),
-            mouse_at(70, GameInputMouseNone, 40, 0),
-        ],
-        &[],
-        &following(None, &[(50, first), (65, second)]),
-    );
-    assert_eq!(mouse_events(&frame.events), [Event::PointerMoved(first), Event::MouseMoved { x: 10.0, y: 0.0 }]);
-    assert_eq!(frame.cursor_mode, CursorMode::GameInput);
+    assert_eq!(mouse_events(&frame.events), [Event::PointerMoved(first), Event::PointerMoved(second)]);
 }
 
 // Windows' cursor moves the pointer only while the mice's input reaches the

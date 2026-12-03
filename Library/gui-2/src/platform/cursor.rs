@@ -4,9 +4,9 @@
 // so that every transition is tested without a window that has focus
 // (Test/gui-2/tests/cursor.rs).
 //
-// The cursor has two modes, which Ctrl+Shift+Alt+F11 (see input/reader.rs)
-// and the PerfBar's cursor button (see core/interface.rs) switch between,
-// whether the window keeps the cursor or not:
+// The cursor has two modes, which Ctrl+Shift+Alt+F11 and the PerfBar's
+// cursor button (see core/interface.rs) switch between, whether the window
+// keeps the cursor or not:
 //
 // - GameInput's, which a program starts in: GameInput's mice move the
 //   interface's pointer (see input/events.rs), which the frames draw, and
