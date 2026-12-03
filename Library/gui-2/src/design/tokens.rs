@@ -8,8 +8,8 @@
 //   other, but a card in a corner of the window, like a test program's, which
 //   is 10 pixels from the window's edges, and the window's buttons, which
 //   fill the PerfBar's height against the window's top and right edges.
-// - Lines, like the PerfBar's divider and a card's border, are 2 pixels
-//   thick.
+// - Lines, like the one under the PerfBar, its dividers and a card's border,
+//   are 2 pixels thick.
 //
 // So every size comes from the font's glyphs and these, and the layout
 // follows the font if its glyphs change size.

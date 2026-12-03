@@ -2,8 +2,9 @@
 // every label and value stays in the same columns whatever the stats are,
 // each value padded on its left to its longest's width, numbers that aren't
 // known yet are dashes, the bar's text is 2 pixels inside it, a pixel
-// between characters, over a line 2 pixels tall, and stops in whole
-// characters 2 pixels before the window's buttons. It goes on measuring over
+// between characters, over a line 2 pixels tall, with lines as tall as the
+// bar between its sections, and stops in whole characters 2 pixels before
+// the window's buttons. It goes on measuring over
 // the error page of a setup that isn't supported, and says VSync from the
 // frame that Ctrl+Shift+Alt+F10 switches it. What holds here holds however
 // the font's glyphs are drawn.
@@ -12,7 +13,7 @@ use gui_2::drawing::painter::SOLID;
 use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
 use gui_2::widgets::buttons::buttons_left;
-use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, perf_bar_text};
+use gui_2::widgets::shell::{FLIP_WIDTH, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, divider_columns, perf_bar_sections, perf_bar_text};
 use gui_2::{Color, Context, Event, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
 use present_timing::PresentMode;
 
@@ -132,10 +133,16 @@ fn bar_quads(app: &Headless<Empty>) -> Vec<Quad> {
     app.ui.draw_list().quads().iter().filter(|quad| quad.area.top < bottom).copied().collect()
 }
 
-// Those of its text, which are glyphs, unlike the bar's, its line's and its
+// Those of its text, which are glyphs, unlike the bar's, its lines' and its
 // buttons'.
 fn text_quads(app: &Headless<Empty>) -> Vec<Quad> {
     bar_quads(app).into_iter().filter(|quad| quad.glyph != SOLID).collect()
+}
+
+// The columns of the text's `|`s, which are the dividers, unless what the bar
+// says has a `|` of its own.
+fn bars(text: &str) -> Vec<usize> {
+    text.match_indices('|').map(|(at, _)| at).collect()
 }
 
 fn rgb(color: Color) -> [u8; 3] {
@@ -156,18 +163,69 @@ fn the_bar_is_its_text_and_2_pixels_around_it_over_a_line_2_pixels_tall() {
     assert_eq!((quads[0].area, quads[0].rgb()), (PixelRect::new(0, 0, width, height), rgb(Color::WHITE)));
     assert_eq!((quads[1].area, quads[1].rgb()), (PixelRect::new(0, height, width, height + 2), rgb(Color::BLACK)));
     // The text's glyphs, a pixel apart, from 2 pixels inside the bar's top
-    // left corner: blank ones, like space's, draw nothing.
+    // left corner: blank ones, like space's, draw nothing, and the dividers
+    // are lines.
     let text = app.ui.perf_bar_text().unwrap();
     let advance = fonts.advance() as i32;
     let expected: Vec<(u32, [i32; 2])> = text
         .bytes()
         .enumerate()
-        .filter(|(_, character)| *character != b' ')
+        .filter(|(_, character)| *character != b' ' && *character != b'|')
         .map(|(column, character)| (u32::from(character), [PADDING as i32 + column as i32 * advance, PADDING as i32]))
         .collect();
     let glyphs: Vec<(u32, [i32; 2])> = text_quads(&app).iter().map(|quad| (quad.glyph, quad.origin)).collect();
     assert_eq!(glyphs, expected, "{text}");
     assert!(text_quads(&app).iter().all(|quad| quad.rgb() == rgb(Color::BLACK)));
+}
+
+// Between each two sections, where the text has a `|`, gui.aseprite draws a
+// divider instead of the glyph: a black line 2 pixels wide, from the window's
+// top edge down to the bar's line, in the middle of the `|`'s column.
+#[test]
+fn a_line_as_tall_as_the_bar_divides_each_two_sections() {
+    let app = Headless::new(Empty);
+    let fonts = app.ui.fonts();
+    let (height, advance, glyph_width) = (bar_height(fonts) as i32, fonts.advance() as i32, fonts.font().glyph_width as i32);
+    let text = app.ui.perf_bar_text().unwrap();
+    let columns = bars(&text);
+    assert_eq!(columns.len(), app.ui.perf_bar_sections().unwrap().len() - 1, "{text}");
+    // The bar's and its line's quads come first, then the dividers'.
+    let lines = &bar_quads(&app)[2..2 + columns.len()];
+    for (line, column) in lines.iter().zip(columns) {
+        let left = PADDING as i32 + column as i32 * advance;
+        assert_eq!((line.glyph, line.rgb()), (SOLID, rgb(Color::BLACK)), "{line:?}");
+        assert_eq!((line.area.top, line.area.bottom, line.area.width()), (0, height, LINE as i32), "{line:?}");
+        // As far from the column's left edge as from its right, or a pixel
+        // further, if the glyph's width is odd.
+        let (before, after) = (line.area.left - left, left + glyph_width - line.area.right);
+        assert!(before == after || before == after - 1, "{line:?} isn't in the middle of column {column}");
+    }
+}
+
+// A `|` of what the bar says, like in why there's no input latency, is a
+// glyph, and only those between sections are dividers.
+#[test]
+fn only_the_bars_between_sections_are_dividers() {
+    let mut app = Headless::new(Empty);
+    app.set_performance(Performance::without_latency("a | b")).frame();
+    let text = app.ui.perf_bar_text().unwrap();
+    let own = text.rfind("a | b").unwrap() + 2;
+    let mut expected = divider_columns(&app.ui.perf_bar_sections().unwrap());
+    expected.push(own);
+    assert_eq!(bars(&text), expected, "{text}");
+    let advance = app.ui.fonts().advance() as i32;
+    let glyphs: Vec<[i32; 2]> = text_quads(&app).iter().filter(|quad| quad.glyph == u32::from(b'|')).map(|quad| quad.origin).collect();
+    assert_eq!(glyphs, [[PADDING as i32 + own as i32 * advance, PADDING as i32]]);
+}
+
+// The bar's text is its sections with a separator between each two, whose
+// `|`s are the dividers' columns.
+#[test]
+fn the_dividers_are_the_separators_bars() {
+    let summary = measuring(144.0, 12.3456, PresentMode::IndependentFlip, true);
+    let sections = perf_bar_sections(&summary, false);
+    assert_eq!(sections.join(SEPARATOR), perf_bar_text(&summary, false));
+    assert_eq!(divider_columns(&sections), bars(&perf_bar_text(&summary, false)));
 }
 
 // The window's buttons go at the bar's right end: three squares as tall as
@@ -197,7 +255,7 @@ fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
     let stop = buttons_left(&fonts, WINDOW_WIDTH) - PADDING;
     assert!(glyphs.iter().all(|quad| quad.area.width() == fonts.font().glyph_width as i32), "a glyph is cut");
     assert!(last.right as f32 <= stop && last.right as f32 + advance > stop, "{last:?} doesn't stop at {stop}");
-    let shown = app.ui.perf_bar_text().unwrap().bytes().take(columns(&fonts, WINDOW_WIDTH)).filter(|character| *character != b' ').count();
+    let shown = app.ui.perf_bar_text().unwrap().bytes().take(columns(&fonts, WINDOW_WIDTH)).filter(|character| *character != b' ' && *character != b'|').count();
     assert_eq!(glyphs.len(), shown);
 }
 

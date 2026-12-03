@@ -7,9 +7,13 @@
 // tall under it, across the window. With the font's glyphs 13 pixels tall,
 // the bar is 17 pixels tall, and the program has the window from 19 pixels
 // down, `Interface::content_top`. Its sections go one after another from its
-// left, a `|` between each two, each a label, ` = ` and its value:
+// left, ` | ` between each two, each a label, ` = ` and its value:
 //
 //     FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = ...
+//
+// Each `|` between sections is a divider, which the bar draws as a black
+// line 2 pixels wide instead of the glyph: from the window's top edge down to
+// the line under the bar, in the middle of the `|`'s column.
 //
 // Every value is padded on its left to the width of its longest, so that
 // every label and value stays in the same columns whatever the stats are: a
@@ -57,8 +61,30 @@ pub fn columns(fonts: &Fonts, width: f32) -> usize {
     ((room + spacing) / fonts.advance()).floor().max(0.0) as usize
 }
 
-// What separates the bar's sections.
+// What separates the bar's sections: a space, the divider's column, which has
+// a `|` in the bar's text, and a space.
 pub const SEPARATOR: &str = " | ";
+// The divider's column in the separator.
+const DIVIDER: usize = 1;
+
+// The columns of the dividers between the sections, in the bar's text.
+pub fn divider_columns(sections: &[String]) -> Vec<usize> {
+    let mut column = 0;
+    let mut dividers = Vec::new();
+    for section in sections.iter().take(sections.len().saturating_sub(1)) {
+        column += section.chars().count();
+        dividers.push(column + DIVIDER);
+        column += SEPARATOR.len();
+    }
+    dividers
+}
+
+// A divider's area: a line LINE pixels wide, from the window's top edge to
+// the bar's line, in the middle of its column, where the glyph would be.
+pub fn divider_rect(fonts: &Fonts, column: usize) -> Rect {
+    let middle = ((fonts.font().glyph_width as f32 - LINE) / 2.0).floor();
+    Rect::new(PADDING + column as f32 * fonts.advance() + middle, 0.0, LINE, bar_height(fonts))
+}
 
 // The values' widths, in characters, each its longest value's: frames a
 // second with 2 decimals, up to 9999.99, the input latency in milliseconds
@@ -107,9 +133,9 @@ pub fn words(value: Option<&str>, width: usize) -> String {
     format!("{:>width$.width$}", value.unwrap_or("-"))
 }
 
-// What the bar says, for the stats, with vertical sync on or off as the
+// The bar's sections, for the stats, with vertical sync on or off as the
 // frame has it.
-pub fn perf_bar_text(summary: &Summary, vertical_sync: bool) -> String {
+pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool) -> Vec<String> {
     let measuring = summary.latency == LatencyState::Measuring;
     let fps = number((summary.frames_per_second > 0.0).then_some(summary.frames_per_second), 2, FPS_WIDTH);
     let latency = number((measuring && summary.samples > 0).then_some(summary.mean), 3, LATENCY_WIDTH);
@@ -117,45 +143,60 @@ pub fn perf_bar_text(summary: &Summary, vertical_sync: bool) -> String {
     let mode = words(measuring.then_some(summary.mode.name()), MODE_WIDTH);
     let flip = words(measuring.then_some(if summary.immediate { IMMEDIATE } else { AT_REFRESH }), FLIP_WIDTH);
     let vsync = words(Some(if vertical_sync { "on" } else { "off" }), VSYNC_WIDTH);
-    let mut text = [
+    let mut sections = vec![
         format!("FPS = {fps}"),
         format!("Input latency = {latency} ms"),
         format!("Lookback = {lookback} s"),
         format!("Mode = {mode}"),
         format!("Flip = {flip}"),
         format!("VSync = {vsync}"),
-    ]
-    .join(SEPARATOR);
+    ];
     let reason = match &summary.latency {
         LatencyState::Unavailable(reason) => Some(reason.as_str()),
         LatencyState::Starting => Some("starting"),
         LatencyState::Measuring => None,
     };
     if let Some(reason) = reason {
-        text.push_str(SEPARATOR);
-        text.push_str("Input latency = ");
-        text.push_str(reason);
+        sections.push(format!("Input latency = {reason}"));
     }
-    text
+    sections
+}
+
+// What the bar says: its sections, with a separator between each two.
+pub fn perf_bar_text(summary: &Summary, vertical_sync: bool) -> String {
+    perf_bar_sections(summary, vertical_sync).join(SEPARATOR)
 }
 
 impl Interface {
+    // The PerfBar's sections this frame.
+    pub fn perf_bar_sections(&self) -> Option<Vec<String>> {
+        let performance = self.performance.as_ref()?;
+        Some(perf_bar_sections(performance.summary(), self.environment.vertical_sync))
+    }
+
     // What the PerfBar says this frame.
     pub fn perf_bar_text(&self) -> Option<String> {
-        let performance = self.performance.as_ref()?;
-        Some(perf_bar_text(performance.summary(), self.environment.vertical_sync))
+        Some(self.perf_bar_sections()?.join(SEPARATOR))
     }
 
     // Draws the PerfBar along the top of the window, over everything under
     // it: opaque, even over a 3D view. The frame draws it every frame;
     // programs don't.
     pub(crate) fn perf_bar(&mut self) {
-        let Some(text) = self.perf_bar_text() else {
+        let Some(sections) = self.perf_bar_sections() else {
             return;
         };
         let width = self.size().width;
         let height = bar_height(&self.fonts);
-        let shown: String = text.chars().take(columns(&self.fonts, width)).collect();
+        let count = columns(&self.fonts, width);
+        // The dividers that are among the characters shown, which are lines,
+        // with a space in their columns of the text instead of the `|`.
+        let dividers: Vec<usize> = divider_columns(&sections).into_iter().filter(|&column| column < count).collect();
+        let mut shown: Vec<char> = sections.join(SEPARATOR).chars().take(count).collect();
+        for &column in &dividers {
+            shown[column] = ' ';
+        }
+        let shown: String = shown.into_iter().collect();
         self.draw.push_clip(Rect::new(0.0, 0.0, width, height + LINE));
         // Not self.painter(), which would borrow the buttons' sprites too.
         let mut painter = Painter {
@@ -164,6 +205,9 @@ impl Interface {
         };
         painter.fill(Rect::new(0.0, 0.0, width, height), Color::WHITE);
         painter.fill(Rect::new(0.0, height, width, LINE), Color::BLACK);
+        for column in dividers {
+            painter.fill(divider_rect(painter.fonts(), column), Color::BLACK);
+        }
         painter.push_clip(Rect::new(PADDING, PADDING, buttons_left(painter.fonts(), width) - PADDING * 2.0, height - PADDING * 2.0));
         painter.text(Point::new(PADDING, PADDING), &shown, Color::BLACK);
         painter.pop_clip();

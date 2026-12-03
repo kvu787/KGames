@@ -112,10 +112,10 @@ Everything is laid out in the screen's pixels, as gui.aseprite draws it (`design
 | Everything else: text and the edges of what it's in, like the   | 2      |
 | PerfBar's, and widgets                                          |        |
 
-Lines, like the PerfBar's divider and a card's border, are 2 pixels thick. Text is the pixel font
-at its own size, in one style. So every size comes from the font's glyphs and these, and follows the
-font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels apart, and lines 15. A
-widget's rectangle is in the window's pixels, with its edges at whole pixels.
+Lines, like the one under the PerfBar, its dividers and a card's border, are 2 pixels thick. Text
+is the pixel font at its own size, in one style. So every size comes from the font's glyphs and
+these, and follows the font if its glyphs change size: with 6 × 13 glyphs, characters are 7 pixels
+apart, and lines 15. A widget's rectangle is in the window's pixels, with its edges at whole pixels.
 
 ## Colors
 
@@ -492,12 +492,16 @@ line of text, black, 2 pixels inside a white bar, with a black line 2 pixels tal
 the window. It shows the frames over the last second, and the input latency over the second before
 the newest frame known on the screen, since Windows' events about presents come late: about 15 ms,
 as PresentTiming flushes ETW's buffers every 8 ms. Its sections go one after another from its left,
-a `|` between each two, each `<label> = <value>`, with the value padded on its left to the width of
+` | ` between each two, each `<label> = <value>`, with the value padded on its left to the width of
 its longest:
 
 ```text
 FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
 ```
+
+Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
+of the glyph: from the window's top edge down to the line under the bar, in the middle of the `|`'s
+column. A `|` in what a section says, like why there's no input latency, is a glyph like any other.
 
 | Stat            | Its widest value      | What it is                                                       |
 | --------------- | --------------------- | ---------------------------------------------------------------- |
