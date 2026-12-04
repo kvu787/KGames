@@ -1,3 +1,20 @@
+# Microsoft GameInput
+
+With Microsoft GameInput, you can see every input change that a keyboard, mouse or gamepad reports.
+To do so, walk the input stream with GetNextReading (or use reading callbacks).
+
+GameInput gives you each change as a reading: a snapshot of the device's state after that change.
+A gamepad reading holds whether each digital button is pressed and the position of each analog
+stick and trigger. A keyboard reading holds the list of keys currently pressed. A mouse reading
+holds which buttons are pressed, plus running totals of movement and wheel counts; subtract the
+previous reading's totals to get the movement in between. Readings never contain events such as
+"left mouse button released". You can compute events by tracking and comparing consecutive readings.
+
+Most devices send a report only when something changed, and at most once per polling interval,
+so the polling rate sets the maximum report rate. Typical USB polling rates are 125, 250, 500 or
+1000 Hz, and high-speed USB devices such as some gaming mice can go to 2000, 4000 or 8000 Hz.
+Bluetooth devices are limited by the Bluetooth link instead.
+
 # Color picker design
 
 - https://bottosson.github.io/misc/colorpicker/#ff0000
