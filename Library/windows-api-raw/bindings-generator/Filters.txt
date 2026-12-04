@@ -427,3 +427,11 @@ ReleaseDC
 SelectObject
 SendMessageW
 WM_PRINT
+
+// Program/gui-prototype's window: the classic Win32 message loop, which
+// waits for messages with GetMessageW and ends once the window is
+// destroyed, and the stock brush that its window class fills it white with
+GetMessageW
+PostQuitMessage
+WHITE_BRUSH
+WM_DESTROY
