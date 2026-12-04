@@ -80,6 +80,7 @@ programs start it.
 | [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint |
 | [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it        |
 | [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint        |
+| [GuiPrototype](Program/gui-prototype/README.md)           | A much simpler GUI framework, built up a step at a time                  |
 | [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`          |
 | [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it              |
 | [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter             |

@@ -236,6 +236,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gui-prototype"
+version = "0.1.0"
+dependencies = [
+ "displays",
+ "windows-api-raw",
+ "windows-core",
+]
+
+[[package]]
 name = "identify-displays"
 version = "0.1.0"
 dependencies = [

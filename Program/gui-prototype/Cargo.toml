@@ -1,0 +1,22 @@
+[package]
+name = "gui-prototype"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[[bin]]
+name = "gui-prototype"
+# Every test is in Test.
+test = false
+
+[dependencies]
+# Finds the display that --display names.
+displays = { path = "../../Library/displays" }
+# The Windows API bindings that every crate in the repo uses.
+windows-api-raw = { path = "../../Library/windows-api-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[lints]
+workspace = true
