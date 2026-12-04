@@ -6,7 +6,7 @@
 // - renderer.rs draws the frames with Direct3D 12.
 //
 // The main loop is a game's: handle the window's messages, then draw a
-// frame, again and again, until the window closes.
+// frame as soon as one can begin, again and again, until the window closes.
 
 // No console window in any build.
 #![windows_subsystem = "windows"]
@@ -48,6 +48,22 @@ fn run() -> Result<(), String> {
         .map_err(|error| format!("Couldn't set up Direct3D 12: {error}"))?;
 
     while window::handle_messages() {
+        // A frame can't begin until DXGI can take another frame and the GPU
+        // has finished the last one. With vertical sync, the loop waits for
+        // that, or for a message, which it handles at once, and checks
+        // again. Without it, the loop spins instead, so that the frame
+        // begins the moment that it can, without waiting for the thread to
+        // wake.
+        if !renderer.poll_ready() {
+            if arguments.vsync {
+                renderer
+                    .wait_ready()
+                    .map_err(|error| format!("Couldn't wait for a frame: {error}"))?;
+            }
+            continue;
+        }
+        // Input, once the program reads any, is read here, right as the
+        // frame begins, so that it doesn't age while the loop waits.
         renderer
             .draw_frame(WHITE)
             .map_err(|error| format!("Couldn't draw a frame: {error}"))?;

@@ -2,17 +2,22 @@
 // window: two buffers, of which the screen shows one while the next frame is
 // drawn into the other.
 //
-// Each frame:
+// A frame can begin once DXGI can take another frame, and the GPU has
+// finished the last one. With vertical sync, that's once the last frame has
+// gone to the screen, so there's one frame a refresh. poll_ready says whether
+// a frame can begin, without waiting, and wait_ready waits until one might,
+// or a message comes for the window, so that the main loop handles the
+// window's messages while it waits.
 //
-// 1. Waits until DXGI can take another frame. With vertical sync, that's
-//    once the last frame has gone to the screen, so there's one frame a
-//    refresh.
-// 2. Records the frame's commands in a command list: clear the back buffer
+// Each frame, in draw_frame:
+//
+// 1. Records the frame's commands in a command list: clear the back buffer
 //    to a color.
-// 3. Has the GPU run them, and presents the back buffer, which goes to the
+// 2. Has the GPU run them, and presents the back buffer, which goes to the
 //    screen at the next refresh, or at once without vertical sync.
-// 4. Waits for the GPU to finish the frame, so the next frame can record its
-//    commands into the same memory.
+// 3. Has the GPU set the fence once it's finished the frame, so that the
+//    next frame begins only then, as it records its commands into the same
+//    memory.
 
 use std::mem::ManuallyDrop;
 
@@ -32,6 +37,9 @@ pub struct Renderer {
     swap_chain: IDXGISwapChain3,
     // Signaled when DXGI can take another frame.
     frame_latency_waitable: HANDLE,
+    // Whether the waitable object was signaled since the last frame began.
+    // Waiting on it takes its signal, so it's remembered until the frame.
+    frame_latency_signaled: bool,
     // The swap chain's buffers, and a render target view of each, which the
     // clear goes through, in a descriptor heap.
     buffers: Vec<ID3D12Resource>,
@@ -44,7 +52,10 @@ pub struct Renderer {
     // The GPU sets the fence to a value once it gets to it in the queue, so
     // the fence says when the GPU has finished everything before it.
     fence: ID3D12Fence,
+    // The value that the GPU was last told to set the fence to, after the
+    // last frame.
     fence_value: u64,
+    // Set once the fence reaches a value, for a thread to wait on.
     fence_event: HANDLE,
     vsync: bool,
     // Only with the debug layer.
@@ -138,6 +149,7 @@ impl Renderer {
                 queue,
                 swap_chain,
                 frame_latency_waitable,
+                frame_latency_signaled: false,
                 buffers,
                 views,
                 view_size,
@@ -152,14 +164,56 @@ impl Renderer {
         }
     }
 
-    // Draws a frame of one color, and presents it.
-    pub fn draw_frame(&mut self, color: [f32; 4]) -> Result<()> {
-        unsafe {
-            // 1. At most a second, so that a signal that never comes can't
-            //    hang the program.
-            WaitForSingleObject(self.frame_latency_waitable, 1000);
+    // Whether a frame can begin now: DXGI can take another frame, and the
+    // GPU has finished the last one. Never waits.
+    pub fn poll_ready(&mut self) -> bool {
+        if !self.frame_latency_signaled {
+            // A wait of 0 milliseconds only checks.
+            let wait = unsafe { WaitForSingleObject(self.frame_latency_waitable, 0) };
+            self.frame_latency_signaled = wait == WAIT_OBJECT_0 as u32;
+        }
+        self.frame_latency_signaled && self.gpu_finished()
+    }
 
-            // 2. The back buffer goes from the state that the screen shows
+    // Waits, without spinning, until DXGI can take another frame, the GPU
+    // finishes the last one, or a message comes for the window, whichever is
+    // first. A frame needs both of the first two, so poll_ready says
+    // afterwards whether it can begin.
+    pub fn wait_ready(&mut self) -> Result<()> {
+        unsafe {
+            let mut handles = Vec::new();
+            if !self.frame_latency_signaled {
+                handles.push(self.frame_latency_waitable);
+            }
+            if !self.gpu_finished() {
+                self.fence
+                    .SetEventOnCompletion(self.fence_value, self.fence_event)
+                    .ok()?;
+                handles.push(self.fence_event);
+            }
+            if handles.is_empty() {
+                return Ok(());
+            }
+            // QS_ALLINPUT: any message that comes for the window's thread
+            // ends the wait too, so the window answers while it waits.
+            let wait =
+                MsgWaitForMultipleObjects(Some(&handles), false, INFINITE, QS_ALLINPUT as u32);
+            // The wait took the waitable object's signal if that's what
+            // ended it, the first handle.
+            if !self.frame_latency_signaled && wait == WAIT_OBJECT_0 as u32 {
+                self.frame_latency_signaled = true;
+            }
+        }
+        Ok(())
+    }
+
+    // Draws a frame of one color, and presents it, once poll_ready says that
+    // a frame can begin.
+    pub fn draw_frame(&mut self, color: [f32; 4]) -> Result<()> {
+        // The frame takes the waitable object's signal.
+        self.frame_latency_signaled = false;
+        unsafe {
+            // 1. The back buffer goes from the state that the screen shows
             //    it in to the one that it's drawn in, and back.
             self.allocator.Reset().ok()?;
             self.list.Reset(&self.allocator, None).ok()?;
@@ -181,7 +235,7 @@ impl Renderer {
             )]);
             self.list.Close().ok()?;
 
-            // 3. A sync interval of 1 waits for the next refresh, and 0
+            // 2. A sync interval of 1 waits for the next refresh, and 0
             //    doesn't.
             self.queue.ExecuteCommandLists(&[Some(self.list.cast()?)]);
             let (sync_interval, flags) = if self.vsync {
@@ -192,18 +246,32 @@ impl Renderer {
             self.swap_chain.Present(sync_interval, flags).ok()?;
         }
 
-        // 4.
-        self.wait_for_gpu()?;
+        // 3.
+        self.signal()?;
         self.print_debug_messages();
         Ok(())
     }
 
+    // Has the GPU set the fence to a new value once it gets to this point in
+    // the queue, after everything in it so far.
+    fn signal(&mut self) -> Result<()> {
+        self.fence_value += 1;
+        unsafe { self.queue.Signal(&self.fence, self.fence_value).ok() }
+    }
+
+    // Whether the GPU has set the fence to the last value it was told to.
+    fn gpu_finished(&self) -> bool {
+        unsafe { self.fence.GetCompletedValue() >= self.fence_value }
+    }
+
     // Waits until the GPU has finished everything in the queue so far.
     fn wait_for_gpu(&mut self) -> Result<()> {
-        unsafe {
-            self.fence_value += 1;
-            self.queue.Signal(&self.fence, self.fence_value).ok()?;
-            if self.fence.GetCompletedValue() < self.fence_value {
+        self.signal()?;
+        // The fence event may be set already, for an earlier value that
+        // wait_ready waited for, so the fence is checked again each time
+        // the wait ends.
+        while !self.gpu_finished() {
+            unsafe {
                 self.fence
                     .SetEventOnCompletion(self.fence_value, self.fence_event)
                     .ok()?;
