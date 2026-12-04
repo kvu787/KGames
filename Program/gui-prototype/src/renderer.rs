@@ -55,9 +55,14 @@ impl Renderer {
     pub fn new(window: HWND, vsync: bool) -> Result<Renderer> {
         unsafe {
             let debug = cfg!(debug_assertions) && enable_debug_layer();
-            // The default GPU.
+            let factory: IDXGIFactory6 = CreateDXGIFactory2(0)?;
+            // The GPU that the window's display is plugged into, so that its
+            // frames go straight to the screen. Drawn by another GPU, every
+            // frame would be copied to this one first.
+            let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST as u32);
+            let adapter = adapter_of_monitor(&factory, monitor)?;
             let mut device: Option<ID3D12Device> = None;
-            D3D12CreateDevice(None, D3D_FEATURE_LEVEL_11_0, &mut device)?;
+            D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_11_0, &mut device)?;
             let device = device.ok_or_else(|| Error::new(E_FAIL, "There's no device."))?;
             let queue: ID3D12CommandQueue =
                 device.CreateCommandQueue(&D3D12_COMMAND_QUEUE_DESC {
@@ -65,7 +70,6 @@ impl Renderer {
                     ..Default::default()
                 })?;
 
-            let factory: IDXGIFactory2 = CreateDXGIFactory2(0)?;
             let description = DXGI_SWAP_CHAIN_DESC1 {
                 // 0: as big as the window's client area, the whole display.
                 Width: 0,
@@ -252,6 +256,38 @@ impl Drop for Renderer {
             let _ = CloseHandle(self.fence_event);
             let _ = CloseHandle(self.frame_latency_waitable);
         }
+    }
+}
+
+// The GPU that has the monitor as one of its outputs: the one that it's
+// plugged into. Each GPU is an adapter, and each of its outputs a connector.
+unsafe fn adapter_of_monitor(factory: &IDXGIFactory6, monitor: HMONITOR) -> Result<IDXGIAdapter> {
+    unsafe {
+        // Every adapter, in DXGI's usual order, until there are no more.
+        let mut adapter_index = 0;
+        while let Ok(adapter) = factory.EnumAdapterByGpuPreference::<IDXGIAdapter>(
+            adapter_index,
+            DXGI_GPU_PREFERENCE_UNSPECIFIED,
+        ) {
+            // Every output of the adapter, until there are no more.
+            let mut output_index = 0;
+            let mut slot: Option<IDXGIOutput> = None;
+            while adapter.EnumOutputs(output_index, &mut slot).is_ok()
+                && let Some(output) = slot.take()
+            {
+                let mut description = DXGI_OUTPUT_DESC::default();
+                output.GetDesc(&mut description).ok()?;
+                if description.Monitor == monitor {
+                    return Ok(adapter);
+                }
+                output_index += 1;
+            }
+            adapter_index += 1;
+        }
+        Err(Error::new(
+            E_FAIL,
+            "No GPU has the window's display as an output.",
+        ))
     }
 }
 

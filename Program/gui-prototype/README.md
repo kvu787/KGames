@@ -32,6 +32,10 @@ Drawing a frame, in `renderer.rs`:
 3. It has the GPU run the command list, and presents the back buffer.
 4. It waits for the GPU to finish the frame, so the next frame can reuse the command list's memory.
 
+It draws with the GPU that the window's display is plugged into: the adapter that has the display
+as one of its outputs. Drawn by another GPU, like a laptop's other one, every frame would be
+copied to this one before it could reach the screen.
+
 Until the first frame is presented, the window shows its window class's white brush.
 
 Debug builds turn on the D3D12 debug layer, if Windows' optional "Graphics Tools" feature is
