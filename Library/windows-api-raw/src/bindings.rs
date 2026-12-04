@@ -449,23 +449,6 @@ pub unsafe fn GetKeyNameTextW(lparam: i32, lpstring: windows_core::PWSTR, cchsiz
     unsafe { GetKeyNameTextW(lparam, lpstring, cchsize) }
 }
 #[inline]
-pub unsafe fn GetMessageW(
-    lpmsg: *mut MSG,
-    hwnd: Option<HWND>,
-    wmsgfiltermin: u32,
-    wmsgfiltermax: u32,
-) -> windows_core::BOOL {
-    windows_core::link!("user32.dll" "system" fn GetMessageW(lpmsg : *mut MSG, hwnd : HWND, wmsgfiltermin : u32, wmsgfiltermax : u32) -> windows_core::BOOL);
-    unsafe {
-        GetMessageW(
-            lpmsg as _,
-            hwnd.unwrap_or(core::mem::zeroed()) as _,
-            wmsgfiltermin,
-            wmsgfiltermax,
-        )
-    }
-}
-#[inline]
 pub unsafe fn GetModuleFileNameW(
     hmodule: Option<HMODULE>,
     lpfilename: windows_core::PWSTR,
