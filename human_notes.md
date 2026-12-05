@@ -1,3 +1,15 @@
+# List of required features
+
+- D3D12
+- Only use GameInput for input
+- Borderless windowed fullscreen
+- Analytic (bilinear filtering) antialiasing for arbitrarily positioned pixel sprites
+- Cursor confinement
+- Minimal latency rendering pipeline
+- ETW input latency tracking
+- FPS tracking
+- Color picker that snaps to 24-bit RGB
+
 # Microsoft GameInput
 
 With Microsoft GameInput, you can see every input change that a keyboard, mouse or gamepad reports.

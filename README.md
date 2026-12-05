@@ -134,20 +134,34 @@ Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 The GPU tests need a GPU with Shader Model 6.0, and run on WARP too. Scripts open the program
 on display CVVNY2 unless `--display` names another.
 
-## Editors
+## Editor setup
 
-VS Code with rust-analyzer and RustRover can have the repository open at once. Each builds what
-its analysis needs, build scripts, proc macros and `cargo check`, in a target folder of its own,
-so that neither waits on the other's build, or on a `cargo test --workspace` in `target`, nor
-rebuilds over it:
+- This section explains how to setup Visual Studio Code and RustRover so that you can open any
+  worktree in them simultaneously without causing issues.
+- You don't need to configure VS Code because `.vscode\settings.json` sets
+  `"rust-analyzer.cargo.targetDir": "target/VsCode"`, and `.vscode\settings.json` is checked into
+  the Git repo.
+- However, you do need to configure RustRover because it would be brittle and cumbersome to commit
+  RustRover's configuration to the Git repo.
 
-| Editor                  | Its target folder  | Where it's set                        |
-| ----------------------- | ------------------ | ------------------------------------- |
-| VS Code (rust-analyzer) | `target/VsCode`    | `.vscode/settings.json`               |
-| RustRover               | `target/RustRover` | Settings, Rust, Environment variables |
+VS Code with rust-analyzer and RustRover can have the repository, or any of its worktrees, open at
+once. Each builds what its analysis needs, build scripts, proc macros and `cargo check`, in a
+folder of its own, so that neither waits on the other's build, or on a `cargo test --workspace` in
+`target`, nor rebuilds over it:
 
-RustRover keeps its settings in `.idea`, which Git leaves out, so its folder is yours to set, once:
-`CARGO_TARGET_DIR=target\RustRover`.
+| Editor                  | Its folder         | Where it's set                          |
+| ----------------------- | ------------------ | --------------------------------------- |
+| VS Code (rust-analyzer) | `target/VsCode`    | `.vscode/settings.json`                 |
+| RustRover               | `target/RustRover` | Settings > Rust > Environment variables |
+
+The programs that their Run buttons build still go in `target`, like the terminal's.
+
+RustRover keeps its settings in `.idea`, which Git leaves out, so its folder is yours to set:
+`CARGO_BUILD_BUILD_DIR={workspace-root}\target\RustRover`. Set it once in File, New Projects Setup,
+Settings for New Projects, which RustRover copies into each worktree the first time it opens it,
+and once in each project that already has its `.idea`. It sets cargo's build folder, not its
+target folder, because cargo fills in `{workspace-root}` itself, whichever folder RustRover starts
+it in, where a relative `CARGO_TARGET_DIR` follows that folder.
 
 # License
 
