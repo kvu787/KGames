@@ -144,7 +144,7 @@ on display CVVNY2 unless `--display` names another.
 - For RustRover, do the following once:
   - Access "File > New Projects Setup > Settings for New Projects... > Languages & Frameworks > Rust > Environment Variables"
   - Set this environment variable: `CARGO_BUILD_BUILD_DIR={workspace-root}\target\RustRover`
-  - RustRover persists this in `%APPDATA%\JetBrains\RustRover2026.3\options\project.default.xml`
+  - RustRover persists this in `%AppData%\JetBrains\RustRover2026.3\options\project.default.xml`
 
 VS Code with rust-analyzer and RustRover can have the repository, or any of its worktrees, open at
 once. Each builds what its analysis needs, build scripts, proc macros and `cargo check`, in a
