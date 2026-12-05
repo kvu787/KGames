@@ -139,10 +139,10 @@ once. Each builds what its analysis needs, build scripts, proc macros and `cargo
 folder of its own, so that neither waits on the other's build, or on a `cargo test --workspace` in
 `target`, nor rebuilds over it:
 
-| Editor                  | Its folder         | Where it's set                        |
-| ----------------------- | ------------------ | ------------------------------------- |
-| VS Code (rust-analyzer) | `target/VsCode`    | `.vscode/settings.json`               |
-| RustRover               | `target/RustRover` | Settings, Rust, Environment variables |
+| Editor                  | Its folder         | Where it's set                          |
+| ----------------------- | ------------------ | --------------------------------------- |
+| VS Code (rust-analyzer) | `target/VsCode`    | `.vscode/settings.json`                 |
+| RustRover               | `target/RustRover` | Settings > Rust > Environment variables |
 
 The programs that their Run buttons build still go in `target`, like the terminal's.
 
