@@ -132,7 +132,15 @@ Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 The GPU tests need a GPU with Shader Model 6.0, and run on WARP too. Scripts open the program
 on display CVVNY2 unless `--display` names another.
 
-## Editors
+## Editor setup
+
+- This section explains how to setup Visual Studio Code and RustRover so that you can open any
+  worktree in them simultaneously without causing issues.
+- You don't need to configure VS Code because `.vscode\settings.json` sets
+  `"rust-analyzer.cargo.targetDir": "target/VsCode"`, and `.vscode\settings.json` is checked into
+  the Git repo.
+- However, you do need to configure RustRover because it would be brittle and cumbersome to commit
+  RustRover's configuration to the Git repo.
 
 VS Code with rust-analyzer and RustRover can have the repository, or any of its worktrees, open at
 once. Each builds what its analysis needs, build scripts, proc macros and `cargo check`, in a
