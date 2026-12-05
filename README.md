@@ -142,8 +142,11 @@ on display CVVNY2 unless `--display` names another.
 - However, you do need to configure RustRover because it would be brittle and cumbersome to commit
   RustRover's configuration to the Git repo.
 - For RustRover, do the following once:
+  - Create a temporary project called `RustRoverTempProject` so you can open it and access the necessary settings stuff.
   - Access "File > New Projects Setup > Settings for New Projects... > Languages & Frameworks > Rust > Environment Variables"
-  - Set this environment variable: `CARGO_BUILD_BUILD_DIR={workspace-root}\target\RustRover`
+  - Set this environment variable
+    - Name = `CARGO_BUILD_BUILD_DIR`
+    - Value = `{workspace-root}\target\RustRover`
   - RustRover persists this in `%AppData%\JetBrains\RustRover2026.3\options\project.default.xml`
 
 VS Code with rust-analyzer and RustRover can have the repository, or any of its worktrees, open at
