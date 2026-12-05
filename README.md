@@ -134,18 +134,24 @@ on display CVVNY2 unless `--display` names another.
 
 ## Editors
 
-VS Code with rust-analyzer and RustRover can have the repository open at once. Each builds what
-its analysis needs, build scripts, proc macros and `cargo check`, in a target folder of its own,
-so that neither waits on the other's build, or on a `cargo test --workspace` in `target`, nor
-rebuilds over it:
+VS Code with rust-analyzer and RustRover can have the repository, or any of its worktrees, open at
+once. Each builds what its analysis needs, build scripts, proc macros and `cargo check`, in a
+folder of its own, so that neither waits on the other's build, or on a `cargo test --workspace` in
+`target`, nor rebuilds over it:
 
-| Editor                  | Its target folder  | Where it's set                        |
+| Editor                  | Its folder         | Where it's set                        |
 | ----------------------- | ------------------ | ------------------------------------- |
 | VS Code (rust-analyzer) | `target/VsCode`    | `.vscode/settings.json`               |
 | RustRover               | `target/RustRover` | Settings, Rust, Environment variables |
 
-RustRover keeps its settings in `.idea`, which Git leaves out, so its folder is yours to set, once:
-`CARGO_TARGET_DIR=target\RustRover`.
+The programs that their Run buttons build still go in `target`, like the terminal's.
+
+RustRover keeps its settings in `.idea`, which Git leaves out, so its folder is yours to set:
+`CARGO_BUILD_BUILD_DIR={workspace-root}\target\RustRover`. Set it once in File, New Projects Setup,
+Settings for New Projects, which RustRover copies into each worktree the first time it opens it,
+and once in each project that already has its `.idea`. It sets cargo's build folder, not its
+target folder, because cargo fills in `{workspace-root}` itself, whichever folder RustRover starts
+it in, where a relative `CARGO_TARGET_DIR` follows that folder.
 
 # License
 
