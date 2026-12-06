@@ -620,6 +620,11 @@ pub unsafe fn PeekMessageW(
     }
 }
 #[inline]
+pub unsafe fn PostQuitMessage(nexitcode: i32) {
+    windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
+    unsafe { PostQuitMessage(nexitcode) }
+}
+#[inline]
 pub unsafe fn Process32FirstW(hsnapshot: HANDLE, lppe: *mut PROCESSENTRY32W) -> windows_core::BOOL {
     windows_core::link!("kernel32.dll" "system" fn Process32FirstW(hsnapshot : HANDLE, lppe : *mut PROCESSENTRY32W) -> windows_core::BOOL);
     unsafe { Process32FirstW(hsnapshot, lppe as _) }
@@ -9170,6 +9175,7 @@ pub const VK_XBUTTON1: i32 = 5;
 pub const VK_XBUTTON2: i32 = 6;
 pub const WAIT_OBJECT_0: i32 = 0;
 pub const WHEEL_DELTA: i32 = 120;
+pub const WHITE_BRUSH: i32 = 0;
 pub const WICBITMAPENCODERCACHEOPTION_FORCE_DWORD: WICBitmapEncoderCacheOption = 2147483647;
 pub const WICBitmapEncoderCacheInMemory: WICBitmapEncoderCacheOption = 0;
 pub type WICBitmapEncoderCacheOption = i32;
@@ -9177,6 +9183,7 @@ pub const WICBitmapEncoderCacheTempFile: WICBitmapEncoderCacheOption = 1;
 pub const WICBitmapEncoderNoCache: WICBitmapEncoderCacheOption = 2;
 pub type WICPixelFormatGUID = windows_core::GUID;
 pub const WM_CLOSE: i32 = 16;
+pub const WM_DESTROY: i32 = 2;
 pub const WM_DISPLAYCHANGE: i32 = 126;
 pub const WM_DPICHANGED: i32 = 736;
 pub const WM_ERASEBKGND: i32 = 20;

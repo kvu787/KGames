@@ -28,6 +28,7 @@ members = [
     "Program/benchmarks",
     "Program/frame-times",
     "Program/game-input-demo",
+    "Program/gui-prototype",
     "Program/identify-displays",
     "Program/mesh-modeler",
     "Program/spinning-car-test-2",
