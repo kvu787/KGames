@@ -9,6 +9,10 @@
 - ETW input latency tracking
 - FPS tracking
 - Color picker that snaps to 24-bit RGB
+- Ensure that a human-run executable is pinned to P-cores for Intel and pinned to one CCD for AMD
+- Launch with a "hidden" console that persists throughout the program's lifetime and can be hidden/unhidden at any time
+  - This has to do with IMAGE_SUBSYSTEM_WINDOWS_GUI and IMAGE_SUBSYSTEM_WINDOWS_CUI
+  - And AllocConsole: https://learn.microsoft.com/en-us/windows/console/allocconsole
 
 # Microsoft GameInput
 
