@@ -13,6 +13,20 @@
 - Launch with a "hidden" console that persists throughout the program's lifetime and can be hidden/unhidden at any time
   - This has to do with IMAGE_SUBSYSTEM_WINDOWS_GUI and IMAGE_SUBSYSTEM_WINDOWS_CUI
   - And AllocConsole: https://learn.microsoft.com/en-us/windows/console/allocconsole
+- Just-in-time frame pacing
+  - How to determine the expected frame time?
+  - Ensure that VRR is enabled so that small frame time overshoots are handled smoothly
+
+# Simulation theory
+
+- Guiding question: What makes a "good" simulation or game?
+- The properties of a simulation can be objective
+- However, the more important question of the quality of a simulation is subjective
+- For example, everyone can agree on what the resolution of a display is (objective), but how that
+  affects the quality of the simulation depends on each person's preferences (subjective)
+- Simulation theory aims to study and improve both the objective and subjective aspects of simulation
+- Once an action is signaled, it should happen as quickly as possible
+  - Ex: when a button is pressed, the weapon should fire as quickly as possible
 
 # Microsoft GameInput
 
