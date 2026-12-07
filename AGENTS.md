@@ -19,11 +19,6 @@ You must ignore `human_notes.md`.
 - Aseprite: C:\Program Files\Aseprite
 - Local copies of some external repositories: C:\Users\K\RepositoryExternal
 
-# Style
-
-- For single and double quotes, only use the ASCII forms: ', "
-- Never use these: “, ”, ‘, ’, etc.
-
 # Application compatibility
 
 Do not attempt to maintain any sort of application compatibility between different commits of the repo because this creates unwanted complexity.
@@ -51,6 +46,11 @@ All PowerShell scripts must:
 - When it makes sense, split work into multiple commits to make it easier to review.
 - After you make changes, commit them. There's no need to ask the user for permission to commit.
 - Run `git lfs checkout` after creating a new worktree.
+
+# Style
+
+- For single and double quotes, only use the ASCII forms: ', "
+- Never use these: “, ”, ‘, ’, etc.
 
 # Markdown
 
