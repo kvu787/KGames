@@ -28,6 +28,32 @@
 - Once an action is signaled, it should happen as quickly as possible
   - Ex: when a button is pressed, the weapon should fire as quickly as possible
 
+## Latency
+
+- How long it takes for an input actuation such as a mouse clickdown or moving a gamepad stick to show up on the screen.
+- Stages:
+  - Physical actuation
+  - Mouse hardware parses a clickdown
+    - Happens after debounce for physical switches
+  - Windows PC receives report
+    - This is affected by mouse polling rate
+  - GameInput receives event
+  - Game reads report from GameInput
+    - This is determined by VSync or a frame rate pacer if either is enabled
+  - Frame is presented
+  - The last pixel of the frame finishes transitioning on the display
+
+## Continuity (smoothness)
+
+- Computer experiences apply discretization at many stages of the pipeline, such as mouse DPI, polling rates, refresh rates, frame rates, display resolution, floating point representations, etc.
+- The level of these discretizations affect how continuous (i.e. smooth) the end result feels to the user.
+
+## Motion blur
+
+- This is specific to display hardware.
+- How long it takes for pixels transition between different colors.
+- This is a good test: https://testufo.com/
+
 # Microsoft GameInput
 
 With Microsoft GameInput, you can see every input change that a keyboard, mouse or gamepad reports.
