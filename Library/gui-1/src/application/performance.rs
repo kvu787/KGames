@@ -1,6 +1,7 @@
 // What the PerfBar along the top of every program's window measures:
-// how fast frames come, and the input latency, from when GameInput got each reading that a frame took to when the
-// display took that frame, both on the performance counter's clock:
+// how fast frames come, and the input latency, from when GameInput got each
+// reading that a frame took to when the display took that frame, both on the
+// performance counter's clock:
 //
 // - input: the GameInput reading's time, when Windows got the device's report.
 // - screen: when the display took the frame, from Windows' own events about
