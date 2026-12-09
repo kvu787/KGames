@@ -44,13 +44,14 @@
   - The last pixel of the frame finishes transitioning on the display
 - What is a good measure for end-to-end latency?
   - Exclude the input hardware stage because I haven't found a methodology I fully agree with for this.
-  - This means that the start event is when an input event's report is received by the PC that runs the game.
-  - Roughly speaking, mice you can buy fit into these latency tiers:
-    - Latency is defined as the duration from physical actuation to the PC receiving the report:
-    - Tier 1: 0.1 to 1 ms
-    - Tier 2: 1 to 10 ms
-    - Tier 3: 10 to 50 ms
-  - As you can see, 0.1 ms to 50 ms is a massive range, which is another reason why I don't want to include it in the primary end-to-end latency measurement.
+    - This means that the start event is when an input event's report is received by the PC that runs the game.
+    - Roughly speaking, mice you can buy fit into these latency tiers:
+      - Latency is defined as the duration from physical actuation to the PC receiving the report:
+      - Tier 1: 0.1 to 1 ms
+      - Tier 2: 1 to 10 ms
+      - Tier 3: 10 to 50 ms
+    - As you can see, 0.1 ms to 50 ms is a massive range, which is another reason why I don't want to include it in the primary end-to-end latency measurement.
+    - Refer to the "Click Latency - Expected Connection" metric from rtings.com mice reviews.
 
 assume:
 * g-sync is enabled
