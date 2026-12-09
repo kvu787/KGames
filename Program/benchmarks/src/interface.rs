@@ -281,7 +281,8 @@ pub fn input(budget: Budget) -> Vec<Measurement> {
 }
 
 // The PerfBar's bookkeeping: a frame presented, its present known, and the
-// stats refreshed, at 240 frames a second.
+// stats refreshed, at 240 frames a second, each frame with the 33 readings
+// that a mouse moving at 8000 Hz gives it, every one a sample.
 pub fn perf_bar(budget: Budget) -> Vec<Measurement> {
     let mut performance = Performance::given();
     let frequency = clock::frequency() as f64;
@@ -291,10 +292,11 @@ pub fn perf_bar(budget: Budget) -> Vec<Measurement> {
         frame += 1;
         let seconds = frame as f64 / 240.0;
         let present = base + (seconds * frequency) as i64;
+        let read = present - (0.001 * frequency) as i64;
         performance.frame_started(seconds);
         performance.presented(Frame {
-            input: Some(present - (0.002 * frequency) as i64),
-            read: present - (0.001 * frequency) as i64,
+            inputs: (0..33).rev().map(|reading| read - (reading as f64 / 8000.0 * frequency) as i64).collect(),
+            read,
             present,
         });
         performance.known(vec![present_timing::Present {
@@ -307,5 +309,6 @@ pub fn perf_bar(budget: Budget) -> Vec<Measurement> {
             flip_delay: 0,
         }]);
         performance.update(seconds);
-    })]
+    })
+    .with_note("33 readings a frame")]
 }
