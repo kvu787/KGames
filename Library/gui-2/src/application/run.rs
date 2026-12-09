@@ -244,7 +244,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture)?;
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
-                input: input.input_time,
+                inputs: input.input_times,
                 read,
                 present: presenter.present_time(),
             });
@@ -337,9 +337,9 @@ struct Input {
     frame: FrameInput,
     // Whether Ctrl+Shift+Alt+F12 was pressed, which quits.
     quit: bool,
-    // When GameInput got the newest reading that the frame took, for the
-    // input latency.
-    input_time: Option<i64>,
+    // When GameInput got each reading that the frame took, for the input
+    // latency.
+    input_times: Vec<i64>,
     // What a script does around the frame.
     script: Option<ScriptFrame>,
 }
@@ -393,7 +393,7 @@ impl Source {
                 Ok(Input {
                     frame: FrameInput { delta, events: read.events },
                     quit: read.quit,
-                    input_time: read.input_time,
+                    input_times: read.input_times,
                     script: None,
                 })
             }
@@ -410,7 +410,7 @@ impl Source {
                         events: script.events.clone(),
                     },
                     quit: false,
-                    input_time: None,
+                    input_times: Vec::new(),
                     script: Some(script),
                 })
             }
