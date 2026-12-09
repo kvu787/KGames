@@ -168,7 +168,7 @@ fn readings_that_no_frame_shows_within_5_seconds_are_dropped() {
 }
 
 #[test]
-fn frames_without_input_have_no_latency_but_count_on_the_screen() {
+fn frames_without_input_have_no_latency() {
     let base = clock::now();
     let mut performance = Performance::given();
     let mut presents = Vec::new();
@@ -183,8 +183,8 @@ fn frames_without_input_have_no_latency_but_count_on_the_screen() {
     performance.known(presents);
     performance.update(0.0);
     let summary = performance.summary();
+    assert_eq!(summary.latency, LatencyState::Measuring);
     assert_eq!(summary.samples, 0);
-    close(summary.displayed_per_second, 100.0);
 }
 
 #[test]

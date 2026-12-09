@@ -1,6 +1,5 @@
 // What the PerfBar along the top of every program's window measures:
-// how fast frames come, how fast the display shows them, and the input
-// latency, from when GameInput got each reading that a frame took to when the
+// how fast frames come, and the input latency, from when GameInput got each reading that a frame took to when the
 // display took that frame, both on the performance counter's clock:
 //
 // - input: the GameInput reading's time, when Windows got the device's report.
@@ -69,12 +68,9 @@ pub enum LatencyState {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Summary {
     pub frames_per_second: f64,
-    // Milliseconds, the mean and the longest.
+    // Milliseconds, the mean.
     pub frame_time: f64,
-    pub longest_frame: f64,
     pub latency: LatencyState,
-    // Frames a second that reached the screen.
-    pub displayed_per_second: f64,
     // The input latency's samples, and their mean, in milliseconds.
     pub samples: usize,
     pub mean: f64,
@@ -103,7 +99,6 @@ pub struct Performance {
     // the next frame that does.
     carried: Vec<i64>,
     samples: VecDeque<Sample>,
-    displayed: VecDeque<i64>,
     mode: PresentMode,
     immediate: bool,
     known: bool,
@@ -140,7 +135,6 @@ impl Performance {
             presented: VecDeque::new(),
             carried: Vec::new(),
             samples: VecDeque::new(),
-            displayed: VecDeque::new(),
             mode: PresentMode::Unknown,
             immediate: false,
             known: false,
@@ -198,9 +192,6 @@ impl Performance {
             while self.samples.front().is_some_and(|sample| sample.screen <= oldest) {
                 self.samples.pop_front();
             }
-            while self.displayed.front().is_some_and(|screen| *screen <= oldest) {
-                self.displayed.pop_front();
-            }
             self.summary = self.summarize();
         }
     }
@@ -236,7 +227,6 @@ impl Performance {
             self.carried.extend(frame.inputs);
             return;
         };
-        self.displayed.push_back(screen);
         self.mode = present.mode;
         // PresentTiming calls an immediate flip tearing, as PresentMon does.
         self.immediate = present.tearing;
@@ -255,12 +245,6 @@ impl Performance {
             if count > 0 && last > first {
                 summary.frames_per_second = count as f64 / (last - first);
                 summary.frame_time = (last - first) * 1000.0 / count as f64;
-                summary.longest_frame = self
-                    .frame_times
-                    .iter()
-                    .zip(self.frame_times.iter().skip(1))
-                    .map(|(before, after)| (after - before) * 1000.0)
-                    .fold(0.0, f64::max);
             }
         }
         summary.latency = match &self.source {
@@ -268,11 +252,6 @@ impl Performance {
             _ if !self.known => LatencyState::Starting,
             _ => LatencyState::Measuring,
         };
-        if let (Some(first), Some(last)) = (self.displayed.front(), self.displayed.back())
-            && last > first
-        {
-            summary.displayed_per_second = (self.displayed.len() - 1) as f64 / clock::seconds(last - first);
-        }
         summary.mode = self.mode;
         summary.immediate = self.immediate;
         summary.samples = self.samples.len();
