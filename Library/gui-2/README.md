@@ -496,10 +496,11 @@ processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
 Every program's window shows its performance along its top, in the PerfBar
 (`application/performance.rs`, drawn by `widgets/shell.rs`), exactly as gui.aseprite draws it: one
 line of text, black, 2 pixels inside a white bar, with a black line 2 pixels tall under it, across
-the window. It shows the frames and the input latency over the last second. Its text starts with a
-space, a character's width between the window's left edge and its first section. Its sections go
-one after another from there, ` | ` between each two, each `<label> = <value>`, with the value
-padded on its left to the width of its longest:
+the window. It shows the frames over the last second, and the input latency over the second from
+1.1 to 0.1 seconds ago (see below). Its text starts with a space, a character's width between the
+window's left edge and its first section. Its sections go one after another from there, ` | `
+between each two, each `<label> = <value>`, with the value padded on its left to the width of its
+longest:
 
 ```text
  FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
@@ -513,7 +514,7 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 | --------------- | --------------------- | ---------------------------------------------------------------- |
 | `FPS`           | `9999.99`             | Frames a second that the main loop draws                         |
 | `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                        |
-| `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                          |
+| `Lookback`      | `99.9`, then `s`      | How many seconds each stat covers, 1                             |
 | `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present      |
 |                 |                       | modes                                                            |
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
@@ -541,8 +542,10 @@ on too.
 
 Every GameInput reading that a frame takes has an input latency of its own: from the reading's
 time, when Windows got the device's report, to when the display took the first frame that shows
-it, both on the performance counter's clock. The PerfBar keeps each one as a sample, drops those
-that reached the screen a second ago or longer, and shows the mean of the rest.
+it, both on the performance counter's clock. The PerfBar keeps each one as a sample, and shows the
+mean of those whose frames reached the screen from 1.1 to 0.1 seconds ago. Windows reports when
+frames reach the screen 7 to 52 ms late, so by then it has reported every frame in that second, and
+the mean is of a whole second. Older samples are dropped.
 
 Every reading counts, of every kind alike: a mouse that reports 8000 times a second as it moves
 gives 8000 samples a second. Readings of the gamepad count only in programs whose

@@ -7,13 +7,15 @@
 // - screen: when the display took the frame, from Windows' own events about
 //   presents (Library/present-timing), as PresentMon times it.
 //
-// Each reading's input latency is a sample. The samples are kept, those that
-// reached the screen a second ago or longer are dropped, and the PerfBar
-// shows the mean of the rest. Every reading that a frame took counts, of every
-// kind alike, so a mouse that reports 8000 times a second as it moves gives
-// 8000 samples a second. A frame that never reaches the screen, like one that
-// a newer frame replaced, passes its readings on to the next frame that does,
-// as that's when they first show.
+// Each reading's input latency is a sample. The PerfBar shows the mean of
+// the samples whose frames reached the screen from 1.1 to 0.1 seconds ago, a
+// whole second: Windows' events about presents come 7 to 52 ms late, so by
+// then they've come for every frame in it. Older samples are dropped. Every
+// reading that a frame took counts, of every kind alike, so a mouse that
+// reports 8000 times a second as it moves gives 8000 samples a second. A
+// frame that never reaches the screen, like one that a newer frame replaced,
+// passes its readings on to the next frame that does, as that's when they
+// first show.
 
 use std::collections::VecDeque;
 
@@ -21,8 +23,13 @@ use present_timing::{Present, PresentMode, PresentTiming, StartError};
 
 use crate::platform::clock;
 
-// The stats are of this many seconds before now.
+// The stats are of this many seconds: the frames' before now, and the input
+// latency's before WINDOW_DELAY_SECONDS ago.
 pub const WINDOW_SECONDS: f64 = 1.0;
+// How long before now the input latency's window ends, so that Windows'
+// events about presents, which come 7 to 52 ms late, have come for every frame
+// in it, and its mean is of a whole second.
+const WINDOW_DELAY_SECONDS: f64 = 0.1;
 // How late Windows' events about presents can come: PresentTiming has ETW
 // hand them over every 8 ms, each 7 to 52 ms after it happened, as measured,
 // but without that, ETW's flush timer hands them over once a second, each 1
@@ -99,7 +106,8 @@ pub struct Summary {
     // Milliseconds, the mean.
     pub frame_time: f64,
     pub latency: LatencyState,
-    // The input latency's samples, and their mean, in milliseconds.
+    // The input latency's samples in its window, and their mean, in
+    // milliseconds.
     pub samples: usize,
     pub mean: f64,
     // How the newest frame on the screen got there, and whether the display
@@ -296,8 +304,8 @@ impl Performance {
         self.update_at(time, clock::now());
     }
 
-    // As `update`, with the counter now given, in ticks, like a benchmark's,
-    // whose made-up frames come faster than the counter goes.
+    // As `update`, with the counter now given, in ticks: a test's, or a
+    // benchmark's, whose made-up frames come faster than the counter goes.
     pub fn update_at(&mut self, time: f64, now: i64) {
         if let Source::Timing(timing) = &mut self.source {
             let presents = timing.take();
@@ -312,12 +320,15 @@ impl Performance {
         self.carried.retain(|input| *input >= late);
         if time - self.refreshed >= REFRESH_SECONDS || time < self.refreshed {
             self.refreshed = time;
-            // What reached the screen WINDOW_SECONDS ago or longer.
-            let oldest = now - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
-            while self.samples.front().is_some_and(|sample| sample.screen <= oldest) {
+            // The input latency's window, which ends WINDOW_DELAY_SECONDS ago
+            // and starts WINDOW_SECONDS before that. Samples from before it
+            // are dropped, and those from after it wait to come into it.
+            let end = now - (WINDOW_DELAY_SECONDS * clock::frequency() as f64) as i64;
+            let start = end - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
+            while self.samples.front().is_some_and(|sample| sample.screen <= start) {
                 self.samples.pop_front();
             }
-            self.summary = self.summarize();
+            self.summary = self.summarize(end);
         }
     }
 
@@ -363,7 +374,7 @@ impl Performance {
         }
     }
 
-    fn summarize(&self) -> Summary {
+    fn summarize(&self, end: i64) -> Summary {
         let mut summary = Summary::default();
         if let (Some(first), Some(last)) = (self.frame_times.front(), self.frame_times.back()) {
             let count = self.frame_times.len() - 1;
@@ -379,9 +390,10 @@ impl Performance {
         };
         summary.mode = self.mode;
         summary.immediate = self.immediate;
-        summary.samples = self.samples.len();
-        if !self.samples.is_empty() {
-            summary.mean = self.samples.iter().map(|sample| sample.milliseconds).sum::<f64>() / self.samples.len() as f64;
+        let window = || self.samples.iter().filter(|sample| sample.screen <= end);
+        summary.samples = window().count();
+        if summary.samples > 0 {
+            summary.mean = window().map(|sample| sample.milliseconds).sum::<f64>() / summary.samples as f64;
         }
         summary.word();
         summary
