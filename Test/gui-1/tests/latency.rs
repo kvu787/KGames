@@ -1,9 +1,8 @@
 // Tests the input latency that the PerfBar shows: from when GameInput got
 // each reading that a frame took to when the display took the frame, the mean
-// of those whose frames reached the screen from 1.1 to 0.1 seconds ago, and
-// how frames that never reach the screen pass their readings on to the next
-// frame that does. The presents' fates are made up, on the performance
-// counter's clock.
+// of those of the last second, and how frames that never reach the screen
+// pass their readings on to the next frame that does. The presents' fates are
+// made up, on the performance counter's clock, near now.
 
 use gui_1::clock;
 use gui_1::performance::{Frame, LatencyState, Performance};
@@ -15,12 +14,6 @@ fn ticks(milliseconds: f64) -> i64 {
 
 fn close(value: f64, expected: f64) {
     assert!((value - expected).abs() < 0.001, "{value} isn't {expected}");
-}
-
-// Half a second ago, so that frames that reach the screen soon after are in
-// the input latency's window, from 1.1 to 0.1 seconds ago.
-fn recently() -> i64 {
-    clock::now() - ticks(500.0)
 }
 
 // The present of the frame that called Present at a time, which DXGI's event
@@ -39,7 +32,7 @@ fn present(called: i64, screen: Option<i64>) -> Present {
 
 #[test]
 fn a_reading_s_latency_runs_from_its_time_to_the_screen() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let frame = Frame {
         inputs: vec![base],
@@ -59,7 +52,7 @@ fn a_reading_s_latency_runs_from_its_time_to_the_screen() {
 // Each reading that a frame took is a sample of its own.
 #[test]
 fn every_reading_that_a_frame_took_is_a_sample() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let frame = Frame {
         inputs: vec![base, base + ticks(2.0)],
@@ -75,7 +68,7 @@ fn every_reading_that_a_frame_took_is_a_sample() {
 
 #[test]
 fn a_frame_that_never_reaches_the_screen_passes_its_readings_to_the_next_that_does() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let dropped = Frame {
         inputs: vec![base],
@@ -100,7 +93,7 @@ fn a_frame_that_never_reaches_the_screen_passes_its_readings_to_the_next_that_do
 // B's 9.7 ms.
 #[test]
 fn readings_of_a_frame_that_never_reaches_the_screen_count_with_the_next_frame_s_own() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let dropped = Frame {
         inputs: vec![base],
@@ -123,7 +116,7 @@ fn readings_of_a_frame_that_never_reaches_the_screen_count_with_the_next_frame_s
 // to the first that does.
 #[test]
 fn readings_of_several_frames_in_a_row_that_never_reach_the_screen_all_count() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let mut presents = Vec::new();
     for index in 0..3 {
@@ -161,13 +154,13 @@ fn readings_that_no_frame_shows_within_5_seconds_are_dropped() {
     performance.presented(dropped.clone());
     performance.known(vec![present(dropped.present, None)]);
     performance.update(0.0);
-    let later = recently();
+    let now = clock::now();
     let shown = Frame {
-        inputs: vec![later],
-        present: later,
+        inputs: vec![now],
+        present: now,
     };
     performance.presented(shown.clone());
-    performance.known(vec![present(shown.present, Some(later + ticks(1.0)))]);
+    performance.known(vec![present(shown.present, Some(now + ticks(1.0)))]);
     performance.update(1.0);
     let summary = performance.summary();
     assert_eq!(summary.samples, 1);
@@ -176,7 +169,7 @@ fn readings_that_no_frame_shows_within_5_seconds_are_dropped() {
 
 #[test]
 fn frames_without_input_have_no_latency() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let mut presents = Vec::new();
     for index in 0..11 {
@@ -196,7 +189,7 @@ fn frames_without_input_have_no_latency() {
 
 #[test]
 fn presents_that_aren_t_the_main_loop_s_are_left_alone() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let frame = Frame {
         inputs: vec![base],
@@ -218,7 +211,7 @@ fn presents_that_aren_t_the_main_loop_s_are_left_alone() {
 // frame's present, and leave each frame the one after's.
 #[test]
 fn a_frame_without_a_present_doesn_t_take_the_next_frame_s_at_a_high_frame_rate() {
-    let base = recently();
+    let base = clock::now();
     let mut performance = Performance::given();
     let mut presents = Vec::new();
     for index in 0..50 {
@@ -239,66 +232,55 @@ fn a_frame_without_a_present_doesn_t_take_the_next_frame_s_at_a_high_frame_rate(
     close(summary.mean, 1.0);
 }
 
-// The mean is of the samples whose frames reached the screen from 1.1 to 0.1
-// seconds ago: not of those from before, which are dropped, nor of those from
-// after, which come into the window later.
 #[test]
-fn the_mean_is_of_the_second_from_1_1_to_0_1_seconds_ago() {
-    let now = clock::now();
+fn the_mean_is_of_the_last_second() {
+    let base = clock::now() - ticks(900.0);
     let mut performance = Performance::given();
     let mut presents = Vec::new();
-    // A frame that reached the screen 1.199 seconds ago.
-    let old = now - ticks(1200.0);
+    // A frame that reached the screen more than a second ago, which doesn't
+    // count.
+    let old = base - ticks(600.0);
     performance.presented(Frame {
         inputs: vec![old],
         present: old,
     });
     presents.push(present(old, Some(old + ticks(1.0))));
-    // Frames that reached the screen from 0.999 to 0.406 seconds ago, with
-    // input latencies of 1 to 100 ms.
     for index in 0..100 {
-        let input = now - ticks(1000.0) + ticks(index as f64 * 5.0);
+        let input = base + ticks(index as f64 * 5.0);
         performance.presented(Frame {
             inputs: vec![input],
             present: input,
         });
         presents.push(present(input, Some(input + ticks(index as f64 + 1.0))));
     }
-    // A frame that reached the screen 0.05 seconds ago.
-    let new = now - ticks(150.0);
-    performance.presented(Frame {
-        inputs: vec![new],
-        present: new,
-    });
-    presents.push(present(new, Some(new + ticks(100.0))));
     performance.known(presents);
-    performance.update_at(0.0, now);
+    performance.update(0.0);
     let summary = performance.summary();
     assert_eq!(summary.samples, 100);
     close(summary.mean, 50.5);
 }
 
-// A sample comes into the window 0.1 seconds after its frame reached the
-// screen, and is dropped 1.1 seconds after.
+// The last second is the one before now, not before the newest frame on the
+// screen, so samples that reached the screen a second ago or longer are
+// dropped even when there are no newer ones.
 #[test]
-fn a_sample_counts_from_0_1_to_1_1_seconds_after_its_frame_reached_the_screen() {
-    let base = clock::now();
+fn samples_that_reached_the_screen_a_second_ago_or_longer_are_dropped() {
+    let base = clock::now() - ticks(1500.0);
     let mut performance = Performance::given();
-    let frame = Frame {
-        inputs: vec![base],
-        present: base,
-    };
-    performance.presented(frame.clone());
-    let screen = base + ticks(10.0);
-    performance.known(vec![present(frame.present, Some(screen))]);
-    performance.update_at(0.0, screen + ticks(99.0));
-    assert_eq!(performance.summary().samples, 0);
-    performance.update_at(1.0, screen + ticks(101.0));
-    assert_eq!(performance.summary().samples, 1);
-    performance.update_at(2.0, screen + ticks(1099.0));
-    assert_eq!(performance.summary().samples, 1);
-    performance.update_at(3.0, screen + ticks(1101.0));
-    assert_eq!(performance.summary().samples, 0);
+    let mut presents = Vec::new();
+    for index in 0..20 {
+        let input = base + ticks(index as f64 * 10.0);
+        performance.presented(Frame {
+            inputs: vec![input],
+            present: input,
+        });
+        presents.push(present(input, Some(input + ticks(8.0))));
+    }
+    performance.known(presents);
+    performance.update(0.0);
+    let summary = performance.summary();
+    assert_eq!(summary.latency, LatencyState::Measuring);
+    assert_eq!(summary.samples, 0);
 }
 
 #[test]

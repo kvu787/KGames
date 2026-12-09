@@ -51,10 +51,7 @@ fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, wi
         });
     }
     performance.known(presents);
-    // A little more than 0.1 seconds after the newest frame reached the
-    // screen, when every frame's in the input latency's window.
-    let newest = base + ticks(19.0) + ticks(latency);
-    performance.update_at(1.0, newest + ticks(101.0));
+    performance.update(1.0);
     performance.summary().clone()
 }
 

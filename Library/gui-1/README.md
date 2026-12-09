@@ -497,16 +497,16 @@ work after other processes' (see [Library/graphics](../graphics/README.md#gpu-pr
 ## PerfBar
 
 Every program's window shows its performance along its top, in the PerfBar
-(`application/performance.rs`, drawn by `widgets/shell.rs`): the frames over the last second, and
-the input latency over the second from 1.1 to 0.1 seconds ago (see below). Its sections go one
-after another from its left, in this order, a `|` between each two, and a `=` between each label
-and its value, as in `FPS = 100.00`. It changes what it says 10 times a second:
+(`application/performance.rs`, drawn by `widgets/shell.rs`): the frames and the input latency over
+the last second. Its sections go one after another from its left, in this order, a `|` between each
+two, and a `=` between each label and its value, as in `FPS = 100.00`. It changes what it says 10
+times a second:
 
 | Stat            | What it is                                                                                    |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | `FPS`           | Frames a second that the main loop draws, with two decimals                                   |
 | `Input latency` | The mean of every reading's input latency                                                     |
-| `Lookback`      | How many seconds each stat covers, 1                                                          |
+| `Lookback`      | How many seconds back the stats look, 1                                                       |
 | `Mode`          | How frames reach the screen, one of PresentTiming's present modes                             |
 | `Flip`          | `immediate` if the display took the newest frame at once, or `at refresh` at its next refresh |
 | `VSync`         | Whether frames wait for vertical sync, `on` or `off`. `Ctrl+Shift+Alt+F10` switches it        |
@@ -528,10 +528,8 @@ so that the stats before it stay in place when it comes and goes.
 
 Every GameInput reading that a frame takes has an input latency of its own: from the reading's
 time, when Windows got the device's report, to when the display took the first frame that shows
-it, both on the performance counter's clock. The PerfBar keeps each one as a sample, and shows the
-mean of those whose frames reached the screen from 1.1 to 0.1 seconds ago. Windows reports when
-frames reach the screen 7 to 52 ms late, so by then it has reported every frame in that second, and
-the mean is of a whole second. Older samples are dropped.
+it, both on the performance counter's clock. The PerfBar keeps each one as a sample, drops those
+that reached the screen a second ago or longer, and shows the mean of the rest.
 
 Every reading counts, of every kind alike: a mouse that reports 8000 times a second as it moves
 gives 8000 samples a second. Readings of the gamepad count only in programs whose
