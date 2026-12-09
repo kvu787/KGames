@@ -22,9 +22,9 @@
 // present, is a dash where its last digit goes, and one too wide for its
 // field fills it with #. Without input latency, the bar says why at its end,
 // after VSync, so that the stats before it stay in place when it comes and
-// goes. What it says changes 10 times a second (application/performance.rs),
-// but VSync, which Ctrl+Shift+Alt+F10 and the PerfBar's button switch, from
-// the frame that switches it.
+// goes. What it says changes every frame (application/performance.rs), and
+// VSync on the frame that Ctrl+Shift+Alt+F10 or the PerfBar's button switches
+// it.
 //
 // Its right end has the window's buttons, for its cursor mode, vertical sync
 // and closing (widgets/buttons.rs). The text stops 2 pixels before them, at

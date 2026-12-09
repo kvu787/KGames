@@ -36,14 +36,12 @@ fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, wi
     let mut presents = Vec::new();
     for index in 0..20 {
         let input = base + ticks(index as f64);
-        let frame = Frame {
-            input: with_input.then_some(input),
-            read: input,
+        performance.presented(Frame {
+            inputs: if with_input { vec![input] } else { Vec::new() },
             present: input,
-        };
-        performance.presented(frame);
+        });
         presents.push(Present {
-            start: frame.present + 5,
+            start: input + 5,
             thread: 1,
             swap_chain: 0,
             mode,
@@ -53,20 +51,20 @@ fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, wi
         });
     }
     performance.known(presents);
-    performance.update(1.0);
+    performance.update();
     performance.summary().clone()
 }
 
 fn starting() -> Summary {
     let mut performance = Performance::given();
     frames(&mut performance, 0.01);
-    performance.update(1.0);
+    performance.update();
     performance.summary().clone()
 }
 
 fn without_latency(reason: &str) -> Summary {
     let mut performance = Performance::without_latency(reason);
-    performance.update(0.0);
+    performance.update();
     performance.summary().clone()
 }
 
@@ -199,7 +197,7 @@ fn a_number_too_wide_for_its_field_fills_it() {
     let mut performance = Performance::without_latency("none in a test");
     performance.frame_started(0.0);
     performance.frame_started(0.000_001);
-    performance.update(0.000_001);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(values(&summary.stats)[..3], ["########", "      -", "1"]);
 }

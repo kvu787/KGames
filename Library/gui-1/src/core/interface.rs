@@ -61,7 +61,7 @@ pub(crate) enum Request {
 }
 
 // The frame rate, as the PerfBar along the top of the window measures it:
-// over the last second, refreshed 10 times a second.
+// over the last second, as of the frame.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FrameStats {
     pub frames_per_second: f32,
@@ -313,7 +313,7 @@ impl Interface {
         self.fonts.begin_frame();
         if let Some(performance) = &mut self.performance {
             performance.frame_started(time);
-            performance.update(time);
+            performance.update();
         }
         time
     }

@@ -496,12 +496,10 @@ processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
 Every program's window shows its performance along its top, in the PerfBar
 (`application/performance.rs`, drawn by `widgets/shell.rs`), exactly as gui.aseprite draws it: one
 line of text, black, 2 pixels inside a white bar, with a black line 2 pixels tall under it, across
-the window. It shows the frames over the last second, and the input latency over the second before
-the newest frame known on the screen, since Windows' events about presents come late: about 15 ms,
-as PresentTiming flushes ETW's buffers every 8 ms. Its text starts with a space, a character's
-width between the window's left edge and its first section. Its sections go one after another from
-there, ` | ` between each two, each `<label> = <value>`, with the value padded on its left to the
-width of its longest:
+the window. It shows the frames and the input latency over the last second. Its text starts with a
+space, a character's width between the window's left edge and its first section. Its sections go
+one after another from there, ` | ` between each two, each `<label> = <value>`, with the value
+padded on its left to the width of its longest:
 
 ```text
  FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
@@ -514,7 +512,7 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 | Stat            | Its widest value      | What it is                                                       |
 | --------------- | --------------------- | ---------------------------------------------------------------- |
 | `FPS`           | `9999.99`             | Frames a second that the main loop draws                         |
-| `Input latency` | `9999.999`, then `ms` | The input latency's mean                                         |
+| `Input latency` | `9999.999`, then `ms` | The mean of every reading's input latency                        |
 | `Lookback`      | `99.9`, then `s`      | How many seconds back the stats look, 1                          |
 | `Mode`          | `Composed GPU copy`   | How frames reach the screen, one of PresentTiming's present      |
 |                 |                       | modes                                                            |
@@ -527,8 +525,8 @@ So every label and value stays in the same columns whatever the stats are. A num
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
 and one too wide for its field fills it with `#`. Without input latency, the bar says why at its
 end, after `VSync`, as in `| Input latency = none without input`, so that the stats before it stay
-in place when it comes and goes. It changes what it says 10 times a second, but `VSync` on the
-frame that switches it.
+in place when it comes and goes. It changes what it says every frame, and `VSync` on the frame
+that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
 the last whole character that fits, 357 of them with 6-pixel glyphs, the leading space among them:
@@ -541,30 +539,26 @@ which tears. With G-SYNC, or another variable refresh rate, the display waits fo
 starts a new refresh for it instead, which doesn't tear, so `Flip` can say `immediate` with VSync
 on too.
 
-The input latency runs from when GameInput got the input that a frame took to when the display took
-that frame, all on the performance counter's clock, in three parts:
+Every GameInput reading that a frame takes has an input latency of its own: from the reading's
+time, when Windows got the device's report, to when the display took the first frame that shows
+it, both on the performance counter's clock. The PerfBar keeps each one as a sample, drops those
+that reached the screen a second ago or longer, and shows the mean of the rest.
 
-```text
-input --- read ----------- present ------------- screen
-   waiting       building           presenting
-```
+Every reading counts, of every kind alike: a mouse that reports 8000 times a second as it moves
+gives 8000 samples a second. Readings of the gamepad count only in programs whose
+`Options::gamepad` is on. To see the latency of key presses or clicks alone, keep the mouse still,
+and disconnect the gamepads.
 
-| Time      | What it is                                                                             |
-| --------- | -------------------------------------------------------------------------------------- |
-| `input`   | The newest GameInput reading that the frame took: when Windows got the device's report |
-| `read`    | When the main loop read the frame's input                                              |
-| `present` | Right before the frame's `Present` call                                                |
-| `screen`  | When the display took the frame, from Windows' own events about presents               |
+A frame that never reaches the screen, like one that a newer one replaced, passes its readings on to
+the next frame that does, as that's when they first show. Readings that no frame shows within 5
+seconds are dropped.
 
-The screen time comes from [Library/present-timing](../present-timing/README.md), which reads it as
-PresentMon does, so the input latency is comparable with PresentMon's: it's the counterpart of its
-`MsAllInputToPhotonLatency` for every device that GameInput reads, gamepads too, and `presenting`
-is its `MsUntilDisplayed`. Like PresentMon's, a frame's input is the newest that it took, and a
-frame that never reaches the screen, like one that a newer one replaced, passes its input on to the
-next frame that does, unless that one has input of its own. Readings of the gamepad count only in
-programs whose `Options::gamepad` is on. In Windows' cursor mode, it's still the frames' latency,
-which show what the mice did to the program: Windows' cursor itself moves without waiting for a
-frame, which the PerfBar doesn't measure.
+The screen time comes from Windows' own events about presents, through
+[Library/present-timing](../present-timing/README.md), which reads it as PresentMon does. The input
+latency isn't PresentMon's `MsAllInputToPhotonLatency`, though, which starts at the newest input
+that a frame took. In Windows' cursor mode, it's still the frames' latency, which show what the
+mice did to the program: Windows' cursor itself moves without waiting for a frame, which the
+PerfBar doesn't measure.
 
 What it leaves out is what software can't see: the time before Windows gets the device's report,
 in the device and on its way, and after the display takes the frame, as scanout reaches the part of

@@ -48,7 +48,8 @@ RunLightly's job.
 |                  | one, glyph quads, and rasterizing glyphs the atlas doesn't have                  |
 | `input`          | The input reader turning a frame's readings into events: a 1000 Hz mouse at 60   |
 |                  | frames a second, and a keyboard holding a key                                    |
-| `perfbar`        | The PerfBar's bookkeeping a frame, at 240 frames a second                        |
+| `perfbar`        | The PerfBar's bookkeeping a frame, at 240 frames a second, with the 33 readings  |
+|                  | a frame that a mouse moving at 8000 Hz gives, each an input latency sample       |
 | `mesh`           | Catmull-Clark subdivision of a cube and a torus, triangulation, topology, ray    |
 |                  | casts, a UV sphere, and the edges                                                |
 | `gltf`           | Reading Veehiicuul's models                                                      |

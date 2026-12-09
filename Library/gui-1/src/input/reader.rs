@@ -101,9 +101,9 @@ use crate::platform::window::{CursorMove, FocusChange, Window};
 #[derive(Clone, Debug, Default)]
 pub struct FrameRead {
     pub events: Vec<Event>,
-    // The time of the newest reading that the frame took, as the counter's
-    // ticks, if it took any: where its input latency starts.
-    pub input_time: Option<i64>,
+    // The times of the readings that the frame took, as the counter's ticks,
+    // in the stream's order: where each one's input latency starts.
+    pub input_times: Vec<i64>,
     // Whether Ctrl+Shift+Alt+F12 was pressed, which quits: the frame's
     // events are what came before it, which happen, and nothing after it
     // does.
@@ -536,7 +536,7 @@ impl InputReader {
         // not the mice's while their input is stopped.
         let counts = kinds & GameInputKindKeyboard != 0 || (kinds & GameInputKindMouse != 0 && self.mouse_open()) || (self.gamepad && kinds & GameInputKindGamepad != 0);
         if self.focused && counts {
-            frame.input_time = Some(frame.input_time.map_or(time, |newest| newest.max(time)));
+            frame.input_times.push(time);
         }
         self.focused = focused;
     }

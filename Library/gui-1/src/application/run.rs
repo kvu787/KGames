@@ -50,7 +50,6 @@ use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
 use crate::input::events::FrameInput;
 use crate::input::reader::{InputReader, WindowState};
-use crate::platform::clock;
 use crate::platform::cursor::CursorMode;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
@@ -198,7 +197,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // and those without input, never do, and hidden, in GameInput's
         // cursor mode as the frame's input leaves it, as Windows draws its
         // own cursor in Windows'. While it isn't kept, the pointer is away.
-        let read = clock::now();
         let input = source.read(&mut window, &ui, &mut program)?;
         let kept = window.keeps_cursor();
         ui.draws_pointer = kept && input.cursor_mode == CursorMode::GameInput;
@@ -249,8 +247,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture)?;
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
-                input: input.input_time,
-                read,
+                inputs: input.input_times,
                 present: presenter.present_time(),
             });
         }
@@ -346,9 +343,9 @@ struct Input {
     // The cursor's mode as the frame's input leaves it, which
     // Ctrl+Shift+Alt+F11 switches.
     cursor_mode: CursorMode,
-    // When GameInput got the newest reading that the frame took, for the
-    // input latency.
-    input_time: Option<i64>,
+    // When GameInput got each reading that the frame took, for the input
+    // latency.
+    input_times: Vec<i64>,
     // What a script does around the frame.
     script: Option<ScriptFrame>,
 }
@@ -403,7 +400,7 @@ impl Source {
                     frame: FrameInput { delta, events: read.events },
                     quit: read.quit,
                     cursor_mode: read.cursor_mode,
-                    input_time: read.input_time,
+                    input_times: read.input_times,
                     script: None,
                 })
             }
@@ -421,7 +418,7 @@ impl Source {
                     },
                     quit: false,
                     cursor_mode: state.cursor_mode,
-                    input_time: None,
+                    input_times: Vec::new(),
                     script: Some(script),
                 })
             }
