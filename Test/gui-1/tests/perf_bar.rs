@@ -38,7 +38,6 @@ fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, wi
         let input = base + ticks(index as f64);
         performance.presented(Frame {
             inputs: if with_input { vec![input] } else { Vec::new() },
-            read: input,
             present: input,
         });
         presents.push(Present {

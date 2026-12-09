@@ -50,7 +50,6 @@ use crate::drawing::renderer::Renderer;
 use crate::drawing::text::Fonts;
 use crate::input::events::FrameInput;
 use crate::input::reader::{InputReader, WindowState};
-use crate::platform::clock;
 use crate::platform::cursor::CursorMode;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
@@ -198,7 +197,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // and those without input, never do, and hidden, in GameInput's
         // cursor mode as the frame's input leaves it, as Windows draws its
         // own cursor in Windows'. While it isn't kept, the pointer is away.
-        let read = clock::now();
         let input = source.read(&mut window, &ui, &mut program)?;
         let kept = window.keeps_cursor();
         ui.draws_pointer = kept && input.cursor_mode == CursorMode::GameInput;
@@ -250,7 +248,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
                 inputs: input.input_times,
-                read,
                 present: presenter.present_time(),
             });
         }
