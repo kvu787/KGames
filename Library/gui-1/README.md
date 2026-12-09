@@ -499,8 +499,8 @@ work after other processes' (see [Library/graphics](../graphics/README.md#gpu-pr
 Every program's window shows its performance along its top, in the PerfBar
 (`application/performance.rs`, drawn by `widgets/shell.rs`): the frames and the input latency over
 the last second. Its sections go one after another from its left, in this order, a `|` between each
-two, and a `=` between each label and its value, as in `FPS = 100.00`. It changes what it says 10
-times a second:
+two, and a `=` between each label and its value, as in `FPS = 100.00`. It changes what it says
+every frame:
 
 | Stat            | What it is                                                                                    |
 | --------------- | --------------------------------------------------------------------------------------------- |

@@ -51,20 +51,20 @@ fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, wi
         });
     }
     performance.known(presents);
-    performance.update(1.0);
+    performance.update();
     performance.summary().clone()
 }
 
 fn starting() -> Summary {
     let mut performance = Performance::given();
     frames(&mut performance, 0.01);
-    performance.update(1.0);
+    performance.update();
     performance.summary().clone()
 }
 
 fn without_latency(reason: &str) -> Summary {
     let mut performance = Performance::without_latency(reason);
-    performance.update(0.0);
+    performance.update();
     performance.summary().clone()
 }
 
@@ -197,7 +197,7 @@ fn a_number_too_wide_for_its_field_fills_it() {
     let mut performance = Performance::without_latency("none in a test");
     performance.frame_started(0.0);
     performance.frame_started(0.000_001);
-    performance.update(0.000_001);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(values(&summary.stats)[..3], ["########", "      -", "1"]);
 }

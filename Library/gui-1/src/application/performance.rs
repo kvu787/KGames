@@ -30,8 +30,6 @@ pub const WINDOW_SECONDS: f64 = 1.0;
 // it's taken as lost, and the readings of a frame that never reached the
 // screen wait this long for a frame that does.
 const LATE_SECONDS: f64 = 5.0;
-// How often what the PerfBar says changes, so that it can be read.
-const REFRESH_SECONDS: f64 = 0.1;
 // How far before its Present call's start a frame's own present time can be,
 // to be the same present.
 const MATCH_SECONDS: f64 = 0.005;
@@ -75,10 +73,10 @@ pub struct Frame {
 
 // One reading's input latency.
 struct Sample {
-    // When the display took the frame that showed the reading, as the
-    // counter's ticks.
+    // When the display took the frame that showed the reading, and the
+    // latency, as the counter's ticks.
     screen: i64,
-    milliseconds: f64,
+    latency: i64,
 }
 
 // What the PerfBar says about input latency.
@@ -92,7 +90,7 @@ pub enum LatencyState {
     Measuring,
 }
 
-// What the PerfBar shows, which changes 10 times a second.
+// What the PerfBar shows, which changes every frame.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Summary {
     pub frames_per_second: f64,
@@ -106,11 +104,11 @@ pub struct Summary {
     // took it at once, instead of at its next refresh.
     pub mode: PresentMode,
     pub immediate: bool,
-    // What the PerfBar says, made here when the summary is, 10 times a
-    // second, not every frame: the runs that it starts with, at its left,
-    // which it follows with whether vertical sync is on, and why there's no
-    // input latency, if there isn't, after that, at its end, so that the
-    // stats before it stay in their columns whether it's there or not.
+    // What the PerfBar says, made here when the summary is: the runs that it
+    // starts with, at its left, which it follows with whether vertical sync
+    // is on, and why there's no input latency, if there isn't, after that, at
+    // its end, so that the stats before it stay in their columns whether it's
+    // there or not.
     pub stats: Vec<Run>,
     pub note: Vec<Run>,
 }
@@ -224,11 +222,13 @@ pub struct Performance {
     // the next frame that does.
     carried: Vec<i64>,
     samples: VecDeque<Sample>,
+    // The samples' latencies added up, as they come and go, so that their
+    // mean doesn't add them all up again every frame.
+    total: i64,
     mode: PresentMode,
     immediate: bool,
     known: bool,
     summary: Summary,
-    refreshed: f64,
 }
 
 impl Performance {
@@ -260,11 +260,11 @@ impl Performance {
             presented: VecDeque::new(),
             carried: Vec::new(),
             samples: VecDeque::new(),
+            total: 0,
             mode: PresentMode::Unknown,
             immediate: false,
             known: false,
             summary: Summary::default(),
-            refreshed: f64::NEG_INFINITY,
         }
     }
 
@@ -290,15 +290,15 @@ impl Performance {
         }
     }
 
-    // Takes what's known about presents, and refreshes what the PerfBar
-    // says, 10 times a second, at a time on the frames' clock, in seconds.
-    pub fn update(&mut self, time: f64) {
-        self.update_at(time, clock::now());
+    // Takes what's known about presents, and works out what the PerfBar
+    // says, once a frame.
+    pub fn update(&mut self) {
+        self.update_at(clock::now());
     }
 
     // As `update`, with the counter now given, in ticks, like a benchmark's,
     // whose made-up frames come faster than the counter goes.
-    pub fn update_at(&mut self, time: f64, now: i64) {
+    pub fn update_at(&mut self, now: i64) {
         if let Source::Timing(timing) = &mut self.source {
             let presents = timing.take();
             self.known(presents);
@@ -310,15 +310,12 @@ impl Performance {
             self.presented.pop_front();
         }
         self.carried.retain(|input| *input >= late);
-        if time - self.refreshed >= REFRESH_SECONDS || time < self.refreshed {
-            self.refreshed = time;
-            // What reached the screen WINDOW_SECONDS ago or longer.
-            let oldest = now - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
-            while self.samples.front().is_some_and(|sample| sample.screen <= oldest) {
-                self.samples.pop_front();
-            }
-            self.summary = self.summarize();
+        // What reached the screen WINDOW_SECONDS ago or longer.
+        let oldest = now - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
+        while let Some(sample) = self.samples.pop_front_if(|sample| sample.screen <= oldest) {
+            self.total -= sample.latency;
         }
+        self.summary = self.summarize();
     }
 
     pub fn summary(&self) -> &Summary {
@@ -356,10 +353,9 @@ impl Performance {
         // PresentTiming calls an immediate flip tearing, as PresentMon does.
         self.immediate = present.tearing;
         for input in self.carried.drain(..).chain(frame.inputs) {
-            self.samples.push_back(Sample {
-                screen,
-                milliseconds: clock::milliseconds(screen - input),
-            });
+            let latency = screen - input;
+            self.samples.push_back(Sample { screen, latency });
+            self.total += latency;
         }
     }
 
@@ -381,7 +377,7 @@ impl Performance {
         summary.immediate = self.immediate;
         summary.samples = self.samples.len();
         if !self.samples.is_empty() {
-            summary.mean = self.samples.iter().map(|sample| sample.milliseconds).sum::<f64>() / self.samples.len() as f64;
+            summary.mean = clock::milliseconds(self.total) / self.samples.len() as f64;
         }
         summary.word();
         summary

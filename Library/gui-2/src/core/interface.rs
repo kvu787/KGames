@@ -164,7 +164,7 @@ impl Interface {
         self.requests.clear();
         if let Some(performance) = &mut self.performance {
             performance.frame_started(time);
-            performance.update(time);
+            performance.update();
         }
         let delta = input.delta.max(0.0) as f32;
         let steps = self.input.steps(&input.events);

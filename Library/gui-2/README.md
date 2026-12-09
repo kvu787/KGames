@@ -525,8 +525,8 @@ So every label and value stays in the same columns whatever the stats are. A num
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
 and one too wide for its field fills it with `#`. Without input latency, the bar says why at its
 end, after `VSync`, as in `| Input latency = none without input`, so that the stats before it stay
-in place when it comes and goes. It changes what it says 10 times a second, but `VSync` on the
-frame that switches it.
+in place when it comes and goes. It changes what it says every frame, and `VSync` on the frame
+that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
 the last whole character that fits, 357 of them with 6-pixel glyphs, the leading space among them:

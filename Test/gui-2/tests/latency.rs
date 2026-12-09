@@ -40,7 +40,7 @@ fn a_reading_s_latency_runs_from_its_time_to_the_screen() {
     };
     performance.presented(frame.clone());
     performance.known(vec![present(frame.present, Some(base + ticks(10.0)))]);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.latency, LatencyState::Measuring);
     assert_eq!(summary.samples, 1);
@@ -60,7 +60,7 @@ fn every_reading_that_a_frame_took_is_a_sample() {
     };
     performance.presented(frame.clone());
     performance.known(vec![present(frame.present, Some(base + ticks(10.0)))]);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 2);
     close(summary.mean, 9.0);
@@ -81,7 +81,7 @@ fn a_frame_that_never_reaches_the_screen_passes_its_readings_to_the_next_that_do
     performance.presented(dropped.clone());
     performance.presented(shown.clone());
     performance.known(vec![present(dropped.present, None), present(shown.present, Some(base + ticks(9.0)))]);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 1);
     close(summary.mean, 9.0);
@@ -106,7 +106,7 @@ fn readings_of_a_frame_that_never_reaches_the_screen_count_with_the_next_frame_s
     performance.presented(dropped.clone());
     performance.presented(shown.clone());
     performance.known(vec![present(dropped.present, None), present(shown.present, Some(base + ticks(10.0)))]);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 2);
     close(summary.mean, 9.85);
@@ -135,7 +135,7 @@ fn readings_of_several_frames_in_a_row_that_never_reach_the_screen_all_count() {
     performance.presented(shown.clone());
     presents.push(present(shown.present, Some(base + ticks(10.0))));
     performance.known(presents);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 3);
     close(summary.mean, 9.0);
@@ -153,7 +153,7 @@ fn readings_that_no_frame_shows_within_5_seconds_are_dropped() {
     };
     performance.presented(dropped.clone());
     performance.known(vec![present(dropped.present, None)]);
-    performance.update(0.0);
+    performance.update();
     let now = clock::now();
     let shown = Frame {
         inputs: vec![now],
@@ -161,7 +161,7 @@ fn readings_that_no_frame_shows_within_5_seconds_are_dropped() {
     };
     performance.presented(shown.clone());
     performance.known(vec![present(shown.present, Some(now + ticks(1.0)))]);
-    performance.update(1.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 1);
     close(summary.mean, 1.0);
@@ -181,7 +181,7 @@ fn frames_without_input_have_no_latency() {
         presents.push(present(called, Some(called + ticks(5.0))));
     }
     performance.known(presents);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.latency, LatencyState::Measuring);
     assert_eq!(summary.samples, 0);
@@ -198,10 +198,10 @@ fn presents_that_aren_t_the_main_loop_s_are_left_alone() {
     performance.presented(frame.clone());
     // A present that started before the frame's Present call.
     performance.known(vec![present(base, Some(base + ticks(4.0)))]);
-    performance.update(0.0);
+    performance.update();
     assert_eq!(performance.summary().latency, LatencyState::Starting);
     performance.known(vec![present(frame.present, Some(base + ticks(10.0)))]);
-    performance.update(1.0);
+    performance.update();
     assert_eq!(performance.summary().samples, 1);
 }
 
@@ -226,7 +226,7 @@ fn a_frame_without_a_present_doesn_t_take_the_next_frame_s_at_a_high_frame_rate(
         }
     }
     performance.known(presents);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 49);
     close(summary.mean, 1.0);
@@ -254,7 +254,7 @@ fn the_mean_is_of_the_last_second() {
         presents.push(present(input, Some(input + ticks(index as f64 + 1.0))));
     }
     performance.known(presents);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.samples, 100);
     close(summary.mean, 50.5);
@@ -277,7 +277,7 @@ fn samples_that_reached_the_screen_a_second_ago_or_longer_are_dropped() {
         presents.push(present(input, Some(input + ticks(8.0))));
     }
     performance.known(presents);
-    performance.update(0.0);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.latency, LatencyState::Measuring);
     assert_eq!(summary.samples, 0);
@@ -288,7 +288,7 @@ fn without_presents_there_is_no_latency_and_it_says_why() {
     let mut performance = Performance::without_latency("none in a test");
     performance.frame_started(0.0);
     performance.frame_started(0.01);
-    performance.update(0.01);
+    performance.update();
     let summary = performance.summary();
     assert_eq!(summary.latency, LatencyState::Unavailable("none in a test".to_string()));
     close(summary.frames_per_second, 100.0);

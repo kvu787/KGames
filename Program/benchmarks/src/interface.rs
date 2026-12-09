@@ -281,7 +281,7 @@ pub fn input(budget: Budget) -> Vec<Measurement> {
 }
 
 // The PerfBar's bookkeeping: a frame presented, its present known, and the
-// stats refreshed, at 240 frames a second, each frame with the 33 readings
+// stats worked out, at 240 frames a second, each frame with the 33 readings
 // that a mouse moving at 8000 Hz gives it, every one a sample. The frames'
 // times are made up, and so is the counter's now, as the frames come faster
 // than it goes.
@@ -309,7 +309,7 @@ pub fn perf_bar(budget: Budget) -> Vec<Measurement> {
             screen: Some(present + (0.004 * frequency) as i64),
             flip_delay: 0,
         }]);
-        performance.update_at(seconds, present + (0.005 * frequency) as i64);
+        performance.update_at(present + (0.005 * frequency) as i64);
     })
     .with_note("33 readings a frame")]
 }
