@@ -53,7 +53,6 @@ use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::input::events::FrameInput;
 use crate::input::reader::{InputReader, WindowState};
-use crate::platform::clock;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
@@ -198,7 +197,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // GameInput's cursor mode as the frame leaves it, as Windows draws its
         // own cursor in Windows'. The frame's Ctrl+Shift+Alt+F11 or cursor
         // button switches the mode that it leaves.
-        let read = clock::now();
         let input = source.read(&mut window, &ui, &mut program)?;
         ui.keeps_cursor = window.keeps_cursor();
         let (width, height) = presenter.size();
@@ -245,7 +243,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
                 inputs: input.input_times,
-                read,
                 present: presenter.present_time(),
             });
         }
