@@ -2,10 +2,10 @@
 // mouse's buttons, wheel and motion, which moves the pointer, or in Windows'
 // cursor mode, Windows' cursor, which the pointer follows, the gamepad, what
 // the window's focus does to them, which the interface never hears of,
-// Ctrl+Shift+Alt+F12 and Ctrl+Shift+Alt+F11, and the time of a frame's newest
-// input, which its input latency starts at. The readings, the window's size,
-// the focus changes and Windows' cursor's moves are made up, with times on
-// the performance counter.
+// Ctrl+Shift+Alt+F12 and Ctrl+Shift+Alt+F11, and the times of a frame's
+// readings, which their input latency starts at. The readings, the window's
+// size, the focus changes and Windows' cursor's moves are made up, with times
+// on the performance counter.
 
 use gui_1::game_input_raw::*;
 use gui_1::input::reader::{Connections, InputReader, WindowState, connections};
@@ -286,7 +286,7 @@ fn without_focus_keys_count_for_nothing_and_ones_held_when_it_comes_count_once_l
     let mut reader = reader();
     let frame = reader.read(&[keyboard(10, &[A])], &[], &window(None));
     assert_eq!(keys(&frame.events), Vec::new());
-    assert_eq!(frame.input_time, None);
+    assert_eq!(frame.input_times, Vec::<i64>::new());
     let frame = reader.read(&[], &[], &window(Some((20, true))));
     assert_eq!(keys(&frame.events), Vec::new());
     let frame = reader.read(&[keyboard(30, &[])], &[], &window(None));
@@ -816,11 +816,11 @@ fn the_mice_s_stopped_input_doesn_t_start_the_input_latency() {
     let mut reader = reader();
     reader.read(&[], &[], &letting_go(Some((1, true))));
     let frame = reader.read(&[mouse_at(10, GameInputMouseNone, 0, 0), mouse_at(20, GameInputMouseNone, 30, 0)], &[], &letting_go(None));
-    assert_eq!(frame.input_time, None);
+    assert_eq!(frame.input_times, Vec::<i64>::new());
     let frame = reader.read(&[mouse_at(30, GameInputMouseNone, 40, 0), keyboard(40, &[A])], &[], &letting_go(None));
-    assert_eq!(frame.input_time, Some(40));
+    assert_eq!(frame.input_times, [40]);
     let frame = reader.read(&[mouse_at(50, GameInputMouseNone, 50, 0)], &[], &window(None));
-    assert_eq!(frame.input_time, Some(50));
+    assert_eq!(frame.input_times, [50]);
 }
 
 // The mice's motion in a frame's events, in counts.
@@ -980,13 +980,15 @@ fn the_wheel_turns_in_notches_of_120() {
     assert!(frame.events.contains(&Event::Wheel(Point::new(0.0, 2.0))));
 }
 
+// Every reading that a frame took starts an input latency of its own, of
+// every kind alike, in the stream's order, whatever its time.
 #[test]
-fn a_frame_s_input_time_is_its_newest_reading_s() {
+fn a_frame_s_input_times_are_all_its_readings_in_the_stream_s_order() {
     let mut reader = focused();
     let frame = reader.read(&[keyboard(10, &[A]), mouse(30, GameInputMouseNone, 0), keyboard(20, &[])], &[], &window(None));
-    assert_eq!(frame.input_time, Some(30));
+    assert_eq!(frame.input_times, [10, 30, 20]);
     let frame = reader.read(&[], &[], &window(None));
-    assert_eq!(frame.input_time, None);
+    assert_eq!(frame.input_times, Vec::<i64>::new());
 }
 
 #[test]
@@ -994,11 +996,11 @@ fn the_gamepad_counts_as_input_only_for_a_program_that_reads_it() {
     let mut reader = InputReader::new(false);
     reader.read(&[], &[], &window(Some((1, true))));
     let frame = reader.read(&[gamepad(10, GameInputGamepadA)], &[], &window(None));
-    assert_eq!(frame.input_time, None);
+    assert_eq!(frame.input_times, Vec::<i64>::new());
     assert!(!frame.events.iter().any(|event| matches!(event, Event::Gamepad(_))));
     let mut reader = focused();
     let frame = reader.read(&[gamepad(10, GameInputGamepadA)], &[], &window(None));
-    assert_eq!(frame.input_time, Some(10));
+    assert_eq!(frame.input_times, [10]);
 }
 
 #[test]

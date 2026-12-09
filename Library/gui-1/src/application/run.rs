@@ -249,7 +249,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let image = draw(&mut gpu, &mut presenter, &mut renderer, &mut ui, &mut program, problems.is_empty(), capture)?;
         if let Some(performance) = &mut ui.performance {
             performance.presented(Frame {
-                input: input.input_time,
+                inputs: input.input_times,
                 read,
                 present: presenter.present_time(),
             });
@@ -346,9 +346,9 @@ struct Input {
     // The cursor's mode as the frame's input leaves it, which
     // Ctrl+Shift+Alt+F11 switches.
     cursor_mode: CursorMode,
-    // When GameInput got the newest reading that the frame took, for the
-    // input latency.
-    input_time: Option<i64>,
+    // When GameInput got each reading that the frame took, for the input
+    // latency.
+    input_times: Vec<i64>,
     // What a script does around the frame.
     script: Option<ScriptFrame>,
 }
@@ -403,7 +403,7 @@ impl Source {
                     frame: FrameInput { delta, events: read.events },
                     quit: read.quit,
                     cursor_mode: read.cursor_mode,
-                    input_time: read.input_time,
+                    input_times: read.input_times,
                     script: None,
                 })
             }
@@ -421,7 +421,7 @@ impl Source {
                     },
                     quit: false,
                     cursor_mode: state.cursor_mode,
-                    input_time: None,
+                    input_times: Vec::new(),
                     script: Some(script),
                 })
             }
