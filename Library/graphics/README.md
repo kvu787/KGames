@@ -39,24 +39,23 @@ go with the error, and the presenter waits for the frame before its own buffers 
 
 ## Pacing
 
-The swap chain is a flip model one, with a frame latency waitable object and a maximum frame
-latency of 1, so no frame waits behind another in DXGI's queue, and only one frame is on the GPU at
-a time. `Presenter::poll_ready` says, without blocking, whether the GPU has finished the last frame
-and DXGI can take another, so the main loop can keep handling messages while it waits, and read
-input only once a frame can start. With vertical sync, which a presenter starts with, frames
-wait for the display's refresh, and never tear. Without it, as with `"VerticalSync": false` in a
-program's Settings.json, or `--no-vsync`, frames present without waiting, and may tear: a frame can
-reach the screen mid-refresh when Windows flips it straight there. There's no way between the two,
-of frames that don't wait and don't tear either, and `Presenter::new` fails where Windows can't
-present frames that tear. `Presenter::set_vsync` switches between the two from the next frame on,
-as `Ctrl+Shift+Alt+F10` does in programs on [Library/gui-1](../gui-1/README.md) and
-[Library/gui-2](../gui-2/README.md). DXGI's Alt+Enter, which would switch the display's mode, is
-off.
-`Presenter::wait_ready` waits, without spinning, until the GPU finishes the last frame or DXGI has
-room for another, a window message comes, or the time it's given passes, whichever is first, in one
-`MsgWaitForMultipleObjects` on the frame latency waitable object and an event that the GPU's fence
-sets, so that a long frame, like one at the GPU's idle priority behind a game's, holds up neither
-the window's messages nor the main loop.
+The swap chain is a flip model one, with a frame latency waitable object and a maximum frame latency
+of 1, so no frame waits behind another in DXGI's queue, and only one frame is on the GPU at a time.
+`Presenter::poll_ready` says, without blocking, whether the GPU has finished the last frame and DXGI
+can take another, so the main loop can keep handling messages while it waits, and read input only
+once a frame can start. With vertical sync, which a presenter starts with, frames wait for the
+display's refresh, and never tear. Without it, as with `"VerticalSync": false` in a gui-1 program's
+Settings.json, or `--no-vsync`, frames present without waiting, and may tear: a frame can reach the
+screen mid-refresh when Windows flips it straight there. There's no way between the two, of frames
+that don't wait and don't tear either, and `Presenter::new` fails where Windows can't present frames
+that tear. `Presenter::set_vsync` switches between the two from the next frame on, as
+`Ctrl+Shift+Alt+F10` does in programs on [Library/gui-1](../gui-1/README.md). Programs on
+[Library/gui-2](../gui-2/README.md) never switch it. DXGI's Alt+Enter, which would switch the
+display's mode, is off. `Presenter::wait_ready` waits, without spinning, until the GPU finishes the
+last frame or DXGI has room for another, a window message comes, or the time it's given passes,
+whichever is first, in one `MsgWaitForMultipleObjects` on the frame latency waitable object and an
+event that the GPU's fence sets, so that a long frame, like one at the GPU's idle priority behind a
+game's, holds up neither the window's messages nor the main loop.
 
 The GPU that draws is the one that the window's monitor is an output of: drawing with another would
 add a copy between GPUs to every frame, and keep Windows from flipping frames straight to the screen.

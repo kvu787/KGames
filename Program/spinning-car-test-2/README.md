@@ -28,11 +28,10 @@ PerfBar and the card of text at the bottom left.
 | Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every |
 |            | face, without lights. SimplePaint's unlit shader draws them                |
 | Background | #4c4c4c                                                                    |
-| Frames     | Through Library/gui-2's main loop, with vertical sync, as `Settings.json`  |
-|            | says, until `Ctrl+Shift+Alt+F10` or the PerfBar's button switches it. The  |
-|            | frame pacer keeps frames to 116 a second at 120 Hz, for the lowest latency |
-|            | (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)),    |
-|            | until `F5` switches it off                                                 |
+| Frames     | Through Library/gui-2's main loop, always with vertical sync. The frame    |
+|            | pacer keeps frames to 116 a second at 120 Hz, for the lowest latency (see  |
+|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md)), until   |
+|            | `F5` switches it off                                                       |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
 cube, in colors that are stored as they are, then the car and the sphere, whose linear colors are
@@ -47,7 +46,7 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | `F5`  | Switches the frame pacer off or on                      |
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
-cursor's mode and vertical sync, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle
+cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle
 click changes the [mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity).
 
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car

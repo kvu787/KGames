@@ -37,9 +37,10 @@ held the frames instead, at 120 a second, and the latency was 18.4 ms.
 With the pacer, a frame starts so that it gets to the limiter just after the limiter can let it go,
 and goes to the screen at once.
 
-With NVIDIA's vertical sync on, the driver syncs every flip, whatever the program asks, so the pacer
-runs whatever the program's own vertical sync is. On SpinningCarTest2, the frames and the latency
-were the same with it off, and no frame tore.
+gui-2's frames always present with vertical sync. With NVIDIA's vertical sync on, the driver syncs
+every flip whatever the program asks anyway: while gui-2's programs could switch their own off,
+SpinningCarTest2's frames and latency were the same with it off, and no frame tore, so the switch
+is gone.
 
 ## Timing from the screen
 
@@ -83,7 +84,7 @@ frame reads its input, and is drawn and presented. A frame that starts more than
 time, while the GPU or DXGI weren't ready, is late, and the PerfBar's `Late` counts it.
 
 The pacer starts again, with the next frame at once, as the window is restored after being
-minimized, or resized, and as vertical sync or the pacer is switched, and forgets how long the last
+minimized, or resized, and as the pacer is switched on again, and forgets how long the last
 frames took to get to the screen. A change of the display's refresh rate makes a new pacer at the
 new rate's cap.
 
@@ -155,15 +156,15 @@ Windows doesn't say whether a display's G-SYNC is on, and without it, the pacer 
 worse: at a fixed 120 Hz, frames under the display's rate wait for refreshes, and some show for two.
 So a run in the foreground checks, as it starts (`application/variable_refresh.rs`). For its first
 second of frames while the window has focus and fills its display, the pacer keeps them to 5/6 of
-the refresh rate, 100 a second at 120 Hz, whatever vertical sync is, and
-[Library/scan-line](../Library/scan-line/README.md) reads when the display's refreshes start, with
-`D3DKMTGetScanLine`. With a variable refresh rate, the display refreshes as each frame comes, about
-10 ms apart. With a fixed one, it refreshes every 8.33 ms, whatever the frames do, so its refreshes
-are always a whole number of refresh intervals apart, to within the scan line's 50 µs or so for each
-refresh's start. Ten intervals, in a row or not, more than 0.05 of a refresh interval from a whole
-number mean that the display follows the frames. The pacer then goes to the cap, and the program
-takes it that the display keeps its variable refresh rate. Otherwise, the program says what it
-measured on standard error, and to turn G-SYNC on, and exits with a failure.
+the refresh rate, 100 a second at 120 Hz, and [Library/scan-line](../Library/scan-line/README.md)
+reads when the display's refreshes start, with `D3DKMTGetScanLine`. With a variable refresh rate,
+the display refreshes as each frame comes, about 10 ms apart. With a fixed one, it refreshes every
+8.33 ms, whatever the frames do, so its refreshes are always a whole number of refresh intervals
+apart, to within the scan line's 50 µs or so for each refresh's start. Ten intervals, in a row or
+not, more than 0.05 of a refresh interval from a whole number mean that the display follows the
+frames. The pacer then goes to the cap, and the program takes it that the display keeps its variable
+refresh rate. Otherwise, the program says what it measured on standard error, and to turn G-SYNC on,
+and exits with a failure.
 
 An earlier rule wanted ten refreshes in a row from 1.1 to 1.9 refresh intervals apart. Frames that
 came unevenly failed it with G-SYNC on: with every third frame 0.5 ms slower, refreshes came 8.6 to
@@ -185,18 +186,19 @@ the display refreshed at fixed times, so that the check failed with G-SYNC on.
 
 SpinningCarTest2 in the foreground on a laptop's RTX 5090, with NVIDIA's driver 621.47, on a
 2560 × 1440 PA278QGV at 120 Hz with the NVIDIA settings above, with a mouse moving in circles,
-switching the pacer with `F5`, and the program's own vertical sync with `Ctrl+Shift+Alt+F10`. The
-frames and the screen times are FrameTimes `--scan-line`'s over 10 seconds, the latency the
-PerfBar's:
+switching the pacer with `F5`. The frames and the screen times are FrameTimes `--scan-line`'s over
+10 seconds, the latency the PerfBar's:
 
-| Setup                 | Frames a second | Frame interval, median and maximum | Refreshes apart | Late | Input latency |
-| --------------------- | --------------- | ---------------------------------- | --------------- | ---- | ------------- |
-| Pacer on, VSync on    | 113.4           | 8.79 ms, 10.69 ms                  | 8.79 ms         | 1    | 4.8 ms        |
-| Pacer off, VSync on   | 116.0           | 8.62 ms, 9.30 ms                   | 8.62 ms         | -    | 12.7 ms       |
-| Pacer on again        | 113.9           | 8.77 ms, 9.25 ms                   | 8.77 ms         | 0    | 4.7 ms        |
-| Pacer on, VSync off   | 113.8           | 8.77 ms, 9.23 ms                   | 8.77 ms         | 0    | 4.6 ms        |
-| Pacer off, VSync off  | 116.0           | 8.62 ms, 9.37 ms                   | 8.62 ms         | -    | 12.9 ms       |
-| Pacer on, VSync on    | 113.8           | 8.77 ms, 9.35 ms                   | 8.77 ms         | 0    | 4.8 ms        |
+| Setup                                      | Frames a second | Frame interval, median and maximum | Refreshes apart | Late | Input latency |
+| ------------------------------------------ | --------------- | ---------------------------------- | --------------- | ---- | ------------- |
+| Pacer on                                   | 113.5           | 8.80 ms, 9.25 ms                   | 8.80 ms         | 0    | 4.8 ms        |
+| Pacer off                                  | 116.0           | 8.62 ms, 9.35 ms                   | 8.62 ms         | -    | 12.8 ms       |
+| Pacer on again, after `Ctrl+Shift+Alt+F10` | 113.8           | 8.78 ms, 10.31 ms                  | 8.78 ms         | 0    | 4.8 ms        |
+
+Before gui-2's frames always waited for vertical sync, `Ctrl+Shift+Alt+F10` switched the program's
+own off, and now changes nothing. With it off, the pacer gave 113.8 frames a second and 4.6 ms, and
+without the pacer, 116.0 frames a second and 12.9 ms, within a run's noise of the same runs with it
+on.
 
 With the pacer, a mouse's readings come evenly through each 8.8 ms, so they wait for the next
 frame's start 4.4 ms on average, and the frame reaches the display 0.3 ms later: 4.7 ms. In every
@@ -206,7 +208,7 @@ while the display was still scanning out the last frame. Without it, 6 in 10 sec
 frame waits for the scanout's end, a fraction of a millisecond, and doesn't tear.
 
 The check passed in each start, in its first second with focus. Switched away from with Alt+Tab,
-Windows composed the window's frames, which came 115.9 a second, and switched back, its latency was
+Windows composed the window's frames, which came 116.0 a second, and switched back, its latency was
 4.8 ms again. With G-SYNC off for the display, the check's refreshes were 8.33 ms apart, a whole
 refresh interval, and the PerfBar said `Flip = at refresh` and `Late = 6` during it. The program
 exited after its second, three times out of three, with an earlier pacer and the earlier rule,

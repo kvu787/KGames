@@ -16,7 +16,6 @@
     - This is still WIP and shouldn't be implemented
 - Top-right corner icons
   - Cursor button = Switch between Windows OS cursor and GameInput cursor
-  - V button = Toggle vsync on/off
   - X button = Close program
 
 # Gui2
@@ -319,11 +318,10 @@ before, but reports gamepads' whole state, their held buttons too.
   and the pointer goes on from where Windows' cursor took it. Two switches in a frame leave the
   mode as it was. A switch while the window doesn't keep the cursor only changes how it keeps it
   next, and so does the `Cursor` setting, which the window takes on before it ever has focus. The
-  shortcut is the interface's, as `Ctrl+Shift+Alt+F10` is: it's `F11`'s press while Ctrl, Shift
-  and Alt are held, which the interface takes in its step, so no program gets that press, or the
-  key's release. The presses of the modifiers before it reach the program, as any keys do, and
-  `F11` alone, with fewer of them, or pressed before them, is a key like any other. Scripts and
-  tests press it like any shortcut.
+  shortcut is the interface's: it's `F11`'s press while Ctrl, Shift and Alt are held, which the
+  interface takes in its step, so no program gets that press, or the key's release. The presses of
+  the modifiers before it reach the program, as any keys do, and `F11` alone, with fewer of them, or
+  pressed before them, is a key like any other. Scripts and tests press it like any shortcut.
 - A device that's unplugged lets go of what it held after the frame's readings, as GameInput
   doesn't say when it went.
 - `ui.key_pressed` and `ui.shortcut` are for programs' shortcuts, and `ui.key_down` for keys held.
@@ -346,14 +344,9 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
-- `Ctrl+Shift+Alt+F10`, or the [vertical sync button](#buttons), switches vertical sync on or off,
-  whatever `VerticalSync`, `--vsync` or `--no-vsync` started it as, and the [PerfBar](#perfbar)
-  says which. The shortcut is the interface's: it's `F10`'s press while Ctrl, Shift and Alt are
-  held, which the interface takes in its step, so no program gets that press, or the key's release.
-  The presses of the modifiers before it reach the program, as any keys do, and `F10` alone, with
-  fewer of them, or pressed before them, is a key like any other. Scripts and tests press it like
-  any shortcut. A program's own command for it calls `ui.toggle_vertical_sync()`, and
-  `ui.vertical_sync()` says whether it's on.
+- Frames always wait for vertical sync (see [Input latency](#input-latency)), so there's nothing
+  to switch: `Ctrl+Shift+Alt+F10`, which switches it in programs on
+  [Library/gui-1](../gui-1/README.md), is keys like any others here, which reach the program.
 - `Ctrl+Shift+Alt+F12` quits at once, without asking the program, and so does the taskbar's Close,
   which sends `WM_CLOSE`, whether the window is minimized, shows the error page, or neither. The
   [close button](#buttons) quits at once too. The frame's input before it happens, and nothing
@@ -373,7 +366,7 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `Ctrl+Shift+Alt+F10` and `Ctrl+Shift+Alt+F11` are the library's in every program, which never
+- `Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are the library's in every program, which never
   gets them.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
@@ -444,8 +437,6 @@ which `Test/gui-2` checks.
 | Setting        | Value                                                                  |
 | -------------- | ---------------------------------------------------------------------- |
 | `Display`      | `"Primary"`, or the identifier of the display to open on               |
-| `VerticalSync` | `true`, by default: frames wait for the screen's refresh, and never    |
-|                | tear. `false`: frames present at once, and may tear                    |
 | `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which |
 |                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the     |
 |                | pointer follows. The cursor mode that the program starts in            |
@@ -455,12 +446,10 @@ which `Test/gui-2` checks.
 | `--display <id>`  | Opens on the display, which must be connected. `Primary` for the primary  |
 | `--no-activate`   | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`      | Doesn't start GameInput, so the program reads no input at all             |
-| `--vsync`         | Waits for vertical sync, whatever `VerticalSync` says                     |
-| `--no-vsync`      | Doesn't wait for vertical sync, whatever `VerticalSync` says              |
 | `--script <path>` | Runs a script instead of the user's input, with `--output <folder>`       |
 
-What the command line says goes into `startup.common` too, so a program sees the vertical sync that
-it starts with. Of an argument given twice, the last one says.
+Of an argument given twice, the last one says. Library/gui-1's `--vsync` and `--no-vsync` are
+unknown arguments here, as frames always wait for vertical sync.
 
 ## Input latency
 
@@ -473,47 +462,45 @@ instanced quads of whole pixels, from an atlas of the pixel font's glyphs that g
 and a second for the pointer, one quad whose pixel shader antialiases it, so the CPU only says where
 it is. Text is laid out by counting its characters. Minimizing the window stops the loop drawing.
 
-Programs start with vertical sync on or off as `VerticalSync` says, unless `--vsync` or
-`--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
-another only once the last one has gone to the screen. A run in the foreground, not scripted or
-with `--no-activate`, needs a display with a variable refresh rate, like G-SYNC, which it checks
-for as it starts (see [Variable refresh rate](#variable-refresh-rate)). Its frame pacer then times
-each frame from when DXGI's frame latency waitable object says that the last one got to the
-screen: the next starts NVIDIA's cap's interval after it, for G-SYNC with vertical sync,
-`R - R² / 3600` frames a second on a display at `R` Hz, 116 at 120 Hz, less the quickest that one
-of the last 8 frames took to get there, and 0.1 ms later (see
-[Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
-then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
-and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless the frame
-is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
-it at once, and NVIDIA's frame rate limiter at the cap lets it go at once too, so none waits, and
-after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
-Max Frame Rate at 116, the input latency is 4.7 ms with the pacer, and 12.8 ms without it. While
-Windows composes the window's frames, at the display's fixed refreshes, the next is due the cap's
-interval after the last instead. Programs can switch the pacer off and on with
+Frames always present with vertical sync: at the screen's refreshes, or with G-SYNC, as soon as the
+display is ready for them, and never tearing. DXGI can take another only once the last one has gone
+to the screen. There's no setting, argument, shortcut or button to switch it, as with G-SYNC and the
+NVIDIA Control Panel's vertical sync on, NVIDIA's driver syncs every flip whatever the program asks:
+on SpinningCarTest2 with the pacer, the input latency was the same with the program's own vertical
+sync off, within a run's noise. A run in the foreground, not scripted or with `--no-activate`, needs
+a display with a variable refresh rate, like G-SYNC, which it checks for as it starts (see [Variable
+refresh rate](#variable-refresh-rate)). Its frame pacer then times each frame from when DXGI's frame
+latency waitable object says that the last one got to the screen: the next starts NVIDIA's cap's
+interval after it, for G-SYNC with vertical sync, `R - R² / 3600` frames a second on a display at
+`R` Hz, 116 at 120 Hz, less the quickest that one of the last 8 frames took to get there, and 0.1 ms
+later (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the
+waitable, then sleeps until the frame's time on a high-resolution waitable timer, waking for window
+messages, and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless
+the frame is late. Each frame reaches a display that has finished its last refresh, which starts a
+new one for it at once, and NVIDIA's frame rate limiter at the cap lets it go at once too, so none
+waits, and after a slow one, the next starts later instead of being held: on SpinningCarTest2, with
+NVIDIA's Max Frame Rate at 116, the input latency is 4.7 ms with the pacer, and 12.8 ms without it.
+While Windows composes the window's frames, at the display's fixed refreshes, the next is due the
+cap's interval after the last instead. Programs can switch the pacer off and on with
 `Context::toggle_frame_pacer()`, and check it with `ui.frame_pacer()`. Without it, or in a scripted
-or `--no-activate` run, the loop waits for DXGI and messages instead. `Ctrl+Shift+Alt+F10` and the
-vertical sync button switch vertical sync on and off while the program runs, and the pacer paces
-frames either way. With it off, frames present as soon as they're drawn, and may tear, unless
-NVIDIA's own vertical sync is on, and the loop spins instead of waiting for DXGI, so that the input
-that reaches the screen is as fresh as it can be.
+or `--no-activate` run, the loop waits for DXGI and messages instead.
 
-RunInBackground's test runs use `--no-activate`, `--vsync` and `--no-input`, so that they share the
-computer lightly with someone using it, like playing a game: the window opens beneath the others
-and the process asks Windows for efficiency mode, where a window that someone uses asks for full
-execution speed; frames wait for vertical sync, whatever the program's settings say, at most one a
-refresh, and the loop waits on DXGI between them, instead of spinning; GameInput, with its helper
-process that reads keyboards and mice, doesn't start; and without input there's no input latency to
-measure, so the ETW session that every process's presents would go through isn't started either.
-RunLightly, which RunInBackground runs through, also has the process put its GPU work after other
-processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
+RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
+lightly with someone using it, like playing a game: the window opens beneath the others and the
+process asks Windows for efficiency mode, where a window that someone uses asks for full execution
+speed; frames wait for vertical sync, at most one a refresh, and the loop waits on DXGI between
+them, instead of spinning; GameInput, with its helper process that reads keyboards and mice, doesn't
+start; and without input there's no input latency to measure, so the ETW session that every
+process's presents would go through isn't started either. RunLightly, which RunInBackground runs
+through, also has the process put its GPU work after other processes' (see
+[Library/graphics](../graphics/README.md#gpu-priority)).
 
 ### Variable refresh rate
 
 Windows doesn't say whether a display's G-SYNC is on, so a run in the foreground measures it as it
 starts (`application/variable_refresh.rs`). For its first second of frames while the window has
 focus and fills its display, the pacer starts them at 5/6 of the display's refresh rate, 100 a
-second at 120 Hz, whatever vertical sync is, and a [ScanLine](../scan-line/README.md) sampler
+second at 120 Hz, and a [ScanLine](../scan-line/README.md) sampler
 reads when the display's refreshes start. With a variable refresh rate, the display refreshes as
 each frame comes, 10 ms apart. With a fixed one, it refreshes every 8.33 ms, whatever the frames do.
 A fixed rate's refreshes are always a whole number of refresh intervals apart, so ten intervals, in
@@ -545,7 +532,7 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off | Pacer = 116.0 | Late = 999
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | Pacer = 116.0 | Late = 999
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -561,8 +548,6 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 |                 |                       | modes                                                            |
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
 |                 |                       | `at refresh` at its next refresh                                 |
-| `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`.            |
-|                 |                       | `Ctrl+Shift+Alt+F10` and the vertical sync button switch it      |
 | `Pacer`         | `116.0`               | The cap that the pacer keeps frames to while it paces them, in   |
 |                 |                       | frames a second, or `off`                                        |
 | `Late`          | `999`                 | Paced frames in the last second that started more than 0.25 ms   |
@@ -571,20 +556,20 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
 and one too wide for its field fills it with `#`. Without input latency, the bar says why at its
-end, after `VSync`, as in `| Input latency = none without input`, so that the stats before it stay
-in place when it comes and goes. It changes what it says every frame, and `VSync` on the frame
+end, after `Late`, as in `| Input latency = none without input`, so that the stats before it stay
+in place when it comes and goes. It changes what it says every frame, and `Pacer` on the frame
 that switches it.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
-the last whole character that fits, 357 of them with 6-pixel glyphs, the leading space among them:
+the last whole character that fits, 360 of them with 6-pixel glyphs, the leading space among them:
 what doesn't fit isn't drawn, and no character is cut.
 
 `Flip` is what Windows' events say about the flip of the newest frame on the screen, like
 PresentMon's `AllowsTearing`, not whether the program lets frames tear. Without a variable refresh
 rate, a frame that the display takes at once replaces the one that it's scanning out, mid-refresh,
 which tears. With G-SYNC, or another variable refresh rate, the display waits for the frame and
-starts a new refresh for it instead, which doesn't tear, so `Flip` can say `immediate` with VSync
-on too.
+starts a new refresh for it instead, which doesn't tear, so `Flip` can say `immediate` though
+frames always wait for vertical sync.
 
 Every GameInput reading that a frame takes has an input latency of its own: from the reading's
 time, when Windows got the device's report, to when the display took the first frame that shows
@@ -626,7 +611,7 @@ no input latency.
 
 ## Buttons
 
-Every program's window has three buttons at the PerfBar's right end (`widgets/buttons.rs`), as
+Every program's window has two buttons at the PerfBar's right end (`widgets/buttons.rs`), as
 gui.aseprite draws them: squares as tall as the bar, 2 pixels apart, from the window's top edge,
 the last against its right edge. Each is what its file in [sprites](sprites) draws, from left to
 right:
@@ -636,8 +621,6 @@ right:
 | `CursorButton` | [cursor_button.aseprite](sprites/cursor_button.aseprite) | Switches the cursor's mode, |
 |                |                                                          | as `Ctrl+Shift+Alt+F11`     |
 |                |                                                          | does                        |
-| `VSyncButton`  | [vsync_button.aseprite](sprites/vsync_button.aseprite)   | Switches vertical sync, as  |
-|                |                                                          | `Ctrl+Shift+Alt+F10` does   |
 | `CloseButton`  | [close_button.aseprite](sprites/close_button.aseprite)   | Quits at once, as           |
 |                |                                                          | `Ctrl+Shift+Alt+F12` does   |
 
@@ -677,8 +660,8 @@ queues events, for `frame` to run, and `queue_move` the mice's motion to a place
 let mut app = Headless::new(Counter { count: 0 });
 app.key(Key::SPACE);
 assert_eq!(app.program.count, 1);
-app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-assert!(!app.vertical_sync());
+app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F11);
+assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
 ```
 
 `render` draws the last frame offscreen with the GPU, with the program's 3D, for tests that check
@@ -696,9 +679,9 @@ nothing is left held that the script doesn't hold.
   "Steps": [
     { "Frame": 1, "Key": "Space" },
     { "Frame": 1, "Expect": { "Interface": { "Widgets": { "InfoCard/4": { "Label": "Presses = 1" } } } } },
-    { "Frame": 3, "Key": "Ctrl+Shift+Alt+F10" },
-    { "Frame": 3, "Expect": { "Interface": { "VerticalSync": false } } },
-    { "Frame": 4, "Capture": "VSyncOff" }
+    { "Frame": 3, "Key": "Ctrl+Shift+Alt+F11" },
+    { "Frame": 3, "Expect": { "Interface": { "CursorMode": "Windows" } } },
+    { "Frame": 4, "Capture": "WindowsCursor" }
   ]
 }
 ```
@@ -728,12 +711,12 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Size`, `VerticalSync`,
+The state is the program's, and the interface's as `Interface`: the `Size`, `FramePacer`,
 `CursorMode`, `"GameInput"` or `"Windows"`, the `MouseSensitivity`, the `Pointer`, and `Widgets`:
 every named widget's `Area`, `Kind` and `Label`, by name.
 A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
 says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The
-PerfBar's [buttons](#buttons) are `CursorButton`, `VSyncButton` and `CloseButton`. A scripted run
+PerfBar's [buttons](#buttons) are `CursorButton` and `CloseButton`. A scripted run
 reads and writes its files in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
