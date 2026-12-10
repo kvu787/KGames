@@ -381,6 +381,7 @@ G-SYNC display:
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | Waitable signal tracking                                      | `Test/graphics/tests/presenter.rs`                          |
 | The pacer's arithmetic, state machine, setting, and PerfBar   | Tests in `Test/gui-2`, without a window                     |
+| Timer precision and a real swap chain's pacing, when idle     | `cargo test -p gui-2-tests --test pacer -- --ignored`       |
 | `F5` toggle on the very frame pressed (law of the frame)      | `Test/spinning-car-test-2/tests/keys.rs` & `Keys.json`      |
 | Scripted runs and background drawing (with D3D12 debug layer) | `RunInBackground.ps1 spinning-car-test-2 --all-scripts`     |
 |                                                               | and `RunInBackground.ps1 spinning-car-test-2 --debug-build` |

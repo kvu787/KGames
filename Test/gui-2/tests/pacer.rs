@@ -163,7 +163,26 @@ fn reset_and_resync_prevent_stale_signals_from_triggering_late_counts() {
     assert_eq!(pacer.prepare(s_next), (s_next + wait, false));
 }
 
+// A busy machine can only make the wait longer, so this holds whatever else
+// is running.
 #[test]
+fn the_high_resolution_wait_timer_never_wakes_before_its_target() {
+    let timer = WaitTimer::new().unwrap();
+    let start = clock::now();
+    let target = start + (0.003 * clock::frequency() as f64) as i64;
+    timer.wait_until_or_message(target);
+    let elapsed = clock::milliseconds(clock::now() - start);
+    assert!(elapsed >= 2.0, "waited {elapsed:.3} ms for a 3 ms timer");
+}
+
+// This and the next test time real waits on the wall clock to within half a
+// millisecond, so they fail when other processes keep every core busy, like a
+// game compiling its shaders while RunLightly runs the tests at idle priority:
+// with all 24 of a laptop's logical cores busy, a 3 ms wait took 1.2 s, and
+// they failed every time, though they passed with 16 busy. Run them on an
+// otherwise idle machine with `cargo test -p gui-2-tests --test pacer -- --ignored`.
+#[test]
+#[ignore = "times real waits: run it on an idle machine"]
 fn the_high_resolution_wait_timer_sleeps_until_its_target() {
     let timer = WaitTimer::new().unwrap();
     // A target in the past returns at once.
@@ -184,6 +203,7 @@ fn the_high_resolution_wait_timer_sleeps_until_its_target() {
 // and Present closer to the next waitable signal by roughly (1000 / R - B) ms
 // while keeping the signal-to-signal cadence locked to 1000 / R.
 #[test]
+#[ignore = "times real presents: run it on an idle machine"]
 fn real_swap_chain_pacing_shifts_present_close_to_the_next_signal() {
     let all = displays::enumerate().unwrap();
     let Some(display) = displays::primary(&all) else {
