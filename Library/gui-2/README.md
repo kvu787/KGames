@@ -449,8 +449,6 @@ which `Test/gui-2` checks.
 | `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which |
 |                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the     |
 |                | pointer follows. The cursor mode that the program starts in            |
-| `FrameBudget`  | `1.0`, by default: milliseconds before the next refresh that the frame |
-|                | pacer starts each frame, from `0.05` to `20`                           |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
@@ -477,18 +475,21 @@ it is. Text is laid out by counting its characters. Minimizing the window stops 
 
 Programs start with vertical sync on or off as `VerticalSync` says, unless `--vsync` or
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
-another only once the last one has gone to the screen. In live foreground runs with a known display
-refresh rate and the frame pacer enabled (see
-[Documentation/FramePacer.md](../../Documentation/FramePacer.md)), the loop polls for that signal
-after presenting, sleeps most of `1000 / R - FrameBudget` on a high-resolution waitable timer
-(waking on window messages), and spins only the last 1.5 ms before reading input, cutting nearly a
-full refresh of input latency without tearing. Programs can toggle the pacer on and off at run time
-with `Context::toggle_frame_pacer()` (and check it with `ui.frame_pacer()`). When the pacer is off
-(toggled off, in scripted or `--no-activate` runs, or with an unknown refresh rate), the loop waits
-on DXGI and messages instead of spinning. `Ctrl+Shift+Alt+F10` and the vertical sync button switch
-vertical sync on and off while the program runs. With it off, frames present as soon as they're
-drawn, and may tear, and the loop spins, so that the input that reaches the screen is as fresh as
-it can be.
+another only once the last one has gone to the screen. A run in the foreground, not scripted or
+with `--no-activate`, needs a display with a variable refresh rate, like G-SYNC, which it checks
+for as it starts (see [Variable refresh rate](#variable-refresh-rate)). Its frame pacer then starts
+frames on a fixed schedule, at NVIDIA's cap for G-SYNC with vertical sync, `R - R² / 3600` frames a
+second on a display at `R` Hz, 116 at 120 Hz (see
+[Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop sleeps until a frame's
+time on a high-resolution waitable timer, waking for window messages, and spins its last 1.5 ms,
+then waits for DXGI and the GPU, which are ready by then unless the frame is late. Each frame reaches
+a display that has finished its last refresh, which starts a new one for it at once, so none waits
+for a refresh: on SpinningCarTest2, the input latency is 4.6 ms with the pacer, and 18.4 ms without
+it. Programs can switch the pacer off and on with `Context::toggle_frame_pacer()`, and check it
+with `ui.frame_pacer()`. Without it, or in a scripted or `--no-activate` run, the loop waits for
+DXGI and messages instead. `Ctrl+Shift+Alt+F10` and the vertical sync button switch vertical sync
+on and off while the program runs. With it off, frames present as soon as they're drawn, and may
+tear, and the loop spins, so that the input that reaches the screen is as fresh as it can be.
 
 RunInBackground's test runs use `--no-activate`, `--vsync` and `--no-input`, so that they share the
 computer lightly with someone using it, like playing a game: the window opens beneath the others
@@ -499,6 +500,29 @@ process that reads keyboards and mice, doesn't start; and without input there's 
 measure, so the ETW session that every process's presents would go through isn't started either.
 RunLightly, which RunInBackground runs through, also has the process put its GPU work after other
 processes' (see [Library/graphics](../graphics/README.md#gpu-priority)).
+
+### Variable refresh rate
+
+Windows doesn't say whether a display's G-SYNC is on, so a run in the foreground measures it as it
+starts (`application/variable_refresh.rs`). For its first second of frames while the window has
+focus and fills its display, the pacer starts them at 5/6 of the display's refresh rate, 100 a
+second at 120 Hz, whatever vertical sync is, and a [ScanLine](../scan-line/README.md) sampler
+reads when the display's refreshes start. With a variable refresh rate, the display refreshes as
+each frame comes, 10 ms apart. With a fixed one, it refreshes every 8.33 ms, whatever the frames do.
+Ten refreshes in a row from 1.1 to 1.9 refresh intervals apart mean that the display follows the
+frames, and the pacer goes to its cap: the PerfBar's `Pacer` says `100.0` until then, and `116.0`
+after. Otherwise, the program says what it measured on standard error, and to turn G-SYNC on, and
+exits with a failure:
+
+```text
+SpinningCarTest2: It needs a variable refresh rate, like G-SYNC, on 9XH36C (PA278QGV), which it checks as it starts: as it drew 100 frames a second, the display refreshed every 8.33 ms (the median), not with each frame, every 10.00 ms. Turn on G-SYNC for this display in the NVIDIA app or the NVIDIA Control Panel, for full screen mode, and run it again.
+```
+
+For its first 50 ms or so with focus, Windows composes the window's frames at the display's fixed
+rate, before it gives them to the display directly, and then the display follows them. Losing focus,
+like with Alt+Tab, or a setup problem, starts the second again, as G-SYNC for full screen stops
+meanwhile. Once the check passes, the program takes it that the display keeps its variable refresh
+rate.
 
 ## PerfBar
 
@@ -511,7 +535,7 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off | Pacer = off | Late = 999
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off | Pacer = 116.0 | Late = 999
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -529,9 +553,10 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 |                 |                       | `at refresh` at its next refresh                                 |
 | `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`.            |
 |                 |                       | `Ctrl+Shift+Alt+F10` and the vertical sync button switch it      |
-| `Pacer`         | `off`                 | Whether the just-in-time frame pacer is active, `on` or `off`    |
-| `Late`          | `999`                 | Paced frames in the last second that missed their refresh, or    |
-|                 |                       | `-` while the pacer is off                                       |
+| `Pacer`         | `116.0`               | Frames a second that the pacer starts while it paces them, or    |
+|                 |                       | `off`                                                            |
+| `Late`          | `999`                 | Paced frames in the last second that started more than 0.25 ms   |
+|                 |                       | after their time, or `-` while the pacer is off                  |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
@@ -703,52 +728,63 @@ reads and writes its files in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
-against Library/antialiasing's drawing of them, which `Test/antialiasing` tests.
+against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `pacer.rs` tests
+the pacer's schedule, and `variable_refresh.rs` the startup check's verdict on made-up refreshes.
+Two of the pacer's tests time real waits, and a real swap chain's frames, so they run only when
+asked, on an otherwise idle machine:
+
+```powershell
+cargo test -p gui-2-tests --test pacer -- --ignored
+```
+
+No test runs the startup check on a real display: SpinningCarTest2 does, as it starts.
 
 ## Layout of the code
 
-| Path                             | Contents                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `src/lib.rs`                     | The library's modules and what it exports                                  |
-| `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line             |
-| `src/application/run.rs`         | The main loop                                                              |
-| `src/application/settings.rs`    | `Settings.json`                                                            |
-| `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
-| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
-| `src/core/interface.rs`          | The interface: a frame's steps, their messages, the buttons' presses, and  |
-|                                  | drawing what the program shows after them                                  |
-| `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
-|                                  | check, and the white that it shows until its first frame                   |
-| `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |
-|                                  | Windows', decided from what Windows says                                   |
-| `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame            |
-| `src/platform/clock.rs`          | The performance counter, which input and frames are timed on               |
-| `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                             |
-| `src/input/events.rs`            | A frame's events in steps, each step's input, from its events, and the     |
-|                                  | mouse's sensitivity                                                        |
-| `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
-| `src/design/tokens.rs`           | The spacing that every size comes from                                     |
-| `src/drawing/font.rs`            | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
-| `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
-| `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
-| `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |
-| `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
-|                                  | with                                                                       |
-| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
-|                                  | with Library/antialiasing                                                  |
-| `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
-| `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
-| `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                   |
-| `src/widgets/card.rs`            | Cards                                                                      |
-| `src/widgets/text.rs`            | Text                                                                       |
-| `src/widgets/info_card.rs`       | A test program's card                                                      |
-| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
-| `src/testing/script.rs`          | Scripts                                                                    |
-| `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
-|                                  | `Headless`                                                                 |
-| `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
-| `build.rs`                       | Compiles the shader at build time                                          |
-| `Font`                           | The font's glyphs and their mapping, which the user draws                  |
-| `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
-| `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |
-| `gui.aseprite`                   | The interface's design, which the library follows                          |
+| Path                                  | Contents                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `src/lib.rs`                          | The library's modules and what it exports                                  |
+| `src/application/program.rs`          | `Program`, `Options`, `Startup`, notices, and the command line             |
+| `src/application/run.rs`              | The main loop                                                              |
+| `src/application/pacer.rs`            | The frame pacer's schedule, and the waitable timer that it sleeps on       |
+| `src/application/variable_refresh.rs` | The startup check that the display has a variable refresh rate             |
+| `src/application/settings.rs`         | `Settings.json`                                                            |
+| `src/application/performance.rs`      | What the PerfBar shows, and the input latency from GameInput to the screen |
+| `src/core/tree.rs`                    | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
+| `src/core/interface.rs`               | The interface: a frame's steps, their messages, the buttons' presses, and  |
+|                                       | drawing what the program shows after them                                  |
+| `src/platform/window.rs`              | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
+|                                       | check, and the white that it shows until its first frame                   |
+| `src/platform/cursor.rs`              | What the window does with Windows' cursor, in GameInput's cursor mode and  |
+|                                       | Windows', decided from what Windows says                                   |
+| `src/platform/input_devices.rs`       | Reads gamepads, keyboards and mice with GameInput, once a frame            |
+| `src/platform/clock.rs`               | The performance counter, which input and frames are timed on               |
+| `src/input/devices.rs`                | Keys, shortcuts, mouse buttons and the gamepad                             |
+| `src/input/events.rs`                 | A frame's events in steps, each step's input, from its events, and the     |
+|                                       | mouse's sensitivity                                                        |
+| `src/input/reader.rs`                 | Turns a frame's GameInput readings into events                             |
+| `src/design/tokens.rs`                | The spacing that every size comes from                                     |
+| `src/drawing/font.rs`                 | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
+| `src/drawing/geometry.rs`             | Points, sizes, insets, rectangles and colors                               |
+| `src/drawing/text.rs`                 | Text in the pixel font, and measuring it                                   |
+| `src/drawing/sprite.rs`               | Sprites of pixel art from `.aseprite` files, like the pointer's            |
+| `src/drawing/painter.rs`              | The draw list of quads of whole pixels, and the Painter that widgets draw  |
+|                                       | with                                                                       |
+| `src/drawing/renderer.rs`             | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
+|                                       | with Library/antialiasing                                                  |
+| `Shaders/Pixels.hlsl`                 | The quads' shader                                                          |
+| `src/widgets/shell.rs`                | The PerfBar, and the error page of a setup that isn't supported            |
+| `src/widgets/buttons.rs`              | The window's buttons, from their sprites                                   |
+| `src/widgets/card.rs`                 | Cards                                                                      |
+| `src/widgets/text.rs`                 | Text                                                                       |
+| `src/widgets/info_card.rs`            | A test program's card                                                      |
+| `src/widgets/pointer.rs`              | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
+| `src/testing/script.rs`               | Scripts                                                                    |
+| `src/testing/gestures.rs`             | The input of a press, the wheel or a key, frame by frame, for scripts and  |
+|                                       | `Headless`                                                                 |
+| `src/testing/headless.rs`             | Runs a program's frames without a window, for tests                        |
+| `build.rs`                            | Compiles the shader at build time                                          |
+| `Font`                                | The font's glyphs and their mapping, which the user draws                  |
+| `sprites/cursor.aseprite`             | The pointer's sprite, which the user draws                                 |
+| `sprites/*_button.aseprite`           | The buttons' sprites, which the user draws                                 |
+| `gui.aseprite`                        | The interface's design, which the library follows                          |
