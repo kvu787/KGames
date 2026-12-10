@@ -51,7 +51,7 @@ use std::time::Instant;
 
 use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
-use windows_api_raw::HMONITOR;
+use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
 use crate::application::pacer::{Pacer, WaitTimer, capped_rate};
 use crate::application::performance::{Frame, Performance};
@@ -71,11 +71,19 @@ use crate::widgets::shell::unsupported_setup;
 
 // Runs the program that `create` makes until its window closes or its script
 // ends. If it can't start, or a script's expectation isn't met, it says why
-// on standard error and exits with a failure.
+// on standard error and exits with a failure. A program has a window, and no
+// console, so it attaches to the console of the process that started it, if
+// it has one, like cargo's in HumanRun.cmd's window, first: Windows drops
+// what a process writes to a console that it isn't attached to, even with
+// the console's handle that it was given. Standard error that goes to a file
+// or a pipe, like a test's, stays as it is.
 pub fn run<P: Program>(options: Options, create: impl FnOnce(&mut Startup) -> Result<P, String>) -> ExitCode {
     match run_program(&options, create) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
+            unsafe {
+                let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+            }
             eprintln!("{}: {message}", options.name);
             ExitCode::FAILURE
         }
