@@ -26,9 +26,17 @@ fn the_primary_display_refreshes_and_its_edges_are_sharp() {
     // asleep, and at 500 Hz or slower.
     assert!((6..=126).contains(&first_lines), "{first_lines} first lines");
     assert!(first_lines.abs_diff(blank_starts) <= 1);
-    // Nearly all to within 50 microseconds.
-    let sharp = recording.events.iter().filter(|event| event.uncertainty <= frequency / 20_000).count();
-    assert!(sharp * 10 >= recording.events.len() * 9, "{sharp} of {} sharp", recording.events.len());
+    // Nearly all first lines to within 50 microseconds. The display's
+    // interrupt at a blank's start often holds up the reading that would see
+    // it by 0.1 ms.
+    let sharp = recording
+        .events
+        .iter()
+        .filter(|event| event.edge == Edge::FirstLine && event.uncertainty <= frequency / 20_000)
+        .count();
+    assert!(sharp * 10 >= first_lines * 9, "{sharp} of {first_lines} first lines sharp");
+    let blurry = recording.events.iter().filter(|event| event.uncertainty > frequency / 4_000).count();
+    assert!(blurry * 10 <= recording.events.len(), "{blurry} of {} edges blurry", recording.events.len());
     for interval in refresh_intervals(&recording.events, frequency / 20_000) {
         let milliseconds = interval as f64 * 1000.0 / frequency as f64;
         assert!((2.0..=42.0).contains(&milliseconds), "{milliseconds} ms between refreshes");

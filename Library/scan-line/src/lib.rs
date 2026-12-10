@@ -96,10 +96,13 @@ pub fn frequency() -> i64 {
     frequency
 }
 
-// Where the scanout was, at a time on the performance counter.
+// Where the scanout was, read at some time from start to nd on the
+// performance counter: during a call to D3DKMTGetScanLine, which can take
+// far longer than usual if Windows interrupts it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Reading {
-    pub time: i64,
+    pub start: i64,
+    pub end: i64,
     pub position: Position,
 }
 
@@ -111,8 +114,8 @@ pub enum Edge {
     FirstLine,
 }
 
-// An edge, between two readings in a row: at the time halfway between them,
-// which it's within `uncertainty` of, half the time between them.
+// An edge, between two readings in a row: at the time halfway from the first's
+// start to the second's end, which it's within `uncertainty` of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Event {
     pub edge: Edge,
@@ -141,8 +144,8 @@ impl Edges {
         };
         let event = |edge| Event {
             edge,
-            time: last.time + (reading.time - last.time) / 2,
-            uncertainty: (reading.time - last.time + 1) / 2,
+            time: last.start + (reading.end - last.start) / 2,
+            uncertainty: (reading.end - last.start + 1) / 2,
         };
         match (last.position.vertical_blank, reading.position.vertical_blank) {
             (false, true) => vec![event(Edge::BlankStart)],
@@ -165,7 +168,8 @@ pub struct Recording {
     pub readings: u64,
     // Readings that D3DKMTGetScanLine failed.
     pub errors: u64,
-    // The longest time between two readings in a row.
+    // The longest time that an edge could be anywhere in: from a reading's
+    // start to the next one's end.
     pub longest_gap: i64,
 }
 
@@ -206,21 +210,19 @@ fn sample(scan_line: &ScanLine, stop: &AtomicBool) -> Recording {
     let mut edges = Edges::new();
     let mut last = None;
     while !stop.load(Ordering::Relaxed) {
-        let before = now();
+        let start = now();
         let position = scan_line.read();
-        let after = now();
+        let end = now();
         let Ok(position) = position else {
             recording.errors += 1;
             continue;
         };
         recording.readings += 1;
-        // The middle of the call, which read the scan line somewhere in it.
-        let time = before + (after - before) / 2;
         if let Some(last) = last {
-            recording.longest_gap = recording.longest_gap.max(time - last);
+            recording.longest_gap = recording.longest_gap.max(end - last);
         }
-        last = Some(time);
-        recording.events.extend(edges.push(Reading { time, position }));
+        last = Some(start);
+        recording.events.extend(edges.push(Reading { start, end, position }));
     }
     recording.end = now();
     recording

@@ -3,9 +3,11 @@
 
 use scan_line::{Edge, Edges, Event, Position, Reading, refresh_intervals};
 
+// A reading that took no time.
 fn reading(time: i64, line: u32, vertical_blank: bool) -> Reading {
     Reading {
-        time,
+        start: time,
+        end: time,
         position: Position { line, vertical_blank },
     }
 }
@@ -39,6 +41,21 @@ fn lines_that_wrap_without_a_reading_in_the_blank_have_both_edges() {
         edges.push(reading(200, 20, false)),
         vec![event(Edge::BlankStart, 150, 50), event(Edge::FirstLine, 150, 50)]
     );
+}
+
+#[test]
+fn an_edge_is_anywhere_from_the_first_reading_s_start_to_the_second_s_end() {
+    let mut edges = Edges::new();
+    let slow = |start, end, line, vertical_blank| Reading {
+        start,
+        end,
+        position: Position { line, vertical_blank },
+    };
+    edges.push(slow(100, 104, 1439, false));
+    // Windows held up this read, which could have read the scan line as
+    // early as at 106.
+    assert_eq!(edges.push(slow(106, 400, 1442, true)), vec![event(Edge::BlankStart, 250, 150)]);
+    assert_eq!(edges.push(slow(402, 405, 0, false)), vec![event(Edge::FirstLine, 255, 150)]);
 }
 
 #[test]
