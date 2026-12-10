@@ -175,10 +175,11 @@ pub struct Recording {
 
 // Reads a display's scan line as fast as it can, on a thread of its own,
 // which Windows runs before the threads of normal priority, until it's
-// stopped. It keeps a core busy all the while.
+// stopped, or dropped. It keeps a core busy all the while.
 pub struct Sampler {
     stop: Arc<AtomicBool>,
-    thread: JoinHandle<Recording>,
+    // None once it's stopped.
+    thread: Option<JoinHandle<Recording>>,
 }
 
 impl Sampler {
@@ -192,12 +193,24 @@ impl Sampler {
             .name("Scan line".to_string())
             .spawn(move || sample(&scan_line, &stopped))
             .map_err(|error| format!("Couldn't start the scan line's thread: {error}"))?;
-        Ok(Sampler { stop, thread })
+        Ok(Sampler { stop, thread: Some(thread) })
     }
 
-    pub fn stop(self) -> Recording {
+    pub fn stop(mut self) -> Recording {
+        self.finish()
+    }
+
+    fn finish(&mut self) -> Recording {
         self.stop.store(true, Ordering::Relaxed);
-        self.thread.join().unwrap_or_default()
+        self.thread.take().and_then(|thread| thread.join().ok()).unwrap_or_default()
+    }
+}
+
+// A sampler that's dropped, like as an error ends what read it, stops, so
+// that it doesn't keep a core busy.
+impl Drop for Sampler {
+    fn drop(&mut self) {
+        self.finish();
     }
 }
 

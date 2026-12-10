@@ -42,3 +42,17 @@ fn the_primary_display_refreshes_and_its_edges_are_sharp() {
         assert!((2.0..=42.0).contains(&milliseconds), "{milliseconds} ms between refreshes");
     }
 }
+
+// A sampler that's dropped stops its thread, and waits for it, at once.
+#[test]
+fn a_dropped_sampler_stops() {
+    let displays = displays::enumerate().unwrap();
+    let display = displays::primary(&displays).expect("a display");
+    for _ in 0..3 {
+        let sampler = Sampler::start(display.monitor).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let before = std::time::Instant::now();
+        drop(sampler);
+        assert!(before.elapsed().as_millis() < 100, "took {:?} to stop", before.elapsed());
+    }
+}
