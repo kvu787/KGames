@@ -87,7 +87,7 @@ impl<P: Program> Headless<P> {
         self.ui.frame_pacer()
     }
 
-    // Has the frames be as a live run's that paces them at ate frames a
+    // Has the frames be as a live run's that paces them at `rate` frames a
     // second, or as a run's that doesn't, for the PerfBar.
     pub fn set_pacer_rate(&mut self, rate: Option<f64>) -> &mut Self {
         self.ui.environment.pacer_rate = rate;

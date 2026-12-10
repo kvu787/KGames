@@ -38,9 +38,11 @@ pub struct Environment {
     // Whether the frame pacer is enabled, which a program can toggle with
     // Context::toggle_frame_pacer.
     pub frame_pacer: bool,
-    // How many frames a second the pacer starts, in a run that paces them:
-    // one in the foreground, not scripted or with --no-activate, on a display
-    // with a variable refresh rate (see application/pacer.rs).
+    // The rate that the pacer keeps frames to, in frames a second, in a run
+    // that paces them: one in the foreground, not scripted or with
+    // --no-activate, on a display with a variable refresh rate. That's
+    // NVIDIA's cap, 116 at 120 Hz, after the startup check's 5/6 of the
+    // refresh rate (see application/pacer.rs).
     pub pacer_rate: Option<f64>,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.
@@ -321,8 +323,8 @@ impl Interface {
         self.environment.frame_pacer
     }
 
-    // How many frames a second the pacer starts while it paces them: with
-    // the pacer on, in a run that paces, or None.
+    // The rate that the pacer keeps frames to while it paces them: with the
+    // pacer on, in a run that paces, or None.
     pub fn pacing(&self) -> Option<f64> {
         let environment = &self.environment;
         environment.pacer_rate.filter(|_| environment.frame_pacer)
