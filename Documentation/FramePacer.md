@@ -68,10 +68,11 @@ frames a second that it starts, like `116.0`, or `off`.
 At 120 Hz, frames start 0.29 ms more than a refresh apart, but the time from a frame's start to the
 display varies more than that: from 0.19 ms to 0.67 ms on SpinningCarTest2 (the 5th and 95th
 percentiles), and up to 1.2 ms. So a frame that reaches the display faster than the last one can
-come less than a refresh after it: 10% of them did. Most still come in the display's vertical blank,
-which it takes at once. The rest, 2%, come while the display is still scanning out the last frame,
-0.1 to 0.5 ms before its end, and wait for it: a fraction of a millisecond, not a whole refresh.
-They don't tear, as vertical sync holds them for the blank.
+come less than a refresh after it: 10% of them did in a run of 15 seconds. Most still come in the
+display's vertical blank, which it takes at once. The rest, 2% in that run, and from none to 6% in
+runs of 5 or 10 seconds, come while the display is still scanning out the last frame, 0.1 to 0.5 ms
+before its end, and wait for it: a fraction of a millisecond, not a whole refresh. They don't tear,
+as vertical sync holds them for the blank.
 
 The driver's flip queue log, which the PerfBar's latency comes from (see
 [Library/present-timing](../Library/present-timing/README.md#the-flip-queue-log)), stamps such a
