@@ -52,8 +52,10 @@ impl<P: Program> Headless<P> {
             closed: false,
         };
         headless.ui.environment.scripted = true;
-        // Frames would wait for vertical sync, as a real run's start out.
+        // Frames would wait for vertical sync with the pacer enabled, as a
+        // real run starts out.
         headless.ui.environment.vertical_sync = true;
+        headless.ui.environment.frame_pacer = true;
         headless.ui.performance = Some(Performance::without_latency("none in a test"));
         headless.run_frame();
         headless
@@ -85,6 +87,18 @@ impl<P: Program> Headless<P> {
     // start with, as a real run's do, and Ctrl+Shift+Alt+F10 switches.
     pub fn vertical_sync(&self) -> bool {
         self.ui.vertical_sync()
+    }
+
+    // Whether the frame pacer toggle is on, which a test's frames start with,
+    // as a real run's do, and Context::toggle_frame_pacer switches.
+    pub fn frame_pacer(&self) -> bool {
+        self.ui.frame_pacer()
+    }
+
+    // Lets a test exercise the PerfBar as a live run that can pace frames.
+    pub fn set_can_pace(&mut self, can_pace: bool) -> &mut Self {
+        self.ui.environment.can_pace = can_pace;
+        self
     }
 
     // Whether the program closed its window with Context::close.
@@ -120,6 +134,7 @@ impl<P: Program> Headless<P> {
                 // made, so the frame that asked says the new setting; a
                 // window would switch its presenter here.
                 Request::ToggleVerticalSync => {}
+                Request::ToggleFramePacer => {}
                 Request::Close => self.closed = true,
             }
         }

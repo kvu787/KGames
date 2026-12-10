@@ -43,44 +43,53 @@ fn without_latency(reason: &str) -> Summary {
 
 #[test]
 fn it_says_each_stat_as_a_label_and_its_padded_value() {
-    let text = perf_bar_text(&measuring(144.0, 12.3456, PresentMode::IndependentFlip, true), false);
+    let text = perf_bar_text(&measuring(144.0, 12.3456, PresentMode::IndependentFlip, true), false, false);
     assert_eq!(
         text,
         format!(
-            " FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off",
+            " FPS =  144.00 | Input latency =   12.346 ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync = off | Pacer = off | Late =   -",
             "Independent flip", "immediate"
         )
     );
+    let mut paced = measuring(120.0, 5.2, PresentMode::IndependentFlip, false);
+    paced.late = 7;
+    let text = perf_bar_text(&paced, true, true);
+    assert!(text.ends_with("| VSync =  on | Pacer =  on | Late =   7"), "{text}");
 }
 
 // gui.aseprite shows the fields at their widest: 9999.99 frames a second,
-// 9999.999 ms, and 99.9 seconds.
+// 9999.999 ms, and 99.9 seconds; Pacer and Late follow VSync.
 #[test]
 fn the_fields_are_as_wide_as_gui_aseprite_draws_them() {
-    let text = perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::ComposedGpuCopy, false), true);
+    let mut summary = measuring(9999.99, 9999.999, PresentMode::ComposedGpuCopy, false);
+    summary.late = 999;
+    let text = perf_bar_text(&summary, true, true);
     assert!(text.starts_with(" FPS = 9999.99 | Input latency = 9999.999 ms | Lookback =  1.0 s | "), "{text}");
-    assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh | VSync =  on"), "{text}");
+    assert!(text.ends_with("| Mode = Composed GPU copy | Flip = at refresh | VSync =  on | Pacer =  on | Late = 999"), "{text}");
 }
 
 #[test]
 fn numbers_that_aren_t_known_are_dashes_and_why_comes_last() {
-    let text = perf_bar_text(&starting(), true);
+    let text = perf_bar_text(&starting(), true, false);
     assert_eq!(
         text,
         format!(
-            " FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Input latency = starting",
+            " FPS =       - | Input latency =        - ms | Lookback =  1.0 s | Mode = {:>MODE_WIDTH$} | Flip = {:>FLIP_WIDTH$} | VSync =  on | Pacer = off | Late =   - | Input latency = starting",
             "-", "-"
         )
     );
-    let text = perf_bar_text(&without_latency("none without input"), false);
+    let text = perf_bar_text(&without_latency("none without input"), false, false);
     assert!(text.starts_with(" FPS =   60.00 | Input latency =        - ms"), "{text}");
-    assert!(text.ends_with("| VSync = off | Input latency = none without input"), "{text}");
+    assert!(text.ends_with("| VSync = off | Pacer = off | Late =   - | Input latency = none without input"), "{text}");
 }
 
 #[test]
 fn a_number_too_wide_for_its_field_fills_it_with_hashes() {
-    let text = perf_bar_text(&measuring(123456.0, 12345.0, PresentMode::OverlayPlane, false), true);
+    let mut summary = measuring(123456.0, 12345.0, PresentMode::OverlayPlane, false);
+    summary.late = 1000;
+    let text = perf_bar_text(&summary, true, true);
     assert!(text.starts_with(" FPS = ####### | Input latency = ######## ms | "), "{text}");
+    assert!(text.ends_with("| VSync =  on | Pacer =  on | Late = ###"), "{text}");
 }
 
 // Each label's and separator's column, which never change.
@@ -90,18 +99,24 @@ fn columns_of(text: &str) -> Vec<usize> {
 
 #[test]
 fn every_label_and_value_stays_in_the_same_columns() {
-    let reference = perf_bar_text(&starting(), true);
+    let reference = perf_bar_text(&starting(), true, false);
     // The note that comes and goes at the end doesn't move what's before it.
     let stats = &reference[..reference.rfind(SEPARATOR).unwrap()];
+    let mut late_many = measuring(120.0, 5.2, PresentMode::IndependentFlip, false);
+    late_many.late = 1234;
     let mut cases = vec![
-        perf_bar_text(&starting(), false),
-        perf_bar_text(&without_latency("needs the Performance Log Users group"), true),
-        perf_bar_text(&measuring(0.5, 0.001, PresentMode::Unknown, false), true),
-        perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::LegacyCopy, true), false),
+        perf_bar_text(&starting(), false, false),
+        perf_bar_text(&starting(), true, true),
+        perf_bar_text(&without_latency("needs the Performance Log Users group"), true, true),
+        perf_bar_text(&measuring(0.5, 0.001, PresentMode::Unknown, false), true, true),
+        perf_bar_text(&measuring(9999.99, 9999.999, PresentMode::LegacyCopy, true), false, false),
+        perf_bar_text(&late_many, true, true),
     ];
     for mode in PresentMode::ALL {
         for immediate in [false, true] {
-            cases.push(perf_bar_text(&measuring(60.0, 5.0, mode, immediate), true));
+            for pacing in [false, true] {
+                cases.push(perf_bar_text(&measuring(60.0, 5.0, mode, immediate), true, pacing));
+            }
         }
     }
     for text in cases {
@@ -234,9 +249,9 @@ fn only_the_bars_between_sections_are_dividers() {
 #[test]
 fn the_dividers_are_the_separators_bars() {
     let summary = measuring(144.0, 12.3456, PresentMode::IndependentFlip, true);
-    let sections = perf_bar_sections(&summary, false);
-    assert_eq!(format!("{LEAD}{}", sections.join(SEPARATOR)), perf_bar_text(&summary, false));
-    assert_eq!(divider_columns(&sections), bars(&perf_bar_text(&summary, false)));
+    let sections = perf_bar_sections(&summary, false, false);
+    assert_eq!(format!("{LEAD}{}", sections.join(SEPARATOR)), perf_bar_text(&summary, false, false));
+    assert_eq!(divider_columns(&sections), bars(&perf_bar_text(&summary, false, false)));
 }
 
 // The window's buttons go at the bar's right end: three squares as tall as
@@ -270,14 +285,40 @@ fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
     assert_eq!(glyphs.len(), shown);
 }
 
-// Ctrl+Shift+Alt+F10 switches vertical sync, which the bar says on that
-// frame.
+// Ctrl+Shift+Alt+F10 switches vertical sync, and Context::toggle_frame_pacer
+// switches the frame pacer, which the bar says on that very frame (law of the
+// frame).
 #[test]
-fn the_bar_says_vertical_sync_from_the_frame_that_switches_it() {
-    let mut app = Headless::new(Empty);
-    assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on"));
+fn the_bar_says_vertical_sync_and_pacer_from_the_frame_that_switches_them() {
+    struct TogglePacer;
+    impl Program for TogglePacer {
+        type Message = ();
+        fn title(&self) -> String {
+            "TogglePacer".to_string()
+        }
+        fn input(&self, ui: &Ui) -> Vec<()> {
+            if ui.key_pressed(Key::F5) { vec![()] } else { Vec::new() }
+        }
+        fn update(&mut self, (): (), ui: &mut Context<()>) {
+            ui.toggle_frame_pacer();
+        }
+        fn view(&self, _ui: &Ui) -> Tree {
+            Tree::new()
+        }
+    }
+
+    let mut app = Headless::new(TogglePacer);
+    app.set_can_pace(true).frame();
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on | Pacer =  on | Late =   0"));
+    // Pressing F5 turns Pacer off on that very frame while VSync stays on.
+    app.hold(Key::F5);
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on | Pacer = off | Late =   -"));
+    app.release_key(Key::F5);
+    app.hold(Key::F5);
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on | Pacer =  on | Late =   0"));
+    // Turning VSync off also turns Pacer off on that very frame.
     app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
-    assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off"));
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off | Pacer = off | Late =   -"));
 }
 
 // The error page that a window shows instead of the program in a setup that

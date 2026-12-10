@@ -477,11 +477,18 @@ it is. Text is laid out by counting its characters. Minimizing the window stops 
 
 Programs start with vertical sync on or off as `VerticalSync` says, unless `--vsync` or
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
-another only once the last one has gone to the screen, so the loop waits for that, and for
-messages, instead of spinning: a frame couldn't begin any sooner, and the input is still read as
-soon as one can. `Ctrl+Shift+Alt+F10` and the vertical sync button switch it on and off while the
-program runs. With it off, frames present as soon as they're drawn, and may tear, and the loop
-spins, so that the input that reaches the screen is as fresh as it can be.
+another only once the last one has gone to the screen. In live foreground runs with a known display
+refresh rate and the frame pacer enabled (see
+[Documentation/FramePacer.md](../../Documentation/FramePacer.md)), the loop polls for that signal
+after presenting, sleeps most of `1000 / R - FrameBudget` on a high-resolution waitable timer
+(waking on window messages), and spins only the last 1.5 ms before reading input, cutting nearly a
+full refresh of input latency without tearing. Programs can toggle the pacer on and off at run time
+with `Context::toggle_frame_pacer()` (and check it with `ui.frame_pacer()`). When the pacer is off
+(toggled off, in scripted or `--no-activate` runs, or with an unknown refresh rate), the loop waits
+on DXGI and messages instead of spinning. `Ctrl+Shift+Alt+F10` and the vertical sync button switch
+vertical sync on and off while the program runs. With it off, frames present as soon as they're
+drawn, and may tear, and the loop spins, so that the input that reaches the screen is as fresh as
+it can be.
 
 RunInBackground's test runs use `--no-activate`, `--vsync` and `--no-input`, so that they share the
 computer lightly with someone using it, like playing a game: the window opens beneath the others
@@ -504,7 +511,7 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off | Pacer = off | Late = 999
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -522,6 +529,9 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 |                 |                       | `at refresh` at its next refresh                                 |
 | `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`.            |
 |                 |                       | `Ctrl+Shift+Alt+F10` and the vertical sync button switch it      |
+| `Pacer`         | `off`                 | Whether the just-in-time frame pacer is active, `on` or `off`    |
+| `Late`          | `999`                 | Paced frames in the last second that missed their refresh, or    |
+|                 |                       | `-` while the pacer is off                                       |
 
 So every label and value stays in the same columns whatever the stats are. A number that isn't
 known yet, like the input latency's before the first present, is a dash where its last digit goes,

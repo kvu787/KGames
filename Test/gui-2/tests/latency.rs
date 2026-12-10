@@ -293,3 +293,24 @@ fn without_presents_there_is_no_latency_and_it_says_why() {
     assert_eq!(summary.latency, LatencyState::Unavailable("none in a test".to_string()));
     close(summary.frames_per_second, 100.0);
 }
+
+#[test]
+fn late_frames_are_counted_over_the_last_second_and_cleared_on_reset() {
+    let now = clock::now();
+    let mut performance = Performance::given();
+    performance.late_frame(now - ticks(1500.0));
+    performance.late_frame(now - ticks(500.0));
+    performance.late_frame(now - ticks(100.0));
+    performance.update_at(now);
+    assert_eq!(performance.summary().late, 2);
+
+    // After another second passes, those late frames age out.
+    performance.update_at(now + ticks(1000.0));
+    assert_eq!(performance.summary().late, 0);
+
+    // Clearing drops recent late counts immediately.
+    performance.late_frame(now + ticks(1010.0));
+    performance.clear_late();
+    performance.update_at(now + ticks(1020.0));
+    assert_eq!(performance.summary().late, 0);
+}

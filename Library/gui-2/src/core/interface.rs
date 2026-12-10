@@ -39,6 +39,12 @@ pub struct Environment {
     // once, and may tear, which Ctrl+Shift+Alt+F10 and the PerfBar's button
     // switch.
     pub vertical_sync: bool,
+    // Whether the frame pacer is enabled, which a program can toggle with
+    // Context::toggle_frame_pacer.
+    pub frame_pacer: bool,
+    // Whether the run can pace frames (live foreground run with a known
+    // display refresh rate, not scripted or --no-activate).
+    pub can_pace: bool,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.
     pub cursor_mode: CursorMode,
@@ -50,6 +56,7 @@ pub struct Environment {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Request {
     ToggleVerticalSync,
+    ToggleFramePacer,
     Close,
 }
 
@@ -292,6 +299,12 @@ impl Interface {
         self.requests.push(Request::ToggleVerticalSync);
     }
 
+    // Switches the frame pacer on or off, from this frame on.
+    pub(crate) fn toggle_frame_pacer(&mut self) {
+        self.environment.frame_pacer = !self.environment.frame_pacer;
+        self.requests.push(Request::ToggleFramePacer);
+    }
+
     // Switches the cursor's mode, as Ctrl+Shift+Alt+F11 and the PerfBar's
     // button do. The frame is drawn in the new mode, which the window takes
     // on before it's presented, but every frame's mouse input is read in one
@@ -322,6 +335,17 @@ impl Interface {
     // Whether frames wait for the screen's refresh.
     pub fn vertical_sync(&self) -> bool {
         self.environment.vertical_sync
+    }
+
+    // Whether the frame pacer is enabled (even while VSync is off or pacing
+    // isn't available in this run).
+    pub fn frame_pacer(&self) -> bool {
+        self.environment.frame_pacer
+    }
+
+    // Whether the frame pacer is actively pacing frames right now.
+    pub fn pacing(&self) -> bool {
+        self.environment.vertical_sync && self.environment.frame_pacer && self.environment.can_pace
     }
 
     // Which cursor points.
@@ -432,6 +456,7 @@ impl Interface {
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
             ("VerticalSync".to_string(), Value::from(self.environment.vertical_sync)),
+            ("FramePacer".to_string(), Value::from(self.environment.frame_pacer)),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
             ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
             ("Pointer".to_string(), pointer),
@@ -498,6 +523,11 @@ impl<M> Context<'_, M> {
     // do, from this frame's present on.
     pub fn toggle_vertical_sync(&mut self) {
         self.inner.toggle_vertical_sync();
+    }
+
+    // Switches the frame pacer on or off, from this frame on.
+    pub fn toggle_frame_pacer(&mut self) {
+        self.inner.toggle_frame_pacer();
     }
 
     // Closes the window once the step's messages are applied: the frame's

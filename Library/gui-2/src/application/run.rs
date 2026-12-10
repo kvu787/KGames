@@ -16,11 +16,17 @@
 //
 // With vertical sync on, frames present at the screen's refreshes, and
 // DXGI's queue has room again only once the last frame has gone to the
-// screen, so the loop waits for that, and for messages, instead of spinning:
-// a frame couldn't begin any sooner, and the input is still read as soon as
-// one can. Ctrl+Shift+Alt+F10 switches it on and off. Without it, frames
-// present as soon as they're drawn, and may tear, and the loop spins, for the
-// lowest latency.
+// screen. In live foreground runs with a known display refresh rate and the
+// frame pacer enabled (see application/pacer.rs and Documentation/FramePacer.md),
+// the loop polls for that signal right after Present, sleeps most of the
+// refresh interval minus FrameBudget on a high-resolution waitable timer (still
+// waking on window messages), and spins only the short tail before reading
+// input, cutting nearly a full refresh of input latency without tearing.
+// When the pacer is off (toggled off via Context::toggle_frame_pacer, in
+// scripted or --no-activate runs, or without a known refresh rate), the loop
+// waits on DXGI and messages instead of spinning. Ctrl+Shift+Alt+F10 switches
+// vertical sync on and off. Without it, frames present as soon as they're
+// drawn, and may tear, and the loop spins, for the lowest latency.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -44,7 +50,9 @@ use std::time::Instant;
 
 use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
+use windows_api_raw::HMONITOR;
 
+use crate::application::pacer::{Pacer, WaitTimer};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
@@ -53,6 +61,7 @@ use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
 use crate::input::events::FrameInput;
 use crate::input::reader::{InputReader, WindowState};
+use crate::platform::clock;
 use crate::platform::input_devices::Devices;
 use crate::platform::window::Window;
 use crate::testing::script::{Script, ScriptFrame, ScriptRunner};
@@ -138,11 +147,22 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
+    let can_pace_run = !scripted && !arguments.no_activate;
+    let mut pacer = can_pace_run
+        .then_some(display.refresh_rate)
+        .flatten()
+        .and_then(|rate| Pacer::new(rate, common.frame_budget));
+    let wait_timer = can_pace_run
+        .then(WaitTimer::new)
+        .transpose()
+        .map_err(|error| format!("Couldn't make the wait timer: {error}"))?;
     ui.environment = Environment {
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
         vertical_sync: common.vertical_sync,
+        frame_pacer: true,
+        can_pace: pacer.is_some(),
         cursor_mode: common.cursor,
         scripted,
     };
@@ -159,6 +179,16 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // setup is checked again once the window is restored.
         if !window.minimized() && window.take_setup_changed() {
             problems = window.setup_problems();
+            if can_pace_run {
+                let rate = monitor_refresh_rate(window.monitor());
+                if rate != pacer.as_ref().map(Pacer::refresh_rate) {
+                    pacer = rate.and_then(|rate| Pacer::new(rate, common.frame_budget));
+                    ui.environment.can_pace = pacer.is_some();
+                    if let Some(performance) = &mut ui.performance {
+                        performance.clear_late();
+                    }
+                }
+            }
         }
         // Focus, and Windows' cursor with it, on every pass, whatever woke
         // the loop, before it waits while minimized, so that losing focus
@@ -171,22 +201,52 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let (width, height) = window.client_size();
         let minimized = !scripted && (window.minimized() || width == 0 || height == 0);
         if minimized {
+            if let Some(pacer) = &mut pacer {
+                pacer.reset();
+            }
             window.wait();
             continue;
         }
         if (width, height) != presenter.size() {
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
+            if let Some(pacer) = &mut pacer {
+                pacer.reset();
+            }
         }
+        let pacing = presenter.vsync() && ui.frame_pacer() && pacer.is_some();
         if !presenter.poll_ready(&gpu) {
-            // With vertical sync, the loop waits for the GPU and DXGI
-            // instead of spinning, which ends as soon as a frame can begin,
-            // or a message comes. Without it, the loop spins, so that the
-            // frame begins the moment that it can, without a thread's
-            // wake-up.
-            if presenter.vsync() {
+            // With vertical sync and the pacer off, the loop waits for the GPU
+            // and DXGI instead of spinning, which ends as soon as a frame can
+            // begin, or a message comes. With the pacer on, or with vertical
+            // sync off, the loop polls so the signal time `S` (or the next
+            // unthrottled frame) isn't delayed by a thread wake-up.
+            if presenter.vsync() && !pacing {
                 presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
+            } else if pacing {
+                std::hint::spin_loop();
             }
             continue;
+        }
+        if pacing
+            && let Some(pacer) = &mut pacer
+            && let Some(signal) = presenter.signaled_at()
+        {
+            let (target, late) = pacer.prepare(signal);
+            if late && let Some(performance) = &mut ui.performance {
+                performance.late_frame(signal);
+            }
+            let remaining = target - clock::now();
+            if remaining > 0 {
+                if remaining > pacer.spin_tail_ticks()
+                    && let Some(timer) = &wait_timer
+                {
+                    timer.wait_until_or_message(target - pacer.spin_tail_ticks());
+                } else {
+                    std::hint::spin_loop();
+                }
+                continue;
+            }
+            pacer.frame_started();
         }
 
         // The input, read as late as it can be, all of it in the cursor's
@@ -217,13 +277,26 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
         window.set_cursor_mode(ui.cursor_mode());
         let mut closed = false;
+        let mut pacer_changed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
                 Request::ToggleVerticalSync => {
                     presenter.set_vsync(!presenter.vsync());
                     ui.environment.vertical_sync = presenter.vsync();
+                    pacer_changed = true;
                 }
+                Request::ToggleFramePacer => pacer_changed = true,
                 Request::Close => closed = true,
+            }
+        }
+        if pacer_changed {
+            if let Some(pacer) = &mut pacer {
+                pacer.resync();
+            }
+            if !ui.pacing()
+                && let Some(performance) = &mut ui.performance
+            {
+                performance.clear_late();
             }
         }
         // Ctrl+Shift+Alt+F12 quits, once the frame has had the input that
@@ -254,6 +327,12 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
     }
     finish(&mut gpu, source)
+}
+
+// The display's current refresh rate for `monitor`, if known.
+fn monitor_refresh_rate(monitor: HMONITOR) -> Option<f64> {
+    let displays = displays::enumerate().ok()?;
+    displays.iter().find(|display| display.monitor == monitor).and_then(|display| display.refresh_rate)
 }
 
 // The display to open on: --display's, which must be connected, or else the

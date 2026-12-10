@@ -77,6 +77,8 @@ pub struct Summary {
     // took it at once, instead of at its next refresh.
     pub mode: PresentMode,
     pub immediate: bool,
+    // How many paced frames missed their refresh interval in the last second.
+    pub late: usize,
 }
 
 // Where the presents' fates come from.
@@ -98,6 +100,9 @@ pub struct Performance {
     // the next frame that does.
     carried: Vec<i64>,
     samples: VecDeque<Sample>,
+    // When each late paced frame's signal occurred, on the performance
+    // counter, over the last second.
+    late_frames: VecDeque<i64>,
     // The samples' latencies added up, as they come and go, so that their
     // mean doesn't add them all up again every frame.
     total: i64,
@@ -136,6 +141,7 @@ impl Performance {
             presented: VecDeque::new(),
             carried: Vec::new(),
             samples: VecDeque::new(),
+            late_frames: VecDeque::new(),
             total: 0,
             mode: PresentMode::Unknown,
             immediate: false,
@@ -157,6 +163,17 @@ impl Performance {
         if !matches!(self.source, Source::Unavailable(_)) {
             self.presented.push_back(frame);
         }
+    }
+
+    // A paced frame reached the screen late, at `at` on the performance
+    // counter.
+    pub fn late_frame(&mut self, at: i64) {
+        self.late_frames.push_back(at);
+    }
+
+    // Clears the rolling late-frame timestamps, like when pacing turns off.
+    pub fn clear_late(&mut self) {
+        self.late_frames.clear();
     }
 
     // Presents whose fates are known, in the order they started.
@@ -190,6 +207,9 @@ impl Performance {
         let oldest = now - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
         while let Some(sample) = self.samples.pop_front_if(|sample| sample.screen <= oldest) {
             self.total -= sample.latency;
+        }
+        while self.late_frames.front().is_some_and(|at| *at <= oldest) {
+            self.late_frames.pop_front();
         }
         self.summary = self.summarize();
     }
@@ -251,6 +271,7 @@ impl Performance {
         };
         summary.mode = self.mode;
         summary.immediate = self.immediate;
+        summary.late = self.late_frames.len();
         summary.samples = self.samples.len();
         if !self.samples.is_empty() {
             summary.mean = clock::milliseconds(self.total) / self.samples.len() as f64;
