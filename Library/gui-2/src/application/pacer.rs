@@ -10,11 +10,16 @@
 //
 // A frame that starts later than its time, like after a hitch, or while the
 // GPU or DXGI isn't ready, is late, and the schedule starts again from it,
-// instead of catching up with frames closer together.
+// instead of catching up with frames closer together. One that reaches the
+// screen later than the last frames did, like a slow one, moves the next
+// frame later, by as much as NVIDIA's limiter would hold it, as DXGI's frame
+// latency waitable object says when each frame got there.
 //
 // `WaitTimer` sleeps most of the wait on a Windows 11 high-resolution
 // waitable timer, waking at once for window messages, and the main loop
 // spins only the last `SPIN_TAIL_MS`.
+
+use std::collections::VecDeque;
 
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result};
@@ -53,6 +58,13 @@ pub fn capped_rate(refresh_rate: f64) -> f64 {
 // millisecond or two, seldom reaches it.
 pub const MARGIN_MS: f64 = 0.15;
 
+// How many of the last frames' times from their start to the screen the
+// pacer takes the quickest of, for when the next frame most likely reaches
+// NVIDIA's limiter: enough that a slow frame or two, or one that the limiter
+// held, aren't the quickest, and few enough that a program whose frames take
+// longer from now on is paced by its new times after a few frames.
+pub const RECENT_FRAMES: usize = 8;
+
 // The pacer's rate for a display at `refresh_rate` Hz: frames MARGIN_MS
 // further apart than NVIDIA's cap's, 114.02 a second at 120 Hz, 135.43 at
 // 144 Hz, and 216.72 at 240 Hz.
@@ -67,9 +79,17 @@ pub struct Pacer {
     interval: i64,
     late_tolerance: i64,
     spin_tail: i64,
+    margin: i64,
     // When the next frame is due, on the performance counter, or None if it
     // starts at once.
     next: Option<i64>,
+    // The time of the frame on its way to the screen, until DXGI says that
+    // it's there: when it was due, or when it started, if it was late, or
+    // the schedule started again with it.
+    showing: Option<i64>,
+    // How long each of the last RECENT_FRAMES frames took from its time to
+    // the screen, the oldest first.
+    recent: VecDeque<i64>,
 }
 
 impl Pacer {
@@ -90,7 +110,10 @@ impl Pacer {
             interval: ticks(1.0 / rate),
             late_tolerance: ticks(LATE_TOLERANCE_MS / 1000.0),
             spin_tail: ticks(SPIN_TAIL_MS / 1000.0),
+            margin: ticks(MARGIN_MS / 1000.0),
             next: None,
+            showing: None,
+            recent: VecDeque::with_capacity(RECENT_FRAMES),
         })
     }
 
@@ -119,18 +142,62 @@ impl Pacer {
     // add up, or after `now` if it was late.
     pub fn start(&mut self, now: i64) -> bool {
         let late = self.next.is_some_and(|due| now - due > self.late_tolerance);
-        self.next = Some(match self.next {
-            Some(due) if !late => due + self.interval,
-            _ => now + self.interval,
-        });
+        let time = match self.next {
+            Some(due) if !late => due,
+            _ => now,
+        };
+        self.next = Some(time + self.interval);
+        self.showing = Some(time);
         late
+    }
+
+    // Whether the last frame that started is on its way to the screen, and
+    // the loop should wait for DXGI to say that it's there.
+    pub fn showing(&self) -> bool {
+        self.showing.is_some()
+    }
+
+    // DXGI said at `at` that the last frame that started was on the screen:
+    // its frame latency waitable object signaled, as the driver let the
+    // frame go to the display. NVIDIA's limiter at the cap lets the next
+    // frame go no sooner than the cap's interval after this one, so the next
+    // frame is due no sooner than that, less the quickest time that one of
+    // the last RECENT_FRAMES frames took from its time to the screen, which
+    // it most likely takes at least. A frame's time is when it was due, not
+    // when it started, a few microseconds later, as the next starts as late.
+    // Frames that reach the screen within MARGIN_MS of the quickest leave the
+    // schedule as it is: the margin is there for them. One that's later, like
+    // after a slow frame, or one that the limiter or the display held, moves
+    // the next frame later by the rest, so that it isn't held, and starts no
+    // sooner than it has to.
+    pub fn shown(&mut self, at: i64) {
+        let Some(time) = self.showing.take() else {
+            return;
+        };
+        if self.recent.len() == RECENT_FRAMES {
+            self.recent.pop_front();
+        }
+        self.recent.push_back(at - time);
+        let quickest = self.recent.iter().copied().min().unwrap_or(0);
+        if let Some(next) = &mut self.next {
+            *next = (*next).max(at + self.interval - self.margin - quickest);
+        }
+    }
+
+    // The last frame that started got to the screen at a time that isn't
+    // known, as something else took DXGI's signal: the schedule stays as it
+    // is.
+    pub fn forget_showing(&mut self) {
+        self.showing = None;
     }
 
     // Starts the schedule again, with the next frame at once, which isn't
     // late: after the window was minimized or resized, or vertical sync or
-    // the pacer was switched on again.
+    // the pacer was switched on again. A frame on its way to the screen is
+    // forgotten, as the loop may not wait for it.
     pub fn restart(&mut self) {
         self.next = None;
+        self.showing = None;
     }
 }
 

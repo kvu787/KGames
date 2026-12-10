@@ -5,7 +5,7 @@
 
 use gui_2::clock;
 use gui_2::graphics::{AdapterChoice, Gpu, Presenter};
-use gui_2::{LATE_TOLERANCE_MS, MARGIN_MS, Pacer, SPIN_TAIL_MS, WaitTimer, Window, capped_rate, paced_rate};
+use gui_2::{LATE_TOLERANCE_MS, MARGIN_MS, Pacer, RECENT_FRAMES, SPIN_TAIL_MS, WaitTimer, Window, capped_rate, paced_rate};
 
 // 10 MHz, Windows 11's performance counter: 10,000 ticks a millisecond.
 const FREQUENCY: i64 = 10_000_000;
@@ -114,6 +114,123 @@ fn starting_again_starts_the_next_frame_at_once_and_not_late() {
     assert_eq!(pacer.due(), Some(ticks(10_000.0) + interval));
 }
 
+// Starts the frame that's due, a few microseconds after its time, as the
+// loop's spin sees it, which reaches the screen `took_ms` after its start.
+// Returns when it started, and whether it was late.
+fn frame(pacer: &mut Pacer, took_ms: f64) -> (i64, bool) {
+    let started = pacer.due().unwrap_or(0) + ticks(0.02);
+    let late = pacer.start(started);
+    assert!(pacer.showing());
+    pacer.shown(started + ticks(took_ms));
+    assert!(!pacer.showing());
+    (started, late)
+}
+
+#[test]
+fn frames_that_reach_the_screen_as_quickly_as_the_last_keep_the_schedule() {
+    let mut pacer = Pacer::with_frequency(paced_rate(120.0), FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    pacer.start(0);
+    pacer.shown(ticks(0.3));
+    for frame_number in 1..=1000 {
+        assert_eq!(pacer.due(), Some(frame_number * interval));
+        let (_, late) = frame(&mut pacer, 0.3);
+        assert!(!late);
+    }
+}
+
+// Frames whose times to the screen vary by up to the margin: it's there for
+// them.
+#[test]
+fn frames_within_the_margin_of_the_quickest_keep_the_schedule() {
+    assert_eq!(RECENT_FRAMES, 8);
+    let mut pacer = Pacer::with_frequency(paced_rate(120.0), FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    // The first frame, which starts at once, as the rest reach the screen
+    // after their times: 0.2 ms after they start, 0.02 ms late.
+    pacer.start(0);
+    pacer.shown(ticks(0.22));
+    for frame_number in 1..=100 {
+        assert_eq!(pacer.due(), Some(frame_number * interval));
+        frame(&mut pacer, if frame_number % 3 == 0 { 0.2 + MARGIN_MS } else { 0.2 });
+    }
+}
+
+// A slow frame reaches the screen late, and NVIDIA's limiter would hold the
+// next until the cap's interval after it: the next starts later instead, by
+// as much as the quickest of the last frames would need, and isn't late.
+#[test]
+fn a_frame_that_reaches_the_screen_late_moves_the_next_one_later() {
+    let mut pacer = Pacer::with_frequency(paced_rate(120.0), FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    let cap_interval = interval - ticks(MARGIN_MS);
+    pacer.start(0);
+    pacer.shown(ticks(0.3));
+    for _ in 0..10 {
+        frame(&mut pacer, 0.3);
+    }
+    // The frames reached the screen 0.32 ms after their times, as each
+    // started 0.02 ms late.
+    let due = pacer.due().unwrap();
+    let (started, _) = frame(&mut pacer, 5.3);
+    let screen = started + ticks(5.3);
+    assert_eq!(pacer.due(), Some(screen + cap_interval - ticks(0.32)));
+    assert!(pacer.due().unwrap() > due + interval);
+    // That frame starts on time, and the schedule goes on from it.
+    let next = pacer.due().unwrap();
+    let (_, late) = frame(&mut pacer, 0.3);
+    assert!(!late);
+    assert_eq!(pacer.due(), Some(next + interval));
+}
+
+// A program whose frames take longer from now on: each moves the next later
+// until the quickest of the last 8 is as slow, and then the schedule keeps
+// its interval again.
+#[test]
+fn frames_that_take_longer_from_now_on_are_paced_by_their_new_times() {
+    let mut pacer = Pacer::with_frequency(paced_rate(120.0), FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    pacer.start(0);
+    pacer.shown(ticks(0.3));
+    for _ in 0..10 {
+        frame(&mut pacer, 0.3);
+    }
+    let mut moved = 0;
+    for _ in 0..RECENT_FRAMES {
+        let due = pacer.due().unwrap();
+        frame(&mut pacer, 3.3);
+        if pacer.due().unwrap() > due + interval {
+            moved += 1;
+        }
+    }
+    assert_eq!(moved, RECENT_FRAMES - 1);
+    for _ in 0..20 {
+        let due = pacer.due().unwrap();
+        frame(&mut pacer, 3.3);
+        assert_eq!(pacer.due(), Some(due + interval));
+    }
+}
+
+#[test]
+fn a_frame_on_its_way_to_the_screen_is_forgotten_as_the_schedule_starts_again() {
+    let mut pacer = Pacer::with_frequency(paced_rate(120.0), FREQUENCY).unwrap();
+    assert!(!pacer.showing());
+    // Heard of without a frame on its way: nothing changes.
+    pacer.shown(ticks(5.0));
+    assert_eq!(pacer.due(), None);
+    pacer.start(0);
+    assert!(pacer.showing());
+    pacer.restart();
+    assert!(!pacer.showing());
+    assert_eq!(pacer.due(), None);
+    // A frame whose time on the screen isn't known keeps the schedule.
+    pacer.start(ticks(100.0));
+    let due = pacer.due();
+    pacer.forget_showing();
+    assert!(!pacer.showing());
+    pacer.shown(ticks(200.0));
+    assert_eq!(pacer.due(), due);
+}
 // A busy machine can only make the wait longer, so this holds whatever else
 // is running.
 #[test]

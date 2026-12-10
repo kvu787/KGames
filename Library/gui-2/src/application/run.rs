@@ -55,7 +55,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use displays::Display;
-use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
+use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, Shown, write_png};
 use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
 use crate::application::pacer::{Pacer, WaitTimer, paced_rate};
@@ -268,6 +268,21 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // hold them at its own cap, for the program anyway, and the check's
         // whatever the pacer is too.
         let pacing = pacer.is_some() && (check.is_some() || ui.frame_pacer());
+        // Before that, the last frame's way to the screen: the loop waits
+        // until DXGI says that it's there, waking for messages, and the pacer
+        // hears when, as NVIDIA's limiter lets the next frame go no sooner
+        // than its cap's interval after it.
+        if pacing
+            && let Some(pacer) = &mut pacer
+            && pacer.showing()
+        {
+            match presenter.wait_shown(100) {
+                Shown::Now => pacer.shown(clock::now()),
+                Shown::Before => pacer.forget_showing(),
+                Shown::NotYet => {}
+            }
+            continue;
+        }
         if pacing
             && let Some(pacer) = &pacer
             && let Some(due) = pacer.due()
