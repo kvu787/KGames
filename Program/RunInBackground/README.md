@@ -13,20 +13,20 @@ Program\RunInBackground\RunInBackground.ps1 ui-showcase --script Test\ui-showcas
 Program\RunInBackground\RunInBackground.ps1 ui-showcase --all-scripts
 ```
 
-The program opens with `--display`, `--no-activate`, `--no-input` and `--vsync`, which every
-program built on [Library/gui-1](../../Library/gui-1/README.md) or
-[Library/gui-2](../../Library/gui-2/README.md) takes, so it opens
-beneath the other windows on that display, without taking focus, and typing in the window that has
-focus stays there. It doesn't start GameInput, or the helper process that GameInput starts to read
-keyboards and mice. Its frames wait for vertical sync, at most one a refresh, and it waits between
-them instead of spinning, so it's light on the GPU and the CPU for someone who's using the
+The program opens with `--display`, `--no-activate` and `--no-input`, which every program built on
+[Library/gui-1](../../Library/gui-1/README.md) or [Library/gui-2](../../Library/gui-2/README.md)
+takes, so it opens beneath the other windows on that display, without taking focus, and typing in
+the window that has focus stays there. It doesn't start GameInput, or the helper process that
+GameInput starts to read keyboards and mice. A program on Library/gui-1 opens with `--vsync` too,
+and those on Library/gui-2 always wait for vertical sync. So its frames wait for vertical sync, at
+most one a refresh, and it waits between them instead of spinning, so it's light on the GPU and the CPU for someone who's using the
 computer, like playing a game. Without focus, programs ignore all input. A run fails if the
 program's window ever becomes the foreground window, which would mean that it took focus from you.
 Windows reports every change of the foreground window to RunInBackground, so even one that lasts a
 moment counts, and RunInBackground stops the program as soon as it does, so that it has focus for
 as short a time as can be.
 
-A run's `--vsync` turns vertical sync on even if the program's Settings.json says
+A run's `--vsync` turns vertical sync on even if a gui-1 program's Settings.json says
 `"VerticalSync": false`. A run also starts a program on Library/gui-1 light, with `--theme Light`,
 whatever its `Theme` setting says, so that its scripts and screenshots start the same way whatever
 you set for yourself. `--arguments`, which come after it, can say otherwise, like
@@ -34,12 +34,12 @@ you set for yourself. `--arguments`, which come after it, can say otherwise, lik
 no themes.
 
 Scripts run on their own fixed clock, so their frames and expectations are the same with vertical
-sync or without. `--no-vsync` runs the program with `--no-vsync`, as fast as it can draw, like for
-measuring frame times, which keeps a core and the GPU busy. A script's `Ctrl+Shift+Alt+F10`, or
-press on gui-2's vertical sync button, switches vertical sync as the user's would, so the program
-draws as fast as it can from then until the script switches it back, or ends. The state's
-`VerticalSync` says which. It starts on, or off with `--no-vsync`, and UiShowcase's
-`VerticalSync.json` expects it to start on.
+sync or without. `--no-vsync` runs a program on Library/gui-1 with `--no-vsync`, as fast as it can
+draw, like for measuring frame times, which keeps a core and the GPU busy. It can't run one on
+Library/gui-2, and says so. A script's `Ctrl+Shift+Alt+F10` in a gui-1 program switches vertical
+sync as the user's would, so the program draws as fast as it can from then until the script
+switches it back, or ends. The state's `VerticalSync` says which. It starts on, or off with
+`--no-vsync`, and UiShowcase's `VerticalSync.json` expects it to start on.
 
 RunInBackground runs [lightly](../RunLightly/README.md), and so do the build and the program that it
 starts: only on the CPU's efficiency cores, at idle priority, with at most a third of the CPU's time.
@@ -65,7 +65,7 @@ builds it into its own cache first. It needs the .NET 10 SDK.
 | `--keep-open`         | Leaves the program running after the screenshot                            |
 | `--debug-build`       | Builds with Cargo's dev profile, which turns on the D3D12 debug layer      |
 | `--no-vsync`          | Runs without vertical sync, drawing frames as fast as it can. Runs are     |
-|                       | vertically synced by default                                               |
+|                       | vertically synced by default, and always on Library/gui-2                  |
 | `--script <path>`     | Runs the program with a script of input instead, and saves what it         |
 |                       | captures in `target\RunInBackground\<program>\<script>`                    |
 | `--all-scripts`       | Runs every script in `Test\<program>\Scripts`, one at a time               |

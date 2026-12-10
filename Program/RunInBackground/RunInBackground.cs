@@ -11,7 +11,8 @@
 //     one frame a refresh, and waits between them instead of spinning, which
 //     keeps it light on the GPU and the CPU, for someone who's using the
 //     computer, like playing a game. --no-vsync opens it with --no-vsync
-//     instead, like for measuring frame times.
+//     instead, like for measuring frame times. A program on Library/gui-2
+//     always waits for vertical sync, and takes neither.
 //   - It opens with --no-input, so it doesn't start GameInput, or the helper
 //     process that GameInput starts to read keyboards and mice. Without
 //     focus, it would ignore all input anyway.
@@ -60,7 +61,8 @@ const string Usage = """
       --debug-build           Builds with Cargo's dev profile, which turns on the
                               D3D12 debug layer
       --no-vsync              Runs without vertical sync, drawing frames as fast
-                              as it can. Runs are vertically synced by default
+                              as it can. Runs are vertically synced by default,
+                              and always on Library/gui-2
 
       --script <path>         Runs a script of input instead, and saves what it
                               captures in target\RunInBackground\<program>\<script>
@@ -178,7 +180,13 @@ static void Run(string[] arguments) {
         throw new FailureException($"cargo build failed with exit code {cargoExit}");
     }
     var exe = Path.Combine(target, debugBuild ? "debug" : "release", $"{package}.exe");
-    var sync = verticalSync ? " --vsync" : " --no-vsync";
+    // Vertically synced, or not with --no-vsync, except on Library/gui-2, whose programs
+    // always are, and take neither.
+    var gui2 = DependsOn(manifest, "gui-2");
+    if (gui2 && !verticalSync) {
+        throw new FailureException($"{program} is on Library/gui-2, whose programs always wait for vertical sync, so --no-vsync can't run it without");
+    }
+    var sync = gui2 ? "" : verticalSync ? " --vsync" : " --no-vsync";
     // Light, whatever the program's settings say, so that every run starts the same way.
     // --arguments come after this, so they can say otherwise. Only Library/gui-1's programs
     // need it: gui-2's have no themes.
