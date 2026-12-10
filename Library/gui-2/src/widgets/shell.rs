@@ -125,7 +125,8 @@ pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
 pub const VSYNC_WIDTH: usize = "off".len();
-// The pacer's frames a second, like 114.0 at 120 Hz, or off.
+// The cap that the pacer keeps frames to, in frames a second, like 116.0 at
+// 120 Hz, or off.
 pub const PACER_WIDTH: usize = "116.0".len();
 pub const LATE_WIDTH: usize = 3;
 

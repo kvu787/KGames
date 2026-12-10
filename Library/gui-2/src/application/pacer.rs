@@ -1,26 +1,27 @@
-// The frame pacer, for a variable refresh rate, like G-SYNC's, with vertical
-// sync, which NVIDIA's driver may do for the program (see
-// Documentation/FramePacer.md): frames start on a fixed schedule, each
-// MARGIN_MS further apart than NVIDIA's cap for G-SYNC with vertical sync,
-// R = refresh - refresh² / 3600, 114 frames a second at 120 Hz. Each frame
-// then reaches a display that has finished its last refresh, which starts a
-// new one for it at once, and NVIDIA's own limiter at the cap, which a user
-// may set, lets it go at once too, so no frame waits for either, and the
-// input that it read is as fresh as the schedule allows.
+// The frame pacer, for a variable refresh rate, like G-SYNC's (see
+// Documentation/FramePacer.md). Each frame starts from when DXGI's frame
+// latency waitable object said that the last one got to the screen, as the
+// driver let it go to the display: the interval of NVIDIA's cap for G-SYNC
+// with vertical sync after it, R = refresh - refresh² / 3600, 116 frames a
+// second at 120 Hz, less the quickest time that one of the last RECENT_FRAMES
+// frames took from its start to the screen, and MARGIN_MS later. NVIDIA's own
+// limiter at the cap, which a user may set, lets a frame go no sooner than
+// its interval after the last one, and the display, which can't refresh more
+// often than its highest rate, is ready for it by then too, so the frame gets
+// to both as they're ready for it, and the input that it read is as fresh as
+// it can be.
 //
-// A frame that starts later than its time, like after a hitch, or while the
-// GPU or DXGI isn't ready, is late, and the schedule starts again from it,
-// instead of catching up with frames closer together. One that reaches the
-// screen later than the last frames did, like a slow one, moves the next
-// frame later, by as much as NVIDIA's limiter would hold it, as DXGI's frame
-// latency waitable object says when each frame got there.
+// A frame that starts later than its time, while the GPU or DXGI isn't
+// ready, is late. One whose time on the screen isn't known, like while
+// Windows composes the window's frames, has the next start the cap's interval
+// after it.
 //
 // `WaitTimer` sleeps most of the wait on a Windows 11 high-resolution
 // waitable timer, waking at once for window messages, and the main loop
 // spins only the last `SPIN_TAIL_MS`.
-
 use std::collections::VecDeque;
 
+use present_timing::PresentMode;
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result};
 
@@ -46,33 +47,37 @@ pub fn capped_rate(refresh_rate: f64) -> f64 {
     refresh_rate - refresh_rate * refresh_rate / 3600.0
 }
 
-// How much further apart than NVIDIA's cap the pacer starts frames, in
-// milliseconds. The NVIDIA Control Panel's Max Frame Rate, set to the cap,
-// holds each frame until the cap's interval after the last one that it let
-// go. With the pacer at the cap itself, a frame that presented late held
-// every frame after it by as much, for many seconds: a frame 1.5 ms slow
-// each second raised SpinningCarTest2's input latency from 4.8 ms to 6.2 ms,
-// and every third frame 0.5 ms slow raised it to 10.7 ms. Frames this much
-// further apart catch up with the limiter by this much each, so the frames
-// after a late one do in a few, and the frames' own jitter, a tenth of a
-// millisecond or two, seldom reaches it.
-pub const MARGIN_MS: f64 = 0.15;
+// How much later than NVIDIA's limiter could let it go the pacer has each
+// frame get there, in milliseconds. NVIDIA's driver or the display sometimes
+// held a present that came within about 0.1 ms of a refresh interval after
+// the last frame got to the screen, by 1.4 ms or so, as the GPU had finished
+// it: with a 5 ms slow frame each second, it held 1.5% of SpinningCarTest2's
+// frames, and with this margin, none. It costs 0.05 ms of input latency.
+pub const MARGIN_MS: f64 = 0.1;
 
 // How many of the last frames' times from their start to the screen the
-// pacer takes the quickest of, for when the next frame most likely reaches
-// NVIDIA's limiter: enough that a slow frame or two, or one that the limiter
-// held, aren't the quickest, and few enough that a program whose frames take
-// longer from now on is paced by its new times after a few frames.
+// pacer takes the quickest of, for how long the next frame most likely takes
+// to get to NVIDIA's limiter: enough that a slow frame or two, or one that the
+// limiter held, aren't the quickest, and few enough that a program whose
+// frames take longer from now on is paced by its new times after a few frames.
 pub const RECENT_FRAMES: usize = 8;
 
-// The pacer's rate for a display at `refresh_rate` Hz: frames MARGIN_MS
-// further apart than NVIDIA's cap's, 114.02 a second at 120 Hz, 135.43 at
-// 144 Hz, and 216.72 at 240 Hz.
-pub fn paced_rate(refresh_rate: f64) -> f64 {
-    1000.0 / (1000.0 / capped_rate(refresh_rate) + MARGIN_MS)
+// Whether the display takes the window's frames directly, like with G-SYNC
+// for full screen, so that DXGI says when each got there as the driver let
+// it go: as the newest frame on the screen got there, which the PerfBar's
+// ETW session says, or if it can't, as while the window has focus and fills
+// its display, `full_screen`. Not while Windows composes them, at the
+// display's fixed refreshes, as a frame then gets to the screen at the next
+// refresh, whenever the driver let it go.
+pub fn takes_frames_directly(mode: Option<PresentMode>, full_screen: bool) -> bool {
+    match mode {
+        Some(PresentMode::IndependentFlip | PresentMode::OverlayPlane | PresentMode::LegacyFlip) => true,
+        Some(PresentMode::Unknown) | None => full_screen,
+        Some(PresentMode::LegacyCopy | PresentMode::ComposedFlip | PresentMode::ComposedGpuCopy | PresentMode::ComposedCpuCopy) => false,
+    }
 }
 
-// When each frame starts, at a fixed rate.
+// When each frame starts, from when the last got to the screen.
 #[derive(Clone, Debug)]
 pub struct Pacer {
     rate: f64,
@@ -85,7 +90,7 @@ pub struct Pacer {
     next: Option<i64>,
     // The time of the frame on its way to the screen, until DXGI says that
     // it's there: when it was due, or when it started, if it was late, or
-    // the schedule started again with it.
+    // was the first.
     showing: Option<i64>,
     // How long each of the last RECENT_FRAMES frames took from its time to
     // the screen, the oldest first.
@@ -93,8 +98,9 @@ pub struct Pacer {
 }
 
 impl Pacer {
-    // A pacer that starts `rate` frames a second, on the performance counter.
-    // None if the rate isn't above 0.
+    // A pacer that starts frames 1 / `rate` seconds after the last got to the
+    // screen, less the time that they take to get there, on the performance
+    // counter. None if the rate isn't above 0.
     pub fn new(rate: f64) -> Option<Pacer> {
         Pacer::with_frequency(rate, clock::frequency())
     }
@@ -117,12 +123,12 @@ impl Pacer {
         })
     }
 
-    // Frames a second.
+    // The frames a second that it keeps to, at most.
     pub fn rate(&self) -> f64 {
         self.rate
     }
 
-    // The time from one frame's start to the next, in ticks.
+    // The time from one frame getting to the screen to the next, in ticks.
     pub fn interval_ticks(&self) -> i64 {
         self.interval
     }
@@ -137,9 +143,10 @@ impl Pacer {
     }
 
     // A frame started at `now`, which is due or past it. Returns whether it
-    // was late. The next frame is due an interval after this one's time, so
-    // that the few microseconds that each frame starts after its time don't
-    // add up, or after `now` if it was late.
+    // was late. Until it's on the screen, the next frame is due an interval
+    // after this one's time, which is when it was due, not the few
+    // microseconds later that it started, or `now` if it was late or the
+    // first.
     pub fn start(&mut self, now: i64) -> bool {
         let late = self.next.is_some_and(|due| now - due > self.late_tolerance);
         let time = match self.next {
@@ -159,17 +166,13 @@ impl Pacer {
 
     // DXGI said at `at` that the last frame that started was on the screen:
     // its frame latency waitable object signaled, as the driver let the
-    // frame go to the display. NVIDIA's limiter at the cap lets the next
-    // frame go no sooner than the cap's interval after this one, so the next
-    // frame is due no sooner than that, less the quickest time that one of
-    // the last RECENT_FRAMES frames took from its time to the screen, which
-    // it most likely takes at least. A frame's time is when it was due, not
-    // when it started, a few microseconds later, as the next starts as late.
-    // Frames that reach the screen within MARGIN_MS of the quickest leave the
-    // schedule as it is: the margin is there for them. One that's later, like
-    // after a slow frame, or one that the limiter or the display held, moves
-    // the next frame later by the rest, so that it isn't held, and starts no
-    // sooner than it has to.
+    // frame go to the display. The next frame is due an interval and
+    // MARGIN_MS after that, less the quickest time that one of the last
+    // RECENT_FRAMES frames took from its time to the screen, which it most
+    // likely takes at least. It gets to NVIDIA's limiter MARGIN_MS after the
+    // limiter can let it go, or a little more, by as much as it's slower than
+    // the quickest, and the display is ready for it. That's never sooner than
+    // an interval after this frame's time, as this frame is one of the last.
     pub fn shown(&mut self, at: i64) {
         let Some(time) = self.showing.take() else {
             return;
@@ -179,28 +182,27 @@ impl Pacer {
         }
         self.recent.push_back(at - time);
         let quickest = self.recent.iter().copied().min().unwrap_or(0);
-        if let Some(next) = &mut self.next {
-            *next = (*next).max(at + self.interval - self.margin - quickest);
-        }
+        self.next = Some(at + self.interval + self.margin - quickest);
     }
 
     // The last frame that started got to the screen at a time that isn't
-    // known, as something else took DXGI's signal: the schedule stays as it
-    // is.
+    // known, as something else took DXGI's signal: the next frame stays due
+    // an interval after its time.
     pub fn forget_showing(&mut self) {
         self.showing = None;
     }
 
-    // Starts the schedule again, with the next frame at once, which isn't
-    // late: after the window was minimized or resized, or vertical sync or
-    // the pacer was switched on again. A frame on its way to the screen is
-    // forgotten, as the loop may not wait for it.
+    // Starts again, with the next frame at once, which isn't late: after the
+    // window was minimized or resized, or vertical sync or the pacer was
+    // switched on again. A frame on its way to the screen, and how long the
+    // last took to get there, are forgotten, as the loop may not wait for it,
+    // and the way to the screen may have changed.
     pub fn restart(&mut self) {
         self.next = None;
         self.showing = None;
+        self.recent.clear();
     }
 }
-
 // A Windows 11 high-resolution waitable timer that sleeps until a time on
 // the performance counter, or until a window message comes, whichever is
 // first.
