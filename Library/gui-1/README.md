@@ -553,10 +553,11 @@ cursor itself moves without waiting for a frame, which the PerfBar doesn't measu
 
 What it leaves out is what software can't see: the time before Windows gets the device's report,
 in the device and on its way, and after the display takes the frame: the rest of its vertical blank
-before the frame's first line, 0.45 ms on a 2560 × 1440 monitor at 120 Hz, then scanout reaching
-the part of the screen you look at, and the display's own processing and response. With tearing,
-the display takes a frame mid-refresh, where it shows from the tear down, so the screen time is when
-the frame starts to show anywhere.
+before the frame's first line, 0.45 to 0.47 ms on a 2560 × 1440 monitor at 120 Hz, then scanout
+reaching the part of the screen you look at, and the display's own processing and response. With
+tearing, the display takes a frame mid-refresh, where it shows from the tear down, so the screen time
+is when the frame starts to show anywhere. [FrameTimes](../../Program/frame-times/README.md#the-scan-line)
+checks the screen times against the display's scan line.
 
 Reading Windows' events about presents needs an elevated administrator, or the
 **Performance Log Users** group (see [Library/present-timing](../present-timing/README.md#privileges)).
