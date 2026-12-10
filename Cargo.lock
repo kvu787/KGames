@@ -229,6 +229,7 @@ version = "0.1.0"
 dependencies = [
  "antialiasing",
  "aseprite",
+ "displays",
  "gui-2",
  "present-timing",
  "windows-api-raw",
