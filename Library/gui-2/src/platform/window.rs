@@ -405,6 +405,12 @@ impl Window {
         unsafe { IsIconic(self.hwnd).as_bool() }
     }
 
+    // Whether the window had focus, in the foreground and not minimized, when
+    // check_focus last looked.
+    pub fn focused(&self) -> bool {
+        self.shared().focused.get()
+    }
+
     pub fn client_size(&self) -> (u32, u32) {
         let mut rect = RECT::default();
         unsafe {

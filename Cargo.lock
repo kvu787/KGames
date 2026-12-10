@@ -221,6 +221,7 @@ dependencies = [
  "graphics",
  "json",
  "present-timing",
+ "scan-line",
  "shader-compiler",
  "windows-api-raw",
  "windows-core",
@@ -235,6 +236,7 @@ dependencies = [
  "displays",
  "gui-2",
  "present-timing",
+ "scan-line",
  "windows-api-raw",
  "windows-core",
 ]
