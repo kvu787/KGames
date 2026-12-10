@@ -47,6 +47,7 @@ fn measuring_in(mode: PresentMode, immediate: bool, apart: f64, latency: f64, wi
             mode,
             tearing: immediate,
             screen: Some(input + ticks(latency)),
+            flip_log: false,
             flip_delay: 0,
         });
     }

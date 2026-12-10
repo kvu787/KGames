@@ -20,6 +20,7 @@ fn shown(screen: i64, mode: PresentMode) -> Present {
         mode,
         tearing: false,
         screen: Some(screen * MILLISECOND),
+        flip_log: false,
         flip_delay: 0,
     }
 }
@@ -34,6 +35,7 @@ fn missed(start: i64, mode: PresentMode) -> Present {
         mode,
         tearing: false,
         screen: None,
+        flip_log: false,
         flip_delay: 0,
     }
 }
