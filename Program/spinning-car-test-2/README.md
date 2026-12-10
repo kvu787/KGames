@@ -29,11 +29,10 @@ PerfBar and the card of text at the bottom left.
 |            | face, without lights. SimplePaint's unlit shader draws them                |
 | Background | #4c4c4c                                                                    |
 | Frames     | Through Library/gui-2's main loop, with vertical sync, as `Settings.json`  |
-|            | says, until `Ctrl+Shift+Alt+F10` or the PerfBar's button switches it. With |
-|            | it, the frame pacer starts 116 frames a second at 120 Hz, for the lowest   |
-|            | latency (see                                                               |
-|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md)), until   |
-|            | `F5` switches it off                                                       |
+|            | says, until `Ctrl+Shift+Alt+F10` or the PerfBar's button switches it. The  |
+|            | frame pacer starts 114 frames a second at 120 Hz, for the lowest latency   |
+|            | (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)),    |
+|            | until `F5` switches it off                                                 |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
 cube, in colors that are stored as they are, then the car and the sphere, whose linear colors are
