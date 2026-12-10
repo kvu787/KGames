@@ -27,8 +27,12 @@
 // Without the pacer, as Context::toggle_frame_pacer switches it, or in a
 // scripted or --no-activate run, the loop waits for DXGI and messages,
 // without spinning. Ctrl+Shift+Alt+F10 switches vertical sync on and off.
-// Without it, frames present as soon as they're drawn, and may tear, and the
-// loop spins, for the lowest latency.
+// Without it, frames present as soon as they're drawn, and may tear, unless
+// the NVIDIA Control Panel's vertical sync holds them for the display. The
+// pacer paces them either way: with NVIDIA's vertical sync, and its Max
+// Frame Rate at the cap, the driver would otherwise hold each frame, after
+// its input was read, for most of a frame. Without the pacer too, the loop
+// spins, so that each frame starts as soon as it can.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -259,9 +263,11 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             }
         }
         // The pacer's schedule first: the loop sleeps until the frame's time,
-        // waking for messages, and spins the last of it. The check's frames
-        // are paced whatever vertical sync and the pacer are.
-        let pacing = pacer.is_some() && (check.is_some() || (presenter.vsync() && ui.frame_pacer()));
+        // waking for messages, and spins the last of it. Frames are paced
+        // whatever vertical sync is, as NVIDIA's driver may sync them, and
+        // hold them at its own cap, for the program anyway, and the check's
+        // whatever the pacer is too.
+        let pacing = pacer.is_some() && (check.is_some() || ui.frame_pacer());
         if pacing
             && let Some(pacer) = &pacer
             && let Some(due) = pacer.due()

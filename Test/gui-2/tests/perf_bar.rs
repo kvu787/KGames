@@ -316,9 +316,16 @@ fn the_bar_says_vertical_sync_and_pacer_from_the_frame_that_switches_them() {
     app.release_key(Key::F5);
     app.hold(Key::F5);
     assert!(app.ui.perf_bar_text().unwrap().contains("VSync =  on | Pacer = 116.0 | Late =   0"));
-    // Turning VSync off also turns Pacer off on that very frame.
+    // Turning VSync off says so on that very frame, and the pacer goes on
+    // pacing, as NVIDIA's driver may sync the frames anyway.
     app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off | Pacer = 116.0 | Late =   0"));
+    // And F5 switches it off and on as before.
+    app.hold(Key::F5);
     assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off | Pacer =   off | Late =   -"));
+    app.release_key(Key::F5);
+    app.hold(Key::F5);
+    assert!(app.ui.perf_bar_text().unwrap().contains("VSync = off | Pacer = 116.0 | Late =   0"));
 }
 
 // The error page that a window shows instead of the program in a setup that

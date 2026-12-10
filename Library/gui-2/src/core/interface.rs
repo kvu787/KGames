@@ -338,17 +338,17 @@ impl Interface {
         self.environment.vertical_sync
     }
 
-    // Whether the frame pacer is enabled (even while VSync is off or pacing
-    // isn't available in this run).
+    // Whether the frame pacer is enabled (even while pacing isn't available
+    // in this run).
     pub fn frame_pacer(&self) -> bool {
         self.environment.frame_pacer
     }
 
     // How many frames a second the pacer starts while it paces them: with
-    // vertical sync, with the pacer on, in a run that paces, or None.
+    // the pacer on, in a run that paces, whatever vertical sync is, or None.
     pub fn pacing(&self) -> Option<f64> {
         let environment = &self.environment;
-        environment.pacer_rate.filter(|_| environment.vertical_sync && environment.frame_pacer)
+        environment.pacer_rate.filter(|_| environment.frame_pacer)
     }
 
     // Which cursor points.
