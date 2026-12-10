@@ -477,18 +477,20 @@ Programs start with vertical sync on or off as `VerticalSync` says, unless `--vs
 `--no-vsync` says otherwise. With it on, frames wait for the screen's refresh, and DXGI can take
 another only once the last one has gone to the screen. A run in the foreground, not scripted or
 with `--no-activate`, needs a display with a variable refresh rate, like G-SYNC, which it checks
-for as it starts (see [Variable refresh rate](#variable-refresh-rate)). Its frame pacer then starts
-frames on a fixed schedule, a little under NVIDIA's cap for G-SYNC with vertical sync,
-`R - R² / 3600` frames a second on a display at `R` Hz, with each frame 0.15 ms further apart: 114
-at 120 Hz (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop sleeps
-until a frame's time on a high-resolution waitable timer, waking for window messages, and spins its
-last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless the frame is late. Each
-frame reaches a display that has finished its last refresh, which starts a new one for it at once,
-and NVIDIA's frame rate limiter at the cap lets it go at once too, so none waits: on
-SpinningCarTest2, with NVIDIA's Max Frame Rate at 116, the input latency is 4.7 ms with the pacer,
-and 12.8 ms without it. While the window has focus and fills its display, the loop also waits after
-each frame for DXGI to say that it's on the screen, and after a slow one, starts the next later, by
-as much as the limiter would hold it. Programs can switch the pacer off and on with
+for as it starts (see [Variable refresh rate](#variable-refresh-rate)). Its frame pacer then times
+each frame from when DXGI's frame latency waitable object says that the last one got to the
+screen: the next starts NVIDIA's cap's interval after it, for G-SYNC with vertical sync,
+`R - R² / 3600` frames a second on a display at `R` Hz, 116 at 120 Hz, less the quickest that one
+of the last 8 frames took to get there, and 0.1 ms later (see
+[Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
+then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
+and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless the frame
+is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
+it at once, and NVIDIA's frame rate limiter at the cap lets it go at once too, so none waits, and
+after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
+Max Frame Rate at 116, the input latency is 4.7 ms with the pacer, and 12.8 ms without it. While
+Windows composes the window's frames, at the display's fixed refreshes, the next is due the cap's
+interval after the last instead. Programs can switch the pacer off and on with
 `Context::toggle_frame_pacer()`, and check it with `ui.frame_pacer()`. Without it, or in a scripted
 or `--no-activate` run, the loop waits for DXGI and messages instead. `Ctrl+Shift+Alt+F10` and the
 vertical sync button switch vertical sync on and off while the program runs, and the pacer paces
@@ -516,7 +518,7 @@ reads when the display's refreshes start. With a variable refresh rate, the disp
 each frame comes, 10 ms apart. With a fixed one, it refreshes every 8.33 ms, whatever the frames do.
 A fixed rate's refreshes are always a whole number of refresh intervals apart, so ten intervals, in
 a row or not, more than 0.05 of one from a whole number mean that the display follows the frames,
-and the pacer goes to its rate: the PerfBar's `Pacer` says `100.0` until then, and `114.0` after.
+and the pacer goes to the cap: the PerfBar's `Pacer` says `100.0` until then, and `116.0` after.
 Otherwise, the program says what it measured on standard error, and to turn G-SYNC on, and
 exits with a failure. Like every reason that a program can't start, it says it in the console of the
 process that started it, like cargo's in `HumanRun.cmd`'s window, which it attaches to, as it has
@@ -543,7 +545,7 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off | Pacer = 114.0 | Late = 999
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | VSync = off | Pacer = 116.0 | Late = 999
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -561,8 +563,8 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 |                 |                       | `at refresh` at its next refresh                                 |
 | `VSync`         | `off`                 | Whether frames wait for vertical sync, `on` or `off`.            |
 |                 |                       | `Ctrl+Shift+Alt+F10` and the vertical sync button switch it      |
-| `Pacer`         | `114.0`               | Frames a second that the pacer starts while it paces them, or    |
-|                 |                       | `off`                                                            |
+| `Pacer`         | `116.0`               | The cap that the pacer keeps frames to while it paces them, in   |
+|                 |                       | frames a second, or `off`                                        |
 | `Late`          | `999`                 | Paced frames in the last second that started more than 0.25 ms   |
 |                 |                       | after their time, or `-` while the pacer is off                  |
 
@@ -737,7 +739,7 @@ reads and writes its files in its output folder, through `startup.data_folder`.
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
 against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `pacer.rs` tests
-the pacer's schedule, and how frames that get to the screen late move it, and `variable_refresh.rs`
+when the pacer starts each frame, from when the last got to the screen, and `variable_refresh.rs`
 the startup check's verdict on made-up refreshes.
 Two of the pacer's tests time real waits, and a real swap chain's frames, so they run only when
 asked, on an otherwise idle machine:
