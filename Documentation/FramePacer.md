@@ -4,8 +4,8 @@
 sync on. It starts them on a fixed schedule, at NVIDIA's cap for G-SYNC: 116 frames a second on a
 120 Hz display. Each frame reaches a display that's ready for it, so none waits in DXGI's queue for
 a refresh. On SpinningCarTest2, this cuts the PerfBar's input latency from 18.4 ms to 4.6 ms,
-without tearing. As a program starts, it checks that its display has a variable refresh rate, which the
-pacer needs, and exits if it doesn't.
+without tearing. As a program starts, it checks that its display has a variable refresh rate,
+which the pacer needs, and exits if it doesn't.
 
 ## Why frames wait
 
@@ -129,7 +129,20 @@ should.
 
 The check, run on all three of the machine's displays, passed on each in its first second with
 focus. Switched away from with Alt+Tab during it, the program kept running, and checked again as it
-came back.
+came back. With G-SYNC off for the display, the check's refreshes were 8.33 ms apart, and the
+PerfBar said `Flip = at refresh` and `Late = 6` during it. The program exited after its second,
+three times out of three, and `HumanRun.cmd`'s window said why, and waited for a key:
+
+```text
+SpinningCarTest2: It needs a variable refresh rate, like G-SYNC, on 9XH36C (PA278QGV), which it checks as it starts: as it drew 100 frames a second, the display refreshed every 8.33 ms (the median), not with each frame, every 10.00 ms. Turn on G-SYNC for this display in the NVIDIA app or the NVIDIA Control Panel, for full screen mode, and run it again.
+
+error: process didn't exit successfully: `...\spinning-car-test-2.exe --display Primary` (exit code: 1)
+Press any key to continue . . .
+```
+
+A gui-2 program has no console of its own, so it attaches to the console of the process that
+started it, like cargo's, before it says why it can't start: Windows drops what a process writes to
+a console that it isn't attached to.
 
 ## Checking it
 

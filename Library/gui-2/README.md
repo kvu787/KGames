@@ -512,7 +512,9 @@ each frame comes, 10 ms apart. With a fixed one, it refreshes every 8.33 ms, wha
 Ten refreshes in a row from 1.1 to 1.9 refresh intervals apart mean that the display follows the
 frames, and the pacer goes to its cap: the PerfBar's `Pacer` says `100.0` until then, and `116.0`
 after. Otherwise, the program says what it measured on standard error, and to turn G-SYNC on, and
-exits with a failure:
+exits with a failure. Like every reason that a program can't start, it says it in the console of the
+process that started it, like cargo's in `HumanRun.cmd`'s window, which it attaches to, as it has
+no console of its own:
 
 ```text
 SpinningCarTest2: It needs a variable refresh rate, like G-SYNC, on 9XH36C (PA278QGV), which it checks as it starts: as it drew 100 frames a second, the display refreshed every 8.33 ms (the median), not with each frame, every 10.00 ms. Turn on G-SYNC for this display in the NVIDIA app or the NVIDIA Control Panel, for full screen mode, and run it again.
