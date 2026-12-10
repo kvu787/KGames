@@ -1,4 +1,9 @@
 #[inline]
+pub unsafe fn AttachConsole(dwprocessid: u32) -> windows_core::BOOL {
+    windows_core::link!("kernel32.dll" "system" fn AttachConsole(dwprocessid : u32) -> windows_core::BOOL);
+    unsafe { AttachConsole(dwprocessid) }
+}
+#[inline]
 pub unsafe fn BeginPaint(hwnd: HWND, lppaint: *mut PAINTSTRUCT) -> HDC {
     windows_core::link!("user32.dll" "system" fn BeginPaint(hwnd : HWND, lppaint : *mut PAINTSTRUCT) -> HDC);
     unsafe { BeginPaint(hwnd, lppaint as _) }
@@ -925,6 +930,7 @@ pub unsafe fn WaitMessage() -> windows_core::BOOL {
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct ATOM(pub u16);
+pub const ATTACH_PARENT_PROCESS: u32 = 4294967295;
 pub type CLSCTX = u32;
 pub const CLSCTX_ACTIVATE_32_BIT_SERVER: CLSCTX = 262144;
 pub const CLSCTX_ACTIVATE_64_BIT_SERVER: CLSCTX = 524288;

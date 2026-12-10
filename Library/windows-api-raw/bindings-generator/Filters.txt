@@ -118,6 +118,10 @@ D3DKMTCloseAdapter
 GetCurrentThread
 SetThreadPriority
 THREAD_PRIORITY_TIME_CRITICAL
+// Library/gui-2: the console of the process that started a program, like
+// cargo's, which a program that can't start says why in
+AttachConsole
+ATTACH_PARENT_PROCESS
 
 // Waiting for messages and the swap chain together, like with vertical sync
 MsgWaitForMultipleObjects
