@@ -17,8 +17,9 @@ fn the_primary_display_refreshes_and_its_edges_are_sharp() {
 
     let frequency = frequency();
     assert_eq!(recording.errors, 0);
-    // A read takes a few microseconds.
-    assert!(recording.readings > 10_000, "{} readings", recording.readings);
+    // A read, and the wait before it, take about 30 microseconds: one every
+    // 50 at most.
+    assert!(recording.readings > 5_000, "{} readings", recording.readings);
     assert!(recording.end - recording.start >= frequency / 4);
     let first_lines = recording.events.iter().filter(|event| event.edge == Edge::FirstLine).count();
     let blank_starts = recording.events.iter().filter(|event| event.edge == Edge::BlankStart).count();

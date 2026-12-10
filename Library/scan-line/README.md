@@ -15,9 +15,16 @@ for event in &recording.events {
 ```
 
 `ScanLine::open` opens the scan line of the display that shows an `HMONITOR`, like a
-[Display](../displays/README.md)'s, and `read` reads it once. A `Sampler` reads it as fast as it
-can, a few microseconds a read, on a thread of its own at `THREAD_PRIORITY_TIME_CRITICAL`, so that
-other threads of the process don't hold it up, until `stop`. It keeps a core busy all the while.
+[Display](../displays/README.md)'s, and `read` reads it once. A `Sampler` reads it every 30
+microseconds or so, on a thread of its own at `THREAD_PRIORITY_TIME_CRITICAL`, so that other
+threads of the process don't hold it up, until `stop`, or until it's dropped. It keeps a core busy
+all the while.
+
+Between reads, it waits 20 microseconds without calling Windows, `READ_GAP_MICROSECONDS`. Reads
+back to back hold up the presents of the process that makes them, though not another process's: as
+SpinningCarTest2 read its own display's scan line so, while it presented 100 frames a second with
+G-SYNC, a third of its frames were late, and the display refreshed at fixed times. A wait of even 5
+microseconds lets the presents through.
 
 ## Edges
 
@@ -43,9 +50,10 @@ refresh, without a wait. The driver's flip queue log, which
 display took a frame 0.45 to 0.47 ms before the first line of the refresh that shows it: at the
 blank's start, or as a wait ends.
 
-A call takes about 9 microseconds, so most edges are known to within 10. But the call that would see
-a blank's start often takes 0.1 ms, held up by the display's interrupt there, and every so often
-Windows holds up a call by 0.3 ms or more, so a reader of the edges checks each one's uncertainty.
+A call takes about 9 microseconds, so with the wait between calls, most edges are known to within
+20. But the call that would see a blank's start often takes 0.1 ms, held up by the display's
+interrupt there, and every so often Windows holds up a call by 0.3 ms or more, so a reader of the
+edges checks each one's uncertainty.
 `refresh_intervals` gives the times between first lines in a row, of the refreshes whose first lines
 are known well enough.
 

@@ -1,6 +1,6 @@
 // Which line of a display the scanout is on, and whether it's in the vertical
 // blank, from D3DKMTGetScanLine, and the times of the display's refreshes,
-// from reading it as fast as it can be read: when each vertical blank
+// from reading it every few tens of microseconds: when each vertical blank
 // started, and when each refresh's first line did, on the performance
 // counter. See README.md.
 
@@ -173,9 +173,17 @@ pub struct Recording {
     pub longest_gap: i64,
 }
 
-// Reads a display's scan line as fast as it can, on a thread of its own,
-// which Windows runs before the threads of normal priority, until it's
-// stopped, or dropped. It keeps a core busy all the while.
+// How long a Sampler waits between reads, in microseconds, without calling
+// Windows. Reads back to back hold up the presents of the process that makes
+// them: a program that read its own display's scan line so, as it presented
+// 100 frames a second with G-SYNC, had a third of its frames late, and the
+// display refreshed at fixed times. Any wait, even 5 microseconds, lets them
+// through.
+pub const READ_GAP_MICROSECONDS: i64 = 20;
+
+// Reads a display's scan line every few tens of microseconds, on a thread of
+// its own, which Windows runs before the threads of normal priority, until
+// it's stopped, or dropped. It keeps a core busy all the while.
 pub struct Sampler {
     stop: Arc<AtomicBool>,
     // None once it's stopped.
@@ -222,7 +230,12 @@ fn sample(scan_line: &ScanLine, stop: &AtomicBool) -> Recording {
     };
     let mut edges = Edges::new();
     let mut last = None;
+    let gap = READ_GAP_MICROSECONDS * frequency() / 1_000_000;
     while !stop.load(Ordering::Relaxed) {
+        let until = now() + gap;
+        while now() < until {
+            std::hint::spin_loop();
+        }
         let start = now();
         let position = scan_line.read();
         let end = now();
