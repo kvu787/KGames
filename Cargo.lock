@@ -400,6 +400,21 @@ name = "run-lightly-tests"
 version = "0.1.0"
 
 [[package]]
+name = "scan-line"
+version = "0.1.0"
+dependencies = [
+ "windows-api-raw",
+]
+
+[[package]]
+name = "scan-line-tests"
+version = "0.1.0"
+dependencies = [
+ "displays",
+ "scan-line",
+]
+
+[[package]]
 name = "shader-compiler"
 version = "0.1.0"
 
