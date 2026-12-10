@@ -183,9 +183,10 @@ PerfBar's:
 With the pacer, a mouse's readings come evenly through each 8.77 ms, so they wait for the next
 frame's start 4.39 ms on average, and the frame reaches the display 0.3 ms later: 4.7 ms. In every
 setup, the screen times were 0.45 ms before the first line of the refresh that showed them (0.43 to
-0.46 ms for the 5th to 95th percentiles), the rest of the vertical blank. With the pacer, none came
-while the display was still scanning out the last frame. Without it, 6 to 8 in 10 seconds did, and
-waited for the scanout's end.
+0.46 ms for the 5th to 95th percentiles), the rest of the vertical blank. With the pacer, none or one
+in 10 seconds came while the display was still scanning out the last frame, in this run and another
+like it. Without it, 3 to 8 did. Such a frame waits for the scanout's end, a fraction of a
+millisecond, and doesn't tear.
 
 The check passed in each start, in its first second with focus. Switched away from with Alt+Tab,
 the window's frames stayed at 114 a second, and minimized and restored, its latency was 4.8 ms
@@ -216,8 +217,8 @@ display's scan line:
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary
 ```
 
-With the pacer, the frames and the refreshes should both be 8.77 ms apart, and every screen time at
-a refresh, 0.45 ms before its first line.
+With the pacer, the frames and the refreshes should both be 8.77 ms apart, and nearly every screen
+time at a refresh, 0.45 ms before its first line.
 
 A script that tests a program with keys that it sends with `SendInput` should send one that the
 program ignores first, like Shift: GameInput connects a keyboard for sent keys as the first one
