@@ -45,7 +45,8 @@ a time. `Presenter::poll_ready` says, without blocking, whether the GPU has fini
 and DXGI can take another, and `Presenter::signaled_at` returns the performance counter when
 `poll_ready` or `wait_ready` first saw the waitable object signaled since the last `begin`, so
 a frame pacer can time the next frame from when the last reached the screen. The main loop can
-keep handling messages while it waits, and read input only once a frame can start. With vertical sync, which a presenter starts with, frames
+keep handling messages while it waits, and read input only once a frame can start. With vertical
+sync, which a presenter starts with, frames
 wait for the display's refresh, and never tear. Without it, as with `"VerticalSync": false` in a
 program's Settings.json, or `--no-vsync`, frames present without waiting, and may tear: a frame can
 reach the screen mid-refresh when Windows flips it straight there. There's no way between the two,

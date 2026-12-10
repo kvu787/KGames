@@ -28,12 +28,12 @@ PerfBar and the card of text at the bottom left.
 | Colors     | The ground and the cube are each one sRGB color, the C++ scene's, on every |
 |            | face, without lights. SimplePaint's unlit shader draws them                |
 | Background | #4c4c4c                                                                    |
-| Frames     | Through Library/gui-2's main loop, paced just in time for the lowest      |
-|            | latency with vertical sync on (see                                        |
-|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md)).        |
-|            | Waiting for vertical sync or not, as `Settings.json` says, until          |
-|            | `Ctrl+Shift+Alt+F10` or the PerfBar's button switches it, and `F5`        |
-|            | switches the frame pacer on or off                                        |
+| Frames     | Through Library/gui-2's main loop, paced just in time for the lowest       |
+|            | latency with vertical sync on (see                                         |
+|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md)).         |
+|            | Waiting for vertical sync or not, as `Settings.json` says, until           |
+|            | `Ctrl+Shift+Alt+F10` or the PerfBar's button switches it, and `F5`         |
+|            | switches the frame pacer on or off                                         |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
 cube, in colors that are stored as they are, then the car and the sphere, whose linear colors are

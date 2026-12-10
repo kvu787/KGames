@@ -377,11 +377,11 @@ G-SYNC display:
 
 ## Testing
 
-| What                                                          | How                                                       |
-| ------------------------------------------------------------- | --------------------------------------------------------- |
-| Waitable signal tracking                                      | `Test/graphics/tests/presenter.rs`                        |
-| The pacer's arithmetic, state machine, setting, and PerfBar   | Tests in `Test/gui-2`, without a window                   |
-| `F5` toggle on the very frame pressed (law of the frame)      | `Test/spinning-car-test-2/tests/keys.rs` & `Keys.json`    |
-| Scripted runs and background drawing (with D3D12 debug layer) | `RunInBackground.ps1 spinning-car-test-2 --all-scripts`   |
+| What                                                          | How                                                         |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| Waitable signal tracking                                      | `Test/graphics/tests/presenter.rs`                          |
+| The pacer's arithmetic, state machine, setting, and PerfBar   | Tests in `Test/gui-2`, without a window                     |
+| `F5` toggle on the very frame pressed (law of the frame)      | `Test/spinning-car-test-2/tests/keys.rs` & `Keys.json`      |
+| Scripted runs and background drawing (with D3D12 debug layer) | `RunInBackground.ps1 spinning-car-test-2 --all-scripts`     |
 |                                                               | and `RunInBackground.ps1 spinning-car-test-2 --debug-build` |
-| Latency feel (`F5` on vs off), smoothness, and G-SYNC         | Live foreground run on the G-SYNC display, with PerfBar   |
+| Latency feel (`F5` on vs off), smoothness, and G-SYNC         | Live foreground run on the G-SYNC display, with PerfBar     |
