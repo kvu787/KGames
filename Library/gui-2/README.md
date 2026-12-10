@@ -449,6 +449,8 @@ which `Test/gui-2` checks.
 | `Cursor`       | `"GameInput"`, by default: the pointer that the interface draws, which |
 |                | GameInput's mice move. `"Windows"`: Windows' own cursor, which the     |
 |                | pointer follows. The cursor mode that the program starts in            |
+| `FrameBudget`  | `1.0`, by default: milliseconds before the next refresh that the frame |
+|                | pacer starts each frame, from `0.05` to `20`                           |
 
 | Argument          | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |

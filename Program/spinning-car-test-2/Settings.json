@@ -1,7 +1,8 @@
 {
   "Display": "Primary",
-  "VerticalSync": false,
+  "VerticalSync": true,
   "Cursor": "GameInput",
+  "FrameBudget": 1.0,
   "SimplePaintShader_Axles": {
     "BaseColor": [0.2159017, 0.21590173, 0.2159017],
     "Brightness": 0.5,

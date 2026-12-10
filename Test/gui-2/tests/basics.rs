@@ -164,16 +164,18 @@ fn the_settings_every_program_has_start_its_display_vertical_sync_and_cursor() {
         display: "Primary".to_string(),
         vertical_sync: true,
         cursor: CursorMode::GameInput,
+        frame_budget: 1.0,
     };
     assert_eq!((defaults, problems.len()), (expected, 0));
     // Words ignore case.
-    let (other, problems) = read(r#"{ "Display": "CVVNY2", "VerticalSync": false, "Cursor": "windows" }"#);
+    let (other, problems) = read(r#"{ "Display": "CVVNY2", "VerticalSync": false, "Cursor": "windows", "FrameBudget": 0.5 }"#);
     assert_eq!(
         other,
         CommonSettings {
             display: "CVVNY2".to_string(),
             vertical_sync: false,
             cursor: CursorMode::Windows,
+            frame_budget: 0.5,
         }
     );
     assert!(problems.is_empty(), "{problems:?}");
@@ -185,6 +187,16 @@ fn the_settings_every_program_has_start_its_display_vertical_sync_and_cursor() {
     let (wrong, problems) = read(r#"{ "Cursor": true }"#);
     assert_eq!(wrong.cursor, CursorMode::GameInput);
     assert_eq!(problems, ["Cursor must be \"GameInput\" or \"Windows\", not true, so it's the default."]);
+    // A wrong or out-of-range frame budget is the default, and a notice says why.
+    let (wrong, problems) = read(r#"{ "FrameBudget": 0.01 }"#);
+    assert_eq!(wrong.frame_budget, 1.0);
+    assert_eq!(problems, ["FrameBudget must be from 0.05 to 20, not 0.01, so it's the default."]);
+    let (wrong, problems) = read(r#"{ "FrameBudget": 25 }"#);
+    assert_eq!(wrong.frame_budget, 1.0);
+    assert_eq!(problems, ["FrameBudget must be from 0.05 to 20, not 25, so it's the default."]);
+    let (wrong, problems) = read(r#"{ "FrameBudget": "fast" }"#);
+    assert_eq!(wrong.frame_budget, 1.0);
+    assert_eq!(problems, ["FrameBudget must be a number from 0.05 to 20, not \"fast\", so it's the default."]);
 }
 
 #[test]
@@ -198,7 +210,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"VerticalSync\": true,\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = "{\n  \"Display\": \"Primary\",\n  \"VerticalSync\": true,\n  \"Cursor\": \"GameInput\",\n  \"FrameBudget\": 1.0,\n  \"Own\": false\n}\n";
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -227,7 +239,7 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "VerticalSync", "Cursor"] {
+        for name in ["Display", "VerticalSync", "Cursor", "FrameBudget"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
