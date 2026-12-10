@@ -271,17 +271,25 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // Before that, the last frame's way to the screen: the loop waits
         // until DXGI says that it's there, waking for messages, and the pacer
         // hears when, as NVIDIA's limiter lets the next frame go no sooner
-        // than its cap's interval after it.
+        // than its cap's interval after it. That's only while the window has
+        // focus and fills its display, as for the check, when G-SYNC for full
+        // screen gives its frames to the display directly. Otherwise Windows
+        // composes them, at the display's fixed refreshes, and a frame gets to
+        // the screen at the next one, whenever the driver let it go.
         if pacing
             && let Some(pacer) = &mut pacer
             && pacer.showing()
         {
-            match presenter.wait_shown(100) {
-                Shown::Now => pacer.shown(clock::now()),
-                Shown::Before => pacer.forget_showing(),
-                Shown::NotYet => {}
+            if !window.focused() || !problems.is_empty() {
+                pacer.forget_showing();
+            } else {
+                match presenter.wait_shown(100) {
+                    Shown::Now => pacer.shown(clock::now()),
+                    Shown::Before => pacer.forget_showing(),
+                    Shown::NotYet => {}
+                }
+                continue;
             }
-            continue;
         }
         if pacing
             && let Some(pacer) = &pacer
