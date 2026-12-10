@@ -1,166 +1,101 @@
-// Tests the frame pacer's timing math, state transitions, idempotence across
-// spin passes, and late-frame detection without a window.
+// The frame pacer's schedule, without a window: NVIDIA's cap, a frame every
+// interval without drift, late frames, and starting again. Then its wait
+// timer, and, when asked, a real swap chain's frames.
 
 use gui_2::clock;
 use gui_2::graphics::{AdapterChoice, Gpu, Presenter};
-use gui_2::{LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WaitTimer, Window};
+use gui_2::{LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WaitTimer, Window, capped_rate};
 
-// 10 MHz, Windows 11's standard QPC frequency: 10,000 ticks per millisecond.
+// 10 MHz, Windows 11's performance counter: 10,000 ticks a millisecond.
 const FREQUENCY: i64 = 10_000_000;
 
 fn ticks(ms: f64) -> i64 {
     (ms * FREQUENCY as f64 / 1000.0).round() as i64
 }
 
-#[test]
-fn wait_time_is_refresh_interval_minus_budget() {
-    let pacer_100 = Pacer::with_frequency(100.0, 1.0, FREQUENCY).unwrap();
-    assert_eq!(pacer_100.wait_ticks(), ticks(9.0));
-
-    let pacer_120 = Pacer::with_frequency(120.0, 1.0, FREQUENCY).unwrap();
-    assert_eq!(pacer_120.wait_ticks(), ticks(1000.0 / 120.0 - 1.0));
-
-    let pacer_240 = Pacer::with_frequency(240.0, 0.5, FREQUENCY).unwrap();
-    assert_eq!(pacer_240.wait_ticks(), ticks(1000.0 / 240.0 - 0.5));
-
-    assert_eq!(pacer_120.spin_tail_ticks(), ticks(SPIN_TAIL_MS));
+fn close(actual: f64, expected: f64) {
+    assert!((actual - expected).abs() < 1e-9, "{actual} isn't {expected}");
 }
 
 #[test]
-fn a_budget_longer_than_the_refresh_interval_clamps_wait_to_zero() {
-    let pacer = Pacer::with_frequency(120.0, 10.0, FREQUENCY).unwrap();
-    assert_eq!(pacer.wait_ticks(), 0);
-    let pacer_equal = Pacer::with_frequency(100.0, 10.0, FREQUENCY).unwrap();
-    assert_eq!(pacer_equal.wait_ticks(), 0);
+fn the_rate_is_nvidia_s_cap_for_g_sync() {
+    close(capped_rate(120.0), 116.0);
+    close(capped_rate(144.0), 138.24);
+    close(capped_rate(240.0), 224.0);
+    close(capped_rate(60.0), 59.0);
+    // A frame's interval is always longer than the display's refresh.
+    for refresh in [60.0, 120.0, 144.0, 165.0, 240.0, 360.0] {
+        assert!(1.0 / capped_rate(refresh) > 1.0 / refresh, "{refresh} Hz");
+    }
+    let pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    assert_eq!(pacer.rate(), 116.0);
+    assert_eq!(pacer.interval_ticks(), ticks(1000.0 / 116.0));
+    assert_eq!(pacer.spin_tail_ticks(), ticks(SPIN_TAIL_MS));
 }
 
 #[test]
-fn invalid_refresh_rates_and_budgets_return_none() {
-    assert!(Pacer::with_frequency(0.0, 1.0, FREQUENCY).is_none());
-    assert!(Pacer::with_frequency(-60.0, 1.0, FREQUENCY).is_none());
-    assert!(Pacer::with_frequency(f64::NAN, 1.0, FREQUENCY).is_none());
-    assert!(Pacer::with_frequency(f64::INFINITY, 1.0, FREQUENCY).is_none());
-    assert!(Pacer::with_frequency(120.0, -0.1, FREQUENCY).is_none());
-    assert!(Pacer::with_frequency(120.0, f64::NAN, FREQUENCY).is_none());
-    assert!(Pacer::with_frequency(120.0, 1.0, 0).is_none());
+fn rates_that_aren_t_above_0_have_no_pacer() {
+    for rate in [0.0, -60.0, f64::NAN, f64::INFINITY] {
+        assert!(Pacer::with_frequency(rate, FREQUENCY).is_none(), "{rate}");
+    }
+    assert!(Pacer::with_frequency(116.0, 0).is_none());
 }
 
-// Startup starts the priming frame immediately without waiting x or marking
-// a late frame; the first real flip aligns frame 2, and frame 3 is the first
-// frame whose signal interval is checked for lateness.
 #[test]
-fn startup_primes_immediately_and_avoids_false_late_frames() {
-    let mut pacer = Pacer::with_frequency(120.0, 1.0, FREQUENCY).unwrap();
-    let wait = pacer.wait_ticks();
-
-    // Pre-signaled startup handle at t = 0 ms: start immediately, not late.
-    let (target, late) = pacer.prepare(ticks(0.0));
-    assert_eq!((target, late), (ticks(0.0), false));
-    pacer.frame_started();
-
-    // First real flip arrives 15 ms later (e.g. startup + wait for VBlank):
-    // must align from 15 ms and must NOT count as late.
-    let (target, late) = pacer.prepare(ticks(15.0));
-    assert_eq!((target, late), (ticks(15.0) + wait, false));
-    pacer.frame_started();
-
-    // Second real flip arrives one refresh later: on time.
-    let s2 = ticks(15.0 + 1000.0 / 120.0);
-    let (target, late) = pacer.prepare(s2);
-    assert_eq!((target, late), (s2 + wait, false));
-    pacer.frame_started();
+fn the_first_frame_starts_at_once_and_the_next_an_interval_after_it() {
+    let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    assert_eq!(pacer.due(), None);
+    assert!(!pacer.start(ticks(100.0)));
+    assert_eq!(pacer.due(), Some(ticks(100.0) + interval));
 }
 
-// Reproduces the timeline from Documentation/FramePacer.md: a late frame
-// triggers `late = true`, and the very next frame counts from its actual
-// screen time and is on time again.
+// Each frame starts a few microseconds after its time, as the loop's spin
+// sees it, but the schedule stays an exact interval apart.
 #[test]
-fn late_frames_are_detected_and_the_next_frame_recovers_in_one_frame() {
-    let mut pacer = Pacer::with_frequency(120.0, 1.0, FREQUENCY).unwrap();
-    let refresh = 1000.0 / 120.0;
-    let wait = pacer.wait_ticks();
-
-    // Prime and align at S = 0.0 ms.
-    assert_eq!(pacer.prepare(ticks(-5.0)), (ticks(-5.0), false));
-    pacer.frame_started();
-    assert_eq!(pacer.prepare(ticks(0.0)), (ticks(0.0) + wait, false));
-    pacer.frame_started();
-
-    // Frame 1 on time at 8.333 ms.
-    let s1 = ticks(refresh);
-    assert_eq!(pacer.prepare(s1), (s1 + wait, false));
-    pacer.frame_started();
-
-    // Frame 2 slightly within tolerance (+0.20 ms < 0.25 ms): still on time.
-    let s2 = s1 + ticks(refresh + LATE_TOLERANCE_MS - 0.05);
-    assert_eq!(pacer.prepare(s2), (s2 + wait, false));
-    pacer.frame_started();
-
-    // Frame 3 late by 1.0 ms (past tolerance): counted late, next frame counts from s3.
-    let s3 = s2 + ticks(refresh + 1.0);
-    assert_eq!(pacer.prepare(s3), (s3 + wait, true));
-    pacer.frame_started();
-
-    // Frame 4 back to exact refresh interval from s3: on time immediately.
-    let s4 = s3 + ticks(refresh);
-    assert_eq!(pacer.prepare(s4), (s4 + wait, false));
-    pacer.frame_started();
+fn frames_start_an_interval_apart_without_drifting() {
+    let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    pacer.start(0);
+    for frame in 1..=1000 {
+        let due = pacer.due().unwrap();
+        assert_eq!(due, frame * interval);
+        assert!(!pacer.start(due + ticks(0.02)));
+    }
+    assert_eq!(pacer.due(), Some(1001 * interval));
 }
 
-// Repeated calls to `prepare` with the same signal (as the loop spins toward
-// S + x before `begin` clears `signaled_at`) must return the same target and
-// only report `late` on the first call.
 #[test]
-fn prepare_is_idempotent_while_waiting_on_the_same_signal() {
-    let mut pacer = Pacer::with_frequency(120.0, 1.0, FREQUENCY).unwrap();
-    let wait = pacer.wait_ticks();
-
-    pacer.prepare(ticks(0.0));
-    pacer.frame_started();
-    pacer.prepare(ticks(10.0));
-    pacer.frame_started();
-
-    // A late signal at 25.0 ms (15 ms after 10.0 ms).
-    let signal = ticks(25.0);
-    assert_eq!(pacer.prepare(signal), (signal + wait, true));
-    assert_eq!(pacer.prepare(signal), (signal + wait, false));
-    assert_eq!(pacer.prepare(signal), (signal + wait, false));
-    pacer.frame_started();
-
-    // Next frame on time at 25.0 + 8.333 ms (anchored to 25.0 ms, not corrupted).
-    let next = signal + ticks(1000.0 / 120.0);
-    assert_eq!(pacer.prepare(next), (next + wait, false));
+fn a_frame_that_starts_after_its_time_and_the_tolerance_is_late_and_the_schedule_starts_from_it() {
+    let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    pacer.start(0);
+    // Within the tolerance: on time, and the schedule keeps its times.
+    let due = pacer.due().unwrap();
+    assert!(!pacer.start(due + ticks(LATE_TOLERANCE_MS)));
+    assert_eq!(pacer.due(), Some(due + interval));
+    // A 5 ms hitch: late, and the next frame is an interval after it, not
+    // sooner to catch up.
+    let due = pacer.due().unwrap();
+    let late = due + ticks(5.0);
+    assert!(pacer.start(late));
+    assert_eq!(pacer.due(), Some(late + interval));
+    // And then on time again.
+    let due = pacer.due().unwrap();
+    assert!(!pacer.start(due));
+    assert_eq!(pacer.due(), Some(due + interval));
 }
 
-// `reset` returns to `Priming` (for minimize/restore or resize), while
-// `resync` moves to `AwaitingFirstFlip` (for toggling VSync or the pacer back
-// on during a frame that already presents with VSync on).
 #[test]
-fn reset_and_resync_prevent_stale_signals_from_triggering_late_counts() {
-    let mut pacer = Pacer::with_frequency(120.0, 1.0, FREQUENCY).unwrap();
-    let wait = pacer.wait_ticks();
-
-    pacer.prepare(ticks(0.0));
-    pacer.frame_started();
-    pacer.prepare(ticks(10.0));
-    pacer.frame_started();
-
-    // Window was minimized for 10 seconds: `reset` starts immediately, not late.
-    pacer.reset();
-    assert_eq!(pacer.prepare(ticks(10_010.0)), (ticks(10_010.0), false));
-    pacer.frame_started();
-    assert_eq!(pacer.prepare(ticks(10_025.0)), (ticks(10_025.0) + wait, false));
-    pacer.frame_started();
-
-    // Pacer was toggled off for 5 seconds, then toggled back on during a frame
-    // that presents with VSync on: `resync` aligns immediately to that flip
-    // with no false late count.
-    pacer.resync();
-    let s = ticks(15_025.0);
-    assert_eq!(pacer.prepare(s), (s + wait, false));
-    pacer.frame_started();
-    let s_next = s + ticks(1000.0 / 120.0);
-    assert_eq!(pacer.prepare(s_next), (s_next + wait, false));
+fn starting_again_starts_the_next_frame_at_once_and_not_late() {
+    let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    let interval = pacer.interval_ticks();
+    pacer.start(0);
+    // Minimized for 10 seconds.
+    pacer.restart();
+    assert_eq!(pacer.due(), None);
+    assert!(!pacer.start(ticks(10_000.0)));
+    assert_eq!(pacer.due(), Some(ticks(10_000.0) + interval));
 }
 
 // A busy machine can only make the wait longer, so this holds whatever else
@@ -195,25 +130,22 @@ fn the_high_resolution_wait_timer_sleeps_until_its_target() {
     let target = start + (0.003 * clock::frequency() as f64) as i64;
     timer.wait_until_or_message(target);
     let elapsed = clock::milliseconds(clock::now() - start);
-    assert!(elapsed >= 2.0 && elapsed < 100.0, "waited {elapsed:.3} ms for a 3 ms timer");
+    assert!((2.0..100.0).contains(&elapsed), "waited {elapsed:.3} ms for a 3 ms timer");
 }
 
-// Drives a real D3D12 Presenter + Pacer + WaitTimer on a hidden window
-// (never shown, never takes focus) and checks that pacing shifts frame start
-// and Present closer to the next waitable signal by roughly (1000 / R - B) ms
-// while keeping the signal-to-signal cadence locked to 1000 / R.
+// Runs the main loop's pacing on a real D3D12 swap chain with vertical sync,
+// in a window that's never shown, so never takes focus, at the primary
+// display's cap: frames start an interval apart, to within a few
+// microseconds, and never closer together. A hidden window's frames are
+// composed at the display's fixed rate, without G-SYNC, so as 116 frames a
+// second drift against 120 refreshes, about one frame in 29 waits for a
+// refresh, and the next is late. With G-SYNC, none would be.
 #[test]
 #[ignore = "times real presents: run it on an idle machine"]
-fn real_swap_chain_pacing_shifts_present_close_to_the_next_signal() {
+fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
     let all = displays::enumerate().unwrap();
-    let Some(display) = displays::primary(&all) else {
-        return;
-    };
-    let Some(rate) = display.refresh_rate else {
-        return;
-    };
-    let refresh_ms = 1000.0 / rate;
-    let budget_ms = 1.0;
+    let display = displays::primary(&all).unwrap();
+    let rate = capped_rate(display.refresh_rate.unwrap());
 
     let mut window = Window::create("PacerSwapChainTest", display.monitor, false).unwrap();
     let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).unwrap();
@@ -221,93 +153,43 @@ fn real_swap_chain_pacing_shifts_present_close_to_the_next_signal() {
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).unwrap();
     presenter.set_vsync(true);
     let timer = WaitTimer::new().unwrap();
-    let mut pacer = Pacer::new(rate, budget_ms).unwrap();
+    let mut pacer = Pacer::new(rate).unwrap();
 
-    let mut measure = |paced: bool| {
-        pacer.resync();
-        let mut sig_to_start = Vec::new();
-        let mut present_to_next_sig = Vec::new();
-        let mut sig_to_sig = Vec::new();
-        let mut prev_sig: Option<i64> = None;
-        let mut prev_present: Option<i64> = None;
-
-        for index in 0..50 {
-            let signal = loop {
-                window.pump();
-                if presenter.poll_ready(&gpu) {
-                    break presenter.signaled_at().unwrap();
-                }
-                if paced {
-                    std::hint::spin_loop();
+    let mut starts = Vec::new();
+    let mut late = 0;
+    while starts.len() < 300 {
+        window.pump();
+        if let Some(due) = pacer.due() {
+            let remaining = due - clock::now();
+            if remaining > 0 {
+                if remaining > pacer.spin_tail_ticks() {
+                    timer.wait_until_or_message(due - pacer.spin_tail_ticks());
                 } else {
-                    presenter.wait_ready(&gpu, 100).unwrap();
+                    std::hint::spin_loop();
                 }
-            };
-            if paced {
-                loop {
-                    window.pump();
-                    let (target, _) = pacer.prepare(signal);
-                    let remaining = target - clock::now();
-                    if remaining <= 0 {
-                        pacer.frame_started();
-                        break;
-                    }
-                    if remaining > pacer.spin_tail_ticks() {
-                        timer.wait_until_or_message(target - pacer.spin_tail_ticks());
-                    } else {
-                        std::hint::spin_loop();
-                    }
-                }
+                continue;
             }
-            let start = clock::now();
-            let frame = presenter.begin().unwrap();
-            unsafe { frame.clear([1.0; 4]) };
-            presenter.present(&mut gpu, frame).unwrap();
-            let presented = presenter.present_time();
-
-            if index >= 5 {
-                sig_to_start.push(clock::milliseconds(start - signal));
-                if let Some(previous) = prev_sig {
-                    sig_to_sig.push(clock::milliseconds(signal - previous));
-                }
-                if let Some(previous) = prev_present {
-                    present_to_next_sig.push(clock::milliseconds(signal - previous));
-                }
-            }
-            prev_sig = Some(signal);
-            prev_present = Some(presented);
         }
-        let median = |values: &mut [f64]| {
-            values.sort_by(f64::total_cmp);
-            values[values.len() / 2]
-        };
-        (median(&mut sig_to_start), median(&mut present_to_next_sig), median(&mut sig_to_sig))
-    };
-
-    let (unpaced_wait, unpaced_pres_to_sig, unpaced_period) = measure(false);
-    let (paced_wait, paced_pres_to_sig, paced_period) = measure(true);
-    let (unpaced2_wait, unpaced2_pres_to_sig, _) = measure(false);
-    let (paced2_wait, paced2_pres_to_sig, _) = measure(true);
-
-    let expected_wait = (refresh_ms - budget_ms).max(0.0);
-    // Unpaced starts immediately after the signal, so Present sits almost a
-    // full refresh before the next signal.
-    assert!(unpaced_wait < 0.5, "unpaced waited {unpaced_wait:.3} ms after signal");
-    assert!(unpaced2_wait < 0.5, "unpaced2 waited {unpaced2_wait:.3} ms after signal");
-    // Paced waits roughly (1000 / R - B) ms after the signal, keeping the
-    // cadence at 1000 / R while cutting present->next_signal to under B.
-    if expected_wait > 2.0 {
-        assert!((paced_wait - expected_wait).abs() < 0.5, "paced waited {paced_wait:.3} ms, expected ~{expected_wait:.3} ms");
-        assert!((paced2_wait - expected_wait).abs() < 0.5, "paced2 waited {paced2_wait:.3} ms, expected ~{expected_wait:.3} ms");
-        assert!(
-            paced_pres_to_sig < unpaced_pres_to_sig - (expected_wait - 1.5),
-            "paced present->sig {paced_pres_to_sig:.3} ms didn't drop vs unpaced {unpaced_pres_to_sig:.3} ms"
-        );
-        assert!(
-            paced2_pres_to_sig < unpaced2_pres_to_sig - (expected_wait - 1.5),
-            "paced2 present->sig {paced2_pres_to_sig:.3} ms didn't drop vs unpaced2 {unpaced2_pres_to_sig:.3} ms"
-        );
-        assert!((paced_period - refresh_ms).abs() < 0.5, "paced period {paced_period:.3} ms != {refresh_ms:.3} ms");
-        assert!((unpaced_period - refresh_ms).abs() < 0.5, "unpaced period {unpaced_period:.3} ms != {refresh_ms:.3} ms");
+        if !presenter.poll_ready(&gpu) {
+            presenter.wait_ready(&gpu, 100).unwrap();
+            continue;
+        }
+        let now = clock::now();
+        if pacer.start(now) {
+            late += 1;
+        }
+        starts.push(now);
+        let frame = presenter.begin().unwrap();
+        unsafe { frame.clear([1.0; 4]) };
+        presenter.present(&mut gpu, frame).unwrap();
     }
+
+    let interval = 1000.0 / rate;
+    let mut intervals: Vec<f64> = starts[10..].windows(2).map(|pair| clock::milliseconds(pair[1] - pair[0])).collect();
+    intervals.sort_by(f64::total_cmp);
+    let median = intervals[intervals.len() / 2];
+    assert!((median - interval).abs() < 0.02, "frames started {median:.3} ms apart, not {interval:.3} ms");
+    let early = intervals[intervals.len() / 100];
+    assert!(early > interval - 0.3, "1% of frames started {early:.3} ms or less apart");
+    assert!(late * 10 < starts.len(), "{late} of {} frames were late", starts.len());
 }

@@ -13,14 +13,9 @@ use json::Value;
 
 use crate::platform::cursor::CursorMode;
 
-// Default and allowed range for FrameBudget, in milliseconds.
-pub const DEFAULT_FRAME_BUDGET: f64 = 1.0;
-pub const MIN_FRAME_BUDGET: f64 = 0.05;
-pub const MAX_FRAME_BUDGET: f64 = 20.0;
-
 // The settings that every program has, which the library reads first, in
 // this order, before the program reads its own.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CommonSettings {
     // "Primary", or the identifier of the display to open on.
     pub display: String,
@@ -30,9 +25,6 @@ pub struct CommonSettings {
     // The cursor's mode that the program starts in, which
     // Ctrl+Shift+Alt+F11 switches (see platform/cursor.rs).
     pub cursor: CursorMode,
-    // How many milliseconds before the next refresh the frame pacer starts
-    // each frame, when pacing is active.
-    pub frame_budget: f64,
 }
 
 impl CommonSettings {
@@ -41,12 +33,10 @@ impl CommonSettings {
         let display = settings.string("Display", "Primary");
         let vertical_sync = settings.boolean("VerticalSync", true);
         let cursor = settings.choice_of("Cursor", CursorMode::GameInput, &CursorMode::ALL, CursorMode::name);
-        let frame_budget = settings.number("FrameBudget", DEFAULT_FRAME_BUDGET, MIN_FRAME_BUDGET, MAX_FRAME_BUDGET);
         CommonSettings {
             display,
             vertical_sync,
             cursor,
-            frame_budget,
         }
     }
 }
@@ -142,14 +132,6 @@ impl Settings {
         self.value(name, Value::from(default), |value| match value {
             Value::String(text) => Ok(text.clone()),
             other => Err(format!("must be text, not {}", other.describe())),
-        })
-    }
-
-    pub fn number(&mut self, name: &str, default: f64, min: f64, max: f64) -> f64 {
-        self.value(name, Value::from(default), |value| match value {
-            Value::Number(number) if number.is_finite() && (min..=max).contains(number) => Ok(*number),
-            Value::Number(number) => Err(format!("must be from {min} to {max}, not {number}")),
-            other => Err(format!("must be a number from {min} to {max}, not {}", other.describe())),
         })
     }
 

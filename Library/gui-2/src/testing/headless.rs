@@ -95,9 +95,10 @@ impl<P: Program> Headless<P> {
         self.ui.frame_pacer()
     }
 
-    // Lets a test exercise the PerfBar as a live run that can pace frames.
-    pub fn set_can_pace(&mut self, can_pace: bool) -> &mut Self {
-        self.ui.environment.can_pace = can_pace;
+    // Has the frames be as a live run's that paces them at ate frames a
+    // second, or as a run's that doesn't, for the PerfBar.
+    pub fn set_pacer_rate(&mut self, rate: Option<f64>) -> &mut Self {
+        self.ui.environment.pacer_rate = rate;
         self
     }
 

@@ -16,17 +16,18 @@
 //
 // With vertical sync on, frames present at the screen's refreshes, and
 // DXGI's queue has room again only once the last frame has gone to the
-// screen. In live foreground runs with a known display refresh rate and the
-// frame pacer enabled (see application/pacer.rs and Documentation/FramePacer.md),
-// the loop polls for that signal right after Present, sleeps most of the
-// refresh interval minus FrameBudget on a high-resolution waitable timer (still
-// waking on window messages), and spins only the short tail before reading
-// input, cutting nearly a full refresh of input latency without tearing.
-// When the pacer is off (toggled off via Context::toggle_frame_pacer, in
-// scripted or --no-activate runs, or without a known refresh rate), the loop
-// waits on DXGI and messages instead of spinning. Ctrl+Shift+Alt+F10 switches
-// vertical sync on and off. Without it, frames present as soon as they're
-// drawn, and may tear, and the loop spins, for the lowest latency.
+// screen. In a run in the foreground, the frame pacer starts frames on a
+// fixed schedule, at NVIDIA's cap for G-SYNC, 116 frames a second at 120 Hz
+// (see application/pacer.rs and Documentation/FramePacer.md): the loop sleeps
+// until a frame's time on a high-resolution waitable timer, waking for
+// messages, and spins its last 1.5 ms, then waits for DXGI and the GPU too,
+// which are ready by then unless a frame is late. Each frame reaches a
+// display that's ready for it, so none waits for a refresh. Without the
+// pacer, as Context::toggle_frame_pacer switches it, or in a scripted or
+// --no-activate run, the loop waits for DXGI and messages, without spinning.
+// Ctrl+Shift+Alt+F10 switches vertical sync on and off. Without it, frames
+// present as soon as they're drawn, and may tear, and the loop spins, for the
+// lowest latency.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -52,7 +53,7 @@ use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
 use windows_api_raw::HMONITOR;
 
-use crate::application::pacer::{Pacer, WaitTimer};
+use crate::application::pacer::{Pacer, WaitTimer, capped_rate};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
@@ -147,11 +148,11 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
+    // The pacer, in a run in the foreground, at the display's refresh rate's
+    // cap, which changes with the display's mode.
     let can_pace_run = !scripted && !arguments.no_activate;
-    let mut pacer = can_pace_run
-        .then_some(display.refresh_rate)
-        .flatten()
-        .and_then(|rate| Pacer::new(rate, common.frame_budget));
+    let mut refresh_rate = display.refresh_rate;
+    let mut pacer = can_pace_run.then_some(refresh_rate).flatten().and_then(|rate| Pacer::new(capped_rate(rate)));
     let wait_timer = can_pace_run
         .then(WaitTimer::new)
         .transpose()
@@ -162,7 +163,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         display_name: display.name.clone(),
         vertical_sync: common.vertical_sync,
         frame_pacer: true,
-        can_pace: pacer.is_some(),
+        pacer_rate: pacer.as_ref().map(Pacer::rate),
         cursor_mode: common.cursor,
         scripted,
     };
@@ -181,9 +182,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             problems = window.setup_problems();
             if can_pace_run {
                 let rate = monitor_refresh_rate(window.monitor());
-                if rate != pacer.as_ref().map(Pacer::refresh_rate) {
-                    pacer = rate.and_then(|rate| Pacer::new(rate, common.frame_budget));
-                    ui.environment.can_pace = pacer.is_some();
+                if rate != refresh_rate {
+                    refresh_rate = rate;
+                    pacer = rate.and_then(|rate| Pacer::new(capped_rate(rate)));
+                    ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
                     if let Some(performance) = &mut ui.performance {
                         performance.clear_late();
                     }
@@ -202,7 +204,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let minimized = !scripted && (window.minimized() || width == 0 || height == 0);
         if minimized {
             if let Some(pacer) = &mut pacer {
-                pacer.reset();
+                pacer.restart();
             }
             window.wait();
             continue;
@@ -210,43 +212,46 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         if (width, height) != presenter.size() {
             presenter.resize(&mut gpu, width, height).map_err(|error| format!("Couldn't resize the swap chain: {error}"))?;
             if let Some(pacer) = &mut pacer {
-                pacer.reset();
+                pacer.restart();
             }
         }
+        // The pacer's schedule first: the loop sleeps until the frame's time,
+        // waking for messages, and spins the last of it.
         let pacing = presenter.vsync() && ui.frame_pacer() && pacer.is_some();
-        if !presenter.poll_ready(&gpu) {
-            // With vertical sync and the pacer off, the loop waits for the GPU
-            // and DXGI instead of spinning, which ends as soon as a frame can
-            // begin, or a message comes. With the pacer on, or with vertical
-            // sync off, the loop polls so the signal time `S` (or the next
-            // unthrottled frame) isn't delayed by a thread wake-up.
-            if presenter.vsync() && !pacing {
-                presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
-            } else if pacing {
-                std::hint::spin_loop();
-            }
-            continue;
-        }
         if pacing
-            && let Some(pacer) = &mut pacer
-            && let Some(signal) = presenter.signaled_at()
+            && let Some(pacer) = &pacer
+            && let Some(due) = pacer.due()
         {
-            let (target, late) = pacer.prepare(signal);
-            if late && let Some(performance) = &mut ui.performance {
-                performance.late_frame(signal);
-            }
-            let remaining = target - clock::now();
+            let remaining = due - clock::now();
             if remaining > 0 {
                 if remaining > pacer.spin_tail_ticks()
                     && let Some(timer) = &wait_timer
                 {
-                    timer.wait_until_or_message(target - pacer.spin_tail_ticks());
+                    timer.wait_until_or_message(due - pacer.spin_tail_ticks());
                 } else {
                     std::hint::spin_loop();
                 }
                 continue;
             }
-            pacer.frame_started();
+        }
+        if !presenter.poll_ready(&gpu) {
+            // With vertical sync, the loop waits for the GPU and DXGI instead
+            // of spinning, which ends as soon as a frame can begin, or a
+            // message comes: with the pacer, that's a late frame. Without it,
+            // the loop spins, so that the frame begins the moment that it can,
+            // without a thread's wake-up.
+            if presenter.vsync() {
+                presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
+            }
+            continue;
+        }
+        if pacing && let Some(pacer) = &mut pacer {
+            let now = clock::now();
+            if pacer.start(now)
+                && let Some(performance) = &mut ui.performance
+            {
+                performance.late_frame(now);
+            }
         }
 
         // The input, read as late as it can be, all of it in the cursor's
@@ -291,9 +296,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
         if pacer_changed {
             if let Some(pacer) = &mut pacer {
-                pacer.resync();
+                pacer.restart();
             }
-            if !ui.pacing()
+            if ui.pacing().is_none()
                 && let Some(performance) = &mut ui.performance
             {
                 performance.clear_late();

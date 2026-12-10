@@ -125,7 +125,8 @@ pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
 pub const VSYNC_WIDTH: usize = "off".len();
-pub const PACER_WIDTH: usize = "off".len();
+// The pacer's frames a second, like 116.0 at 120 Hz, or off.
+pub const PACER_WIDTH: usize = "116.0".len();
 pub const LATE_WIDTH: usize = 3;
 
 // A number with so many decimals, padded on its left to a field so many
@@ -146,9 +147,9 @@ pub fn words(value: Option<&str>, width: usize) -> String {
     format!("{:>width$.width$}", value.unwrap_or("-"))
 }
 
-// The bar's sections, for the stats, with vertical sync and the frame pacer
-// on or off as the frame has them.
-pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: bool) -> Vec<String> {
+// The bar's sections, for the stats, with vertical sync on or off as the
+// frame has it, and the pacer's frames a second while it paces them.
+pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: Option<f64>) -> Vec<String> {
     let measuring = summary.latency == LatencyState::Measuring;
     let fps = number((summary.frames_per_second > 0.0).then_some(summary.frames_per_second), 2, FPS_WIDTH);
     let latency = number((measuring && summary.samples > 0).then_some(summary.mean), 3, LATENCY_WIDTH);
@@ -156,8 +157,11 @@ pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: bool) -
     let mode = words(measuring.then_some(summary.mode.name()), MODE_WIDTH);
     let flip = words(measuring.then_some(if summary.immediate { IMMEDIATE } else { AT_REFRESH }), FLIP_WIDTH);
     let vsync = words(Some(if vertical_sync { "on" } else { "off" }), VSYNC_WIDTH);
-    let pacer = words(Some(if pacing { "on" } else { "off" }), PACER_WIDTH);
-    let late = number(pacing.then_some(summary.late as f64), 0, LATE_WIDTH);
+    let pacer = match pacing {
+        Some(rate) => number(Some(rate), 1, PACER_WIDTH),
+        None => words(Some("off"), PACER_WIDTH),
+    };
+    let late = number(pacing.map(|_| summary.late as f64), 0, LATE_WIDTH);
     let mut sections = vec![
         format!("FPS = {fps}"),
         format!("Input latency = {latency} ms"),
@@ -180,7 +184,7 @@ pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: bool) -
 }
 
 // What the bar says.
-pub fn perf_bar_text(summary: &Summary, vertical_sync: bool, pacing: bool) -> String {
+pub fn perf_bar_text(summary: &Summary, vertical_sync: bool, pacing: Option<f64>) -> String {
     text_of(&perf_bar_sections(summary, vertical_sync, pacing))
 }
 

@@ -1,165 +1,121 @@
-// Just-in-time frame pacer for vertical sync on variable-refresh-rate
-// displays (see Documentation/FramePacer.md):
+// The frame pacer, for vertical sync with a variable refresh rate, like
+// G-SYNC's (see Documentation/FramePacer.md): frames start on a fixed
+// schedule, one every 1/R seconds, at NVIDIA's cap for G-SYNC with vertical
+// sync, R = refresh - refresh² / 3600, 116 frames a second at 120 Hz. Each
+// frame then reaches a display that has finished its last refresh, which
+// starts a new one for it at once, so no frame waits in DXGI's queue for a
+// refresh, and the input that it read is as fresh as the schedule allows.
 //
-// - Given `S`, when DXGI's frame latency waitable object signaled that the
-//   last frame reached the screen, the next frame reads its input at `S + x`,
-//   where `x = max(0, 1000 / R - B)`: one refresh interval less the frame
-//   budget `B`.
-// - Explicit phases (`Priming` -> `AwaitingFirstFlip` -> `Aligned`) keep
-//   startup, minimize/restore, swap-chain resize, display mode changes and
-//   VSync/pacer toggles from adding bogus startup waits or false late counts.
-// - `WaitTimer` sleeps most of the wait until `S + x` on a Windows 11
-//   high-resolution waitable timer inside `MsgWaitForMultipleObjects`, waking
-//   immediately on window messages and spinning only the final `SPIN_TAIL_MS`.
+// A frame that starts later than its time, like after a hitch, or while the
+// GPU or DXGI isn't ready, is late, and the schedule starts again from it,
+// instead of catching up with frames closer together.
+//
+// `WaitTimer` sleeps most of the wait on a Windows 11 high-resolution
+// waitable timer, waking at once for window messages, and the main loop
+// spins only the last `SPIN_TAIL_MS`.
 
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result};
 
 use crate::platform::clock;
 
-// How much past `1000 / R` two consecutive signals must be before the frame
-// counts as late, in milliseconds: wide enough to absorb normal Windows DPC
-// and polling jitter and small display clock tolerances without hiding missed
-// refreshes.
+// How long after its time a frame can start, and not be late, in
+// milliseconds: the spin's few microseconds, and a message's handling, are
+// well within it.
 pub const LATE_TOLERANCE_MS: f64 = 0.25;
 
-// How many milliseconds before `S + x` the loop wakes from the waitable timer
-// and finishes the wait by spinning, so the frame starts within a few
-// microseconds of `S + x` without burning a CPU core all frame.
+// How many milliseconds before a frame's time the loop wakes from the
+// waitable timer and spins the rest, so that the frame starts within a few
+// microseconds of its time without keeping a core busy all frame.
 pub const SPIN_TAIL_MS: f64 = 1.5;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Phase {
-    // Before a VSync-on frame has been presented (at startup, after restore
-    // from minimize, after resize, or after a refresh rate change): the ready
-    // signal isn't a fresh flip time, so start immediately without waiting `x`
-    // and without judging lateness.
-    Priming,
-    // A VSync-on frame is in flight (after the priming frame, or after VSync
-    // or the pacer was toggled back on): its signal is a genuine screen flip
-    // that aligns the next frame, with no earlier flip to judge lateness
-    // against.
-    AwaitingFirstFlip,
-    // Steady state: `previous` is when the prior frame reached the screen.
-    Aligned(i64),
+// NVIDIA's frame rate cap for G-SYNC with vertical sync, as its Reflex and
+// Ultra Low Latency modes set it, for a display at `refresh_rate` Hz:
+// 116 frames a second at 120 Hz, 138 at 144 Hz, and 224 at 240 Hz. It keeps
+// frames far enough below the display's rate that the time between them
+// never drops below its refresh interval, where vertical sync would hold a
+// frame for the next refresh.
+pub fn capped_rate(refresh_rate: f64) -> f64 {
+    refresh_rate - refresh_rate * refresh_rate / 3600.0
 }
 
-// Schedules each paced frame relative to when the last frame reached the
-// screen, and detects late frames from consecutive screen signals.
+// When each frame starts, at a fixed rate.
 #[derive(Clone, Debug)]
 pub struct Pacer {
-    refresh_rate: f64,
-    wait_ticks: i64,
-    late_threshold_ticks: i64,
-    spin_tail_ticks: i64,
-    phase: Phase,
-    // The signal timestamp currently being waited on, so repeated calls to
-    // `prepare` across spin passes for the same frame don't advance state or
-    // double-count lateness.
-    current_signal: Option<i64>,
-    target: i64,
+    rate: f64,
+    interval: i64,
+    late_tolerance: i64,
+    spin_tail: i64,
+    // When the next frame is due, on the performance counter, or None if it
+    // starts at once.
+    next: Option<i64>,
 }
 
 impl Pacer {
-    // A pacer for a display at `refresh_rate` Hz and a frame budget of
-    // `budget_ms` ms, on the system performance counter. None if the refresh
-    // rate or budget isn't usable.
-    pub fn new(refresh_rate: f64, budget_ms: f64) -> Option<Self> {
-        Self::with_frequency(refresh_rate, budget_ms, clock::frequency())
+    // A pacer that starts `rate` frames a second, on the performance counter.
+    // None if the rate isn't above 0.
+    pub fn new(rate: f64) -> Option<Pacer> {
+        Pacer::with_frequency(rate, clock::frequency())
     }
 
-    // As `new`, with a given counter frequency in ticks per second, for tests.
-    pub fn with_frequency(refresh_rate: f64, budget_ms: f64, frequency: i64) -> Option<Self> {
-        if !refresh_rate.is_finite() || refresh_rate <= 0.0 || !budget_ms.is_finite() || budget_ms < 0.0 || frequency <= 0 {
+    // As `new`, on a counter of `frequency` ticks a second, for tests.
+    pub fn with_frequency(rate: f64, frequency: i64) -> Option<Pacer> {
+        if !rate.is_finite() || rate <= 0.0 || frequency <= 0 {
             return None;
         }
-        let refresh_seconds = 1.0 / refresh_rate;
-        let wait_seconds = (refresh_seconds - budget_ms / 1000.0).max(0.0);
-        let late_seconds = refresh_seconds + LATE_TOLERANCE_MS / 1000.0;
-        let spin_tail_seconds = SPIN_TAIL_MS / 1000.0;
-        Some(Self {
-            refresh_rate,
-            wait_ticks: (wait_seconds * frequency as f64).round() as i64,
-            late_threshold_ticks: (late_seconds * frequency as f64).round() as i64,
-            spin_tail_ticks: (spin_tail_seconds * frequency as f64).round() as i64,
-            phase: Phase::Priming,
-            current_signal: None,
-            target: 0,
+        let ticks = |seconds: f64| (seconds * frequency as f64).round() as i64;
+        Some(Pacer {
+            rate,
+            interval: ticks(1.0 / rate),
+            late_tolerance: ticks(LATE_TOLERANCE_MS / 1000.0),
+            spin_tail: ticks(SPIN_TAIL_MS / 1000.0),
+            next: None,
         })
     }
 
-    pub fn refresh_rate(&self) -> f64 {
-        self.refresh_rate
+    // Frames a second.
+    pub fn rate(&self) -> f64 {
+        self.rate
     }
 
-    // How many ticks after `S` a paced frame starts (`x`).
-    pub fn wait_ticks(&self) -> i64 {
-        self.wait_ticks
+    // The time from one frame's start to the next, in ticks.
+    pub fn interval_ticks(&self) -> i64 {
+        self.interval
     }
 
-    // The maximum ticks between consecutive signals for an on-time frame.
-    pub fn late_threshold_ticks(&self) -> i64 {
-        self.late_threshold_ticks
-    }
-
-    // How many ticks before the target start time to stop sleeping and spin.
     pub fn spin_tail_ticks(&self) -> i64 {
-        self.spin_tail_ticks
+        self.spin_tail
     }
 
-    // Computes the target start time for the frame ready at `signal`, and
-    // whether the frame that just reached the screen was late. Idempotent if
-    // called repeatedly with the same `signal` while waiting for the target.
-    pub fn prepare(&mut self, signal: i64) -> (i64, bool) {
-        if self.current_signal == Some(signal) {
-            return (self.target, false);
-        }
-        self.current_signal = Some(signal);
-        match self.phase {
-            Phase::Priming => {
-                self.target = signal;
-                self.phase = Phase::AwaitingFirstFlip;
-                (self.target, false)
-            }
-            Phase::AwaitingFirstFlip => {
-                self.target = signal.saturating_add(self.wait_ticks);
-                self.phase = Phase::Aligned(signal);
-                (self.target, false)
-            }
-            Phase::Aligned(previous) => {
-                let late = signal.saturating_sub(previous) > self.late_threshold_ticks;
-                self.target = signal.saturating_add(self.wait_ticks);
-                self.phase = Phase::Aligned(signal);
-                (self.target, late)
-            }
-        }
+    // When the next frame is due, or None if it can start at once.
+    pub fn due(&self) -> Option<i64> {
+        self.next
     }
 
-    // Clears the in-progress signal once the frame begins, ready for the next
-    // frame's waitable signal.
-    pub fn frame_started(&mut self) {
-        self.current_signal = None;
+    // A frame started at `now`, which is due or past it. Returns whether it
+    // was late. The next frame is due an interval after this one's time, so
+    // that the few microseconds that each frame starts after its time don't
+    // add up, or after `now` if it was late.
+    pub fn start(&mut self, now: i64) -> bool {
+        let late = self.next.is_some_and(|due| now - due > self.late_tolerance);
+        self.next = Some(match self.next {
+            Some(due) if !late => due + self.interval,
+            _ => now + self.interval,
+        });
+        late
     }
 
-    // Resets back to `Priming` when the current ready signal is stale (after
-    // minimizing, resizing the swap chain, or changing the display mode).
-    pub fn reset(&mut self) {
-        self.phase = Phase::Priming;
-        self.current_signal = None;
-    }
-
-    // Resets lateness tracking to `AwaitingFirstFlip` when VSync or the pacer
-    // is toggled during a frame that will present with VSync on, so that
-    // frame's flip aligns the next frame immediately without a false late
-    // count.
-    pub fn resync(&mut self) {
-        self.phase = Phase::AwaitingFirstFlip;
-        self.current_signal = None;
+    // Starts the schedule again, with the next frame at once, which isn't
+    // late: after the window was minimized or resized, or vertical sync or
+    // the pacer was switched on again.
+    pub fn restart(&mut self) {
+        self.next = None;
     }
 }
 
-// A Windows 11 high-resolution waitable timer that sleeps until a QPC target
-// or until a window message arrives, whichever is first.
+// A Windows 11 high-resolution waitable timer that sleeps until a time on
+// the performance counter, or until a window message comes, whichever is
+// first.
 pub struct WaitTimer {
     handle: HANDLE,
 }
@@ -175,13 +131,13 @@ impl WaitTimer {
     }
 
     // Sleeps until `wake_at` on the performance counter, or until a window
-    // message arrives in the calling thread's queue.
+    // message comes to the calling thread's queue.
     pub fn wait_until_or_message(&self, wake_at: i64) {
         let remaining = wake_at - clock::now();
         if remaining <= 0 {
             return;
         }
-        // Negative due time: relative 100-nanosecond intervals.
+        // A negative due time is relative, in 100-nanosecond intervals.
         let ticks_100ns = (remaining as i128 * 10_000_000 / clock::frequency() as i128).max(1) as i64;
         let due = -ticks_100ns;
         let armed = unsafe { SetWaitableTimerEx(self.handle, &due, 0, None, None, None, 0) }.as_bool();

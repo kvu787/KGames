@@ -45,14 +45,14 @@ fn f2_hides_and_shows_the_card() {
 #[test]
 fn f5_enables_and_disables_the_frame_pacer_on_the_frame_pressed() {
     let mut app = car();
-    app.set_can_pace(true).frame();
+    app.set_pacer_rate(Some(116.0)).frame();
     assert!(app.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer =  on | Late =   0"));
+    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer = 116.0 | Late =   0"));
 
     // Law of the frame: pressing F5 disables the pacer on that very frame.
     app.hold(Key::F5);
     assert!(!app.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer = off | Late =   -"));
+    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer =   off | Late =   -"));
     // Holding F5 doesn't toggle it again.
     app.wait(0.5);
     assert!(!app.frame_pacer());
@@ -62,7 +62,7 @@ fn f5_enables_and_disables_the_frame_pacer_on_the_frame_pressed() {
     // Pressing F5 again re-enables it on that very frame.
     app.hold(Key::F5);
     assert!(app.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer =  on | Late =   0"));
+    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer = 116.0 | Late =   0"));
 }
 
 // A held key doesn't repeat, so holding S down toggles once.

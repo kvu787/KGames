@@ -42,9 +42,10 @@ pub struct Environment {
     // Whether the frame pacer is enabled, which a program can toggle with
     // Context::toggle_frame_pacer.
     pub frame_pacer: bool,
-    // Whether the run can pace frames (live foreground run with a known
-    // display refresh rate, not scripted or --no-activate).
-    pub can_pace: bool,
+    // How many frames a second the pacer starts, in a run that paces them:
+    // one in the foreground, not scripted or with --no-activate, on a display
+    // with a variable refresh rate (see application/pacer.rs).
+    pub pacer_rate: Option<f64>,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.
     pub cursor_mode: CursorMode,
@@ -343,9 +344,11 @@ impl Interface {
         self.environment.frame_pacer
     }
 
-    // Whether the frame pacer is actively pacing frames right now.
-    pub fn pacing(&self) -> bool {
-        self.environment.vertical_sync && self.environment.frame_pacer && self.environment.can_pace
+    // How many frames a second the pacer starts while it paces them: with
+    // vertical sync, with the pacer on, in a run that paces, or None.
+    pub fn pacing(&self) -> Option<f64> {
+        let environment = &self.environment;
+        environment.pacer_rate.filter(|_| environment.vertical_sync && environment.frame_pacer)
     }
 
     // Which cursor points.
