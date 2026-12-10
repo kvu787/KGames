@@ -13,7 +13,7 @@ Program\RunLightly\RunLightly.ps1 cargo build --release --bin frame-times
 target\release\frame-times.exe AceCombat8
 target\release\frame-times.exe AceCombat8.exe --seconds 60
 target\release\frame-times.exe 1234
-target\release\frame-times.exe SpinningCarTest2 --scan-line Primary
+target\release\frame-times.exe spinning-car-test-2 --scan-line Primary
 ```
 
 Name the process by its exe's name, without regard to case and with or without `.exe`, or by its
