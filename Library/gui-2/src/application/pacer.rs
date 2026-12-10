@@ -1,10 +1,12 @@
-// The frame pacer, for vertical sync with a variable refresh rate, like
-// G-SYNC's (see Documentation/FramePacer.md): frames start on a fixed
-// schedule, one every 1/R seconds, at NVIDIA's cap for G-SYNC with vertical
-// sync, R = refresh - refresh² / 3600, 116 frames a second at 120 Hz. Each
-// frame then reaches a display that has finished its last refresh, which
-// starts a new one for it at once, so no frame waits in DXGI's queue for a
-// refresh, and the input that it read is as fresh as the schedule allows.
+// The frame pacer, for a variable refresh rate, like G-SYNC's, with vertical
+// sync, which NVIDIA's driver may do for the program (see
+// Documentation/FramePacer.md): frames start on a fixed schedule, each
+// MARGIN_MS further apart than NVIDIA's cap for G-SYNC with vertical sync,
+// R = refresh - refresh² / 3600, 114 frames a second at 120 Hz. Each frame
+// then reaches a display that has finished its last refresh, which starts a
+// new one for it at once, and NVIDIA's own limiter at the cap, which a user
+// may set, lets it go at once too, so no frame waits for either, and the
+// input that it read is as fresh as the schedule allows.
 //
 // A frame that starts later than its time, like after a hitch, or while the
 // GPU or DXGI isn't ready, is late, and the schedule starts again from it,
@@ -37,6 +39,25 @@ pub const SPIN_TAIL_MS: f64 = 1.5;
 // frame for the next refresh.
 pub fn capped_rate(refresh_rate: f64) -> f64 {
     refresh_rate - refresh_rate * refresh_rate / 3600.0
+}
+
+// How much further apart than NVIDIA's cap the pacer starts frames, in
+// milliseconds. The NVIDIA Control Panel's Max Frame Rate, set to the cap,
+// holds each frame until the cap's interval after the last one that it let
+// go. With the pacer at the cap itself, a frame that presented late held
+// every frame after it by as much, for many seconds: a frame 1.5 ms slow
+// each second raised SpinningCarTest2's input latency from 4.8 ms to 6.2 ms,
+// and every third frame 0.5 ms slow raised it to 10.7 ms. Frames this much
+// further apart catch up with the limiter by this much each, so the frames
+// after a late one do in a few, and the frames' own jitter, a tenth of a
+// millisecond or two, seldom reaches it.
+pub const MARGIN_MS: f64 = 0.15;
+
+// The pacer's rate for a display at `refresh_rate` Hz: frames MARGIN_MS
+// further apart than NVIDIA's cap's, 114.02 a second at 120 Hz, 135.43 at
+// 144 Hz, and 216.72 at 240 Hz.
+pub fn paced_rate(refresh_rate: f64) -> f64 {
+    1000.0 / (1000.0 / capped_rate(refresh_rate) + MARGIN_MS)
 }
 
 // When each frame starts, at a fixed rate.

@@ -17,17 +17,18 @@
 // With vertical sync on, frames present at the screen's refreshes, and
 // DXGI's queue has room again only once the last frame has gone to the
 // screen. In a run in the foreground, the frame pacer starts frames on a
-// fixed schedule, at NVIDIA's cap for G-SYNC, 116 frames a second at 120 Hz
-// (see application/pacer.rs and Documentation/FramePacer.md): the loop sleeps
-// until a frame's time on a high-resolution waitable timer, waking for
-// messages, and spins its last 1.5 ms, then waits for DXGI and the GPU too,
-// which are ready by then unless a frame is late. Each frame reaches a
-// display that's ready for it, so none waits for a refresh. Without the
-// pacer, as Context::toggle_frame_pacer switches it, or in a scripted or
-// --no-activate run, the loop waits for DXGI and messages, without spinning.
-// Ctrl+Shift+Alt+F10 switches vertical sync on and off. Without it, frames
-// present as soon as they're drawn, and may tear, and the loop spins, for the
-// lowest latency.
+// fixed schedule, a little under NVIDIA's cap for G-SYNC, 114 frames a
+// second at 120 Hz (see application/pacer.rs and Documentation/FramePacer.md):
+// the loop sleeps until a frame's time on a high-resolution waitable timer,
+// waking for messages, and spins its last 1.5 ms, then waits for DXGI and
+// the GPU too, which are ready by then unless a frame is late. Each frame
+// reaches a display that's ready for it, and NVIDIA's limiter at the cap
+// lets it go at once, so none waits for a refresh, or for the limiter.
+// Without the pacer, as Context::toggle_frame_pacer switches it, or in a
+// scripted or --no-activate run, the loop waits for DXGI and messages,
+// without spinning. Ctrl+Shift+Alt+F10 switches vertical sync on and off.
+// Without it, frames present as soon as they're drawn, and may tear, and the
+// loop spins, for the lowest latency.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -53,7 +54,7 @@ use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
 use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
-use crate::application::pacer::{Pacer, WaitTimer, capped_rate};
+use crate::application::pacer::{Pacer, WaitTimer, paced_rate};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
@@ -160,7 +161,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     // In a run in the foreground, the display must have a variable refresh
     // rate, which the first second of frames with focus checks, paced at 5/6
     // of its refresh rate (see application/variable_refresh.rs). The pacer
-    // then starts frames at the refresh rate's cap, which changes with the
+    // then starts frames just under the refresh rate's cap, which changes with the
     // display's mode.
     let can_pace_run = !scripted && !arguments.no_activate;
     let mut refresh_rate = display.refresh_rate;
@@ -209,7 +210,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
                     ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
                 } else if rate != refresh_rate {
                     refresh_rate = rate;
-                    pacer = rate.and_then(|rate| Pacer::new(capped_rate(rate)));
+                    pacer = rate.and_then(|rate| Pacer::new(paced_rate(rate)));
                     ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
                     if let Some(performance) = &mut ui.performance {
                         performance.clear_late();
@@ -222,7 +223,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // lets the cursor go at once.
         window.check_focus();
         // The check's second counts while the window has focus and fills its
-        // display. Once it's done, the pacer starts frames at the cap, or the
+        // display. Once it's done, the pacer starts frames under the cap, or the
         // program says why it can't, and exits.
         if let Some(running) = &mut check
             && let Some(verdict) = running.update(window.focused() && problems.is_empty(), clock::now(), clock::frequency())?
@@ -232,7 +233,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
                 return Err(fixed_message(&display_label(window.monitor()), rate, median));
             }
             check = None;
-            pacer = Pacer::new(capped_rate(rate));
+            pacer = Pacer::new(paced_rate(rate));
             ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
             if let Some(performance) = &mut ui.performance {
                 performance.clear_late();

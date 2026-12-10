@@ -1,10 +1,11 @@
-// The frame pacer's schedule, without a window: NVIDIA's cap, a frame every
-// interval without drift, late frames, and starting again. Then its wait
-// timer, and, when asked, a real swap chain's frames.
+// The frame pacer's schedule, without a window: NVIDIA's cap and the rate a
+// little under it, a frame every interval without drift, late frames, and
+// starting again. Then its wait timer, and, when asked, a real swap chain's
+// frames.
 
 use gui_2::clock;
 use gui_2::graphics::{AdapterChoice, Gpu, Presenter};
-use gui_2::{LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WaitTimer, Window, capped_rate};
+use gui_2::{LATE_TOLERANCE_MS, MARGIN_MS, Pacer, SPIN_TAIL_MS, WaitTimer, Window, capped_rate, paced_rate};
 
 // 10 MHz, Windows 11's performance counter: 10,000 ticks a millisecond.
 const FREQUENCY: i64 = 10_000_000;
@@ -31,6 +32,21 @@ fn the_rate_is_nvidia_s_cap_for_g_sync() {
     assert_eq!(pacer.rate(), 116.0);
     assert_eq!(pacer.interval_ticks(), ticks(1000.0 / 116.0));
     assert_eq!(pacer.spin_tail_ticks(), ticks(SPIN_TAIL_MS));
+}
+
+// Each frame 0.15 ms further apart than the cap's, so that NVIDIA's limiter
+// at the cap never holds frames for long.
+#[test]
+fn the_pacer_s_frames_are_0_15_ms_further_apart_than_the_cap_s() {
+    assert_eq!(MARGIN_MS, 0.15);
+    for refresh in [60.0, 120.0, 144.0, 165.0, 240.0, 360.0] {
+        close(1000.0 / paced_rate(refresh), 1000.0 / capped_rate(refresh) + 0.15);
+    }
+    assert!((paced_rate(120.0) - 114.016).abs() < 0.001, "{}", paced_rate(120.0));
+    assert!((paced_rate(144.0) - 135.43).abs() < 0.01, "{}", paced_rate(144.0));
+    assert!((paced_rate(240.0) - 216.72).abs() < 0.01, "{}", paced_rate(240.0));
+    let pacer = Pacer::with_frequency(paced_rate(120.0), FREQUENCY).unwrap();
+    assert_eq!(pacer.interval_ticks(), ticks(1000.0 / 116.0 + 0.15));
 }
 
 #[test]
@@ -135,17 +151,17 @@ fn the_high_resolution_wait_timer_sleeps_until_its_target() {
 
 // Runs the main loop's pacing on a real D3D12 swap chain with vertical sync,
 // in a window that's never shown, so never takes focus, at the primary
-// display's cap: frames start an interval apart, to within a few
+// display's paced rate: frames start an interval apart, to within a few
 // microseconds, and never closer together. A hidden window's frames are
-// composed at the display's fixed rate, without G-SYNC, so as 116 frames a
-// second drift against 120 refreshes, about one frame in 29 waits for a
+// composed at the display's fixed rate, without G-SYNC, so as 114 frames a
+// second drift against 120 refreshes, about one frame in 19 waits for a
 // refresh, and the next is late. With G-SYNC, none would be.
 #[test]
 #[ignore = "times real presents: run it on an idle machine"]
 fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
     let all = displays::enumerate().unwrap();
     let display = displays::primary(&all).unwrap();
-    let rate = capped_rate(display.refresh_rate.unwrap());
+    let rate = paced_rate(display.refresh_rate.unwrap());
 
     let mut window = Window::create("PacerSwapChainTest", display.monitor, false).unwrap();
     let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).unwrap();
