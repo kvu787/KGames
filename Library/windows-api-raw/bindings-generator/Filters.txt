@@ -129,8 +129,13 @@ ProcessPowerThrottling
 // Synchronization
 CloseHandle
 CreateEventW
+CreateWaitableTimerExW
+SetWaitableTimerEx
 WaitForSingleObject
+CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+CREATE_WAITABLE_TIMER_MANUAL_RESET
 INFINITE
+TIMER_ALL_ACCESS
 WAIT_OBJECT_0
 
 // Finding the DLL that holds an address, like the GameInput runtime that

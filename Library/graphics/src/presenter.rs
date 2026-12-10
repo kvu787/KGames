@@ -43,9 +43,10 @@ pub struct Presenter {
     fence_event: HANDLE,
     // What the fence reaches once the GPU finishes the last frame presented.
     last_frame: u64,
-    // Whether the waitable object was signaled since the last frame began.
-    // Waiting on it takes the signal, so it's remembered until the frame.
-    waitable_signaled: bool,
+    // When the waitable object was first seen signaled since the last frame
+    // began, on the performance counter, or None if it hasn't been seen yet.
+    // Waiting on it takes the signal, so it's remembered until `begin`.
+    signaled_at: Option<i64>,
     // The performance counter right before the last Present call.
     present_time: i64,
     // Whether frames wait for vertical sync, which `set_vsync` switches.
@@ -104,7 +105,7 @@ impl Presenter {
                 fence: gpu.fence(),
                 fence_event,
                 last_frame: 0,
-                waitable_signaled: false,
+                signaled_at: None,
                 present_time: 0,
                 vsync: true,
             };
@@ -162,10 +163,16 @@ impl Presenter {
     // Whether a frame can begin now: the GPU has finished the last one, and
     // DXGI's queue has room. Never blocks.
     pub fn poll_ready(&mut self, gpu: &Gpu) -> bool {
-        if !self.waitable_signaled {
-            self.waitable_signaled = unsafe { WaitForSingleObject(self.waitable, 0) } == WAIT_OBJECT_0 as u32;
-        }
-        frame_can_begin(self.waitable_signaled, gpu, self.last_frame)
+        let signaled = self.signaled_at.is_none() && unsafe { WaitForSingleObject(self.waitable, 0) } == WAIT_OBJECT_0 as u32;
+        let ready = record_signal(&mut self.signaled_at, signaled, qpc_now);
+        frame_can_begin(ready, gpu, self.last_frame)
+    }
+
+    // When `poll_ready` or `wait_ready` first saw DXGI's frame latency
+    // waitable object signaled since the last frame began, on the performance
+    // counter, or None until it has been seen signaled.
+    pub fn signaled_at(&self) -> Option<i64> {
+        self.signaled_at
     }
 
     // Waits, without spinning, until the GPU finishes the last frame or DXGI
@@ -177,17 +184,16 @@ impl Presenter {
     // only the thread's wake-up. The main loop polls again after it, as a
     // frame needs both.
     pub fn wait_ready(&mut self, gpu: &Gpu, milliseconds: u32) -> Result<()> {
-        let waitable = (!self.waitable_signaled).then_some(self.waitable);
-        if wait_for_frame(gpu, self.last_frame, self.fence_event, waitable, milliseconds)? {
-            self.waitable_signaled = true;
-        }
+        let waitable = self.signaled_at.is_none().then_some(self.waitable);
+        let signaled = wait_for_frame(gpu, self.last_frame, self.fence_event, waitable, milliseconds)?;
+        record_signal(&mut self.signaled_at, signaled, qpc_now);
         Ok(())
     }
 
     // Begins a frame in the back buffer, once poll_ready says so. The back
     // buffer is in the render target state.
     pub fn begin(&mut self) -> Result<Frame> {
-        self.waitable_signaled = false;
+        self.signaled_at = None;
         unsafe {
             self.allocator.Reset().ok()?;
             self.list.Reset(&self.allocator, None).ok()?;
@@ -231,7 +237,7 @@ impl Presenter {
             frame.list.Close().ok()?;
             execute(&gpu.queue, &frame.list)?;
             let (interval, flags) = present_arguments(self.vsync);
-            let _ = QueryPerformanceCounter(&mut self.present_time);
+            self.present_time = qpc_now();
             let swap_chain = &self.swap_chain;
             // Present's DXGI_STATUS codes are successes, which change nothing
             // here. A flip model swap chain never returns DXGI_STATUS_OCCLUDED.
@@ -246,6 +252,24 @@ impl Presenter {
             presented.map_err(|error| with_removed_reason(&gpu.borrow(), error))
         }
     }
+}
+
+// Records the performance counter when DXGI's waitable object is first seen
+// signaled since the last frame began, leaving an earlier timestamp intact on
+// later polls. Returns whether the waitable object has been seen signaled.
+pub fn record_signal(signaled_at: &mut Option<i64>, signaled: bool, now: impl FnOnce() -> i64) -> bool {
+    if signaled_at.is_none() && signaled {
+        *signaled_at = Some(now());
+    }
+    signaled_at.is_some()
+}
+
+fn qpc_now() -> i64 {
+    let mut now = 0;
+    unsafe {
+        let _ = QueryPerformanceCounter(&mut now);
+    }
+    now
 }
 
 // Whether a frame can begin: DXGI's queue has room for it, and the GPU has

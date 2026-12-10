@@ -10,7 +10,7 @@
 
 use std::time::{Duration, Instant};
 
-use graphics::{AdapterChoice, Gpu, frame_can_begin, present_arguments, present_then_signal, wait_for_frame};
+use graphics::{AdapterChoice, Gpu, frame_can_begin, present_arguments, present_then_signal, record_signal, wait_for_frame};
 use windows_api_raw::{CloseHandle, CreateEventW, D3D12_FENCE_FLAG_NONE, ID3D12Fence, INFINITE};
 use windows_core::{Error, HRESULT};
 
@@ -184,4 +184,21 @@ fn a_frame_begins_only_once_the_gpu_has_finished_the_last() {
     assert!(frame_can_begin(true, &gpu, last_frame));
     // And DXGI's queue must have room too.
     assert!(!frame_can_begin(false, &gpu, last_frame));
+}
+
+// The first time DXGI's waitable object is seen signaled, its timestamp is
+// recorded and kept across later polls until `begin` clears it.
+#[test]
+fn the_first_waitable_signal_timestamp_is_kept_until_cleared() {
+    let mut signaled_at = None;
+    assert!(!record_signal(&mut signaled_at, false, || panic!("must not read clock before signaled")));
+    assert_eq!(signaled_at, None);
+
+    assert!(record_signal(&mut signaled_at, true, || 1234));
+    assert_eq!(signaled_at, Some(1234));
+
+    // Later polls keep the first signal time without re-reading the clock.
+    assert!(record_signal(&mut signaled_at, false, || panic!("must not read clock once signaled")));
+    assert!(record_signal(&mut signaled_at, true, || panic!("must not overwrite signal time")));
+    assert_eq!(signaled_at, Some(1234));
 }
