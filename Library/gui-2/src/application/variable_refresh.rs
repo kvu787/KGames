@@ -18,12 +18,22 @@ use windows_api_raw::HMONITOR;
 // How long the check reads the scan line for, with the window in focus.
 pub const CHECK_SECONDS: f64 = 1.0;
 
-// How many refreshes in a row, each from 1.1 to 1.9 of the display's refresh
-// intervals after the last, mean that it waited for the frames: about 0.1 s
-// of them at 120 Hz. A fixed refresh rate never has one, and the first
-// frames, before Windows gives the window's frames to the display directly,
-// may not.
-pub const IN_A_ROW: usize = 10;
+// How many refreshes that weren't a whole number of the display's refresh
+// intervals after the last one mean that it waited for the frames: about
+// 0.1 s of them at 120 Hz. A fixed refresh rate's refreshes always are, to
+// within the 50 microseconds that their first lines are known to, and so
+// are the first frames', before Windows gives the window's frames to the
+// display directly. They needn't be in a row: a frame that's late or early
+// by over a millisecond, like on a busy machine, or as a program loads, can
+// come about a refresh interval after the last, which says nothing either
+// way.
+pub const FOLLOWED: usize = 10;
+
+// How far from a whole number of refresh intervals a refresh's time after
+// the last one must be to say that the display waited for a frame: 0.05 of
+// one, 0.42 ms at 120 Hz, where the scan line's 50 microseconds at each end
+// are at most 0.012 of one, and 0.036 at 360 Hz.
+pub const WHOLE_MARGIN: f64 = 0.05;
 
 // How many frames a second the check's frames start: 5/6 of the display's
 // refresh rate.
@@ -47,16 +57,15 @@ pub fn judge(events: &[Event], refresh_rate: f64, frequency: i64) -> Verdict {
     let refresh_interval = frequency as f64 / refresh_rate;
     // First lines known to within 50 microseconds.
     let intervals = refresh_intervals(events, frequency / 20_000);
-    let mut in_a_row = 0;
-    for &interval in &intervals {
-        if (1.1..1.9).contains(&(interval as f64 / refresh_interval)) {
-            in_a_row += 1;
-            if in_a_row >= IN_A_ROW {
-                return Verdict::Variable;
-            }
-        } else {
-            in_a_row = 0;
-        }
+    let followed = intervals
+        .iter()
+        .filter(|&&interval| {
+            let refreshes = interval as f64 / refresh_interval;
+            (refreshes - refreshes.round()).abs() > WHOLE_MARGIN
+        })
+        .count();
+    if followed >= FOLLOWED {
+        return Verdict::Variable;
     }
     let mut milliseconds: Vec<f64> = intervals.iter().map(|&interval| interval as f64 * 1000.0 / frequency as f64).collect();
     milliseconds.sort_by(f64::total_cmp);

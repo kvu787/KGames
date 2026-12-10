@@ -3,7 +3,7 @@
 // variable refresh rate follows 100 frames a second at 120 Hz, or 8.33 ms
 // apart at a fixed 120 Hz.
 
-use gui_2::{IN_A_ROW, VariableRefreshCheck, Verdict, check_rate, fixed_message, judge, unknown_rate_message};
+use gui_2::{FOLLOWED, VariableRefreshCheck, Verdict, WHOLE_MARGIN, check_rate, fixed_message, judge, unknown_rate_message};
 use scan_line::{Edge, Event};
 use windows_api_raw::HMONITOR;
 
@@ -73,28 +73,53 @@ fn refreshes_at_the_display_s_rate_are_a_fixed_one() {
 #[test]
 fn refreshes_that_follow_the_frames_after_some_at_the_display_s_rate_are_a_variable_one() {
     let mut intervals = vec![1000.0 / 120.0; 30];
-    intervals.extend([10.0; IN_A_ROW]);
+    intervals.extend([10.0; FOLLOWED]);
     let events = refreshes(&intervals, 20);
     assert_eq!(judge(&events, 120.0, FREQUENCY), Verdict::Variable);
 }
 
 #[test]
-fn fewer_than_10_in_a_row_aren_t_a_variable_refresh_rate() {
-    let mut intervals = Vec::new();
-    for _ in 0..10 {
-        intervals.extend([10.0; IN_A_ROW - 1]);
-        intervals.push(1000.0 / 120.0);
-    }
+fn fewer_than_10_that_follow_the_frames_aren_t_a_variable_refresh_rate() {
+    let mut intervals = vec![1000.0 / 120.0; 100];
+    intervals.extend([10.0; FOLLOWED - 1]);
     let events = refreshes(&intervals, 20);
     assert!(matches!(judge(&events, 120.0, FREQUENCY), Verdict::Fixed { .. }));
 }
 
-// From 1.1 to 1.9 of the display's refresh intervals: not one, nor two in a
-// row, as a fixed rate's refreshes are when the scan line misses one.
+// Frames that come over a millisecond early or late, as on a busy machine,
+// or as a program loads, have some refreshes about a refresh interval after
+// the last, and the rest still follow the frames. As measured with every
+// third frame's present 0.5 ms late, at 100 frames a second.
 #[test]
-fn only_intervals_from_1_1_to_1_9_refreshes_count() {
+fn refreshes_that_follow_uneven_frames_are_a_variable_refresh_rate() {
+    let mut intervals = vec![1000.0 / 120.0; 4];
+    for _ in 0..30 {
+        intervals.extend([10.0, 11.05, 8.61]);
+    }
+    let events = refreshes(&intervals, 20);
+    assert_eq!(judge(&events, 120.0, FREQUENCY), Verdict::Variable);
+}
+
+// More than 0.05 of a refresh interval from a whole number of them: not one,
+// nor two, as a fixed rate's refreshes are when the scan line misses one, nor
+// three.
+#[test]
+fn only_intervals_off_a_whole_number_of_refreshes_count() {
+    assert_eq!(WHOLE_MARGIN, 0.05);
     let refresh = 1000.0 / 120.0;
-    for (factor, variable) in [(1.0, false), (1.09, false), (1.11, true), (1.5, true), (1.89, true), (1.91, false), (2.0, false)] {
+    let cases = [
+        (1.0, false),
+        (1.04, false),
+        (1.06, true),
+        (1.5, true),
+        (1.94, true),
+        (1.96, false),
+        (2.0, false),
+        (2.04, false),
+        (2.5, true),
+        (3.0, false),
+    ];
+    for (factor, variable) in cases {
         let events = refreshes(&[refresh * factor; 20], 20);
         assert_eq!(judge(&events, 120.0, FREQUENCY) == Verdict::Variable, variable, "{factor}");
     }
