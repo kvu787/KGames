@@ -1,16 +1,18 @@
 // FrameTimes' parts that don't need an ETW session, as a library that
 // Test/frame-times tests: the statistics of a process's frame times, from the
-// presents that Library/present-timing gives, the command line, and finding
-// the process that it names.
+// presents that Library/present-timing gives, how their screen times line up
+// with a display's refreshes, from Library/scan-line, the command line, and
+// finding the process that it names.
 
 use std::fmt::Write;
 
 use present_timing::{Present, PresentMode};
+use scan_line::{Edge, Event, refresh_intervals};
 use windows_api_raw::{
     CloseHandle, CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 
-pub const USAGE: &str = "FrameTimes <process name or ID> [--seconds N]";
+pub const USAGE: &str = "FrameTimes <process name or ID> [--seconds N] [--scan-line <display>]";
 
 // How long FrameTimes measures for, without --seconds.
 pub const DEFAULT_SECONDS: f64 = 10.0;
@@ -21,11 +23,15 @@ pub struct Options {
     // The process's exe name, like AceCombat8.exe or AceCombat8, or its ID.
     pub process: String,
     pub seconds: f64,
+    // The display whose scan line to check the screen times against, by its
+    // identifier, or "Primary", or None not to.
+    pub scan_line: Option<String>,
 }
 
 pub fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
     let mut process = None;
     let mut seconds = DEFAULT_SECONDS;
+    let mut scan_line = None;
     let mut arguments = arguments.iter();
     while let Some(argument) = arguments.next() {
         if argument == "--seconds" {
@@ -34,8 +40,13 @@ pub fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
                 Ok(value) if value.is_finite() && value > 0.0 => value,
                 _ => return Err(format!("--seconds needs a number of seconds above 0, not {value}.")),
             };
+        } else if argument == "--scan-line" {
+            let value = arguments
+                .next()
+                .ok_or("--scan-line needs a display after it, by its identifier, or Primary.")?;
+            scan_line = Some(value.clone());
         } else if argument.starts_with("--") {
-            return Err(format!("Unknown option: {argument}. The only one is --seconds."));
+            return Err(format!("Unknown option: {argument}. The options are --seconds and --scan-line."));
         } else if let Some(first) = &process {
             return Err(format!("Name one process, not both {first} and {argument}."));
         } else {
@@ -43,7 +54,11 @@ pub fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
         }
     }
     let process = process.ok_or("Name the process to measure, by its exe's name or its ID.")?;
-    Ok(Options { process, seconds })
+    Ok(Options {
+        process,
+        seconds,
+        scan_line,
+    })
 }
 
 // A running process.
@@ -250,6 +265,164 @@ pub fn report(summary: &Summary) -> String {
             format!("{}, frames over twice the median ({:.2} ms)", summary.stutters, 2.0 * summary.median),
         ),
         ("Present mode", summary.mode.name().to_string()),
+    ];
+    let mut text = String::new();
+    for (label, value) in lines {
+        let _ = writeln!(text, "  {label:<17}{value}");
+    }
+    text
+}
+
+// How far from its edge a refresh's first line can be, at most, in the scan
+// line's readings, for a screen time before it to be checked: 50
+// microseconds, as a fraction of a second.
+const SHARP: i64 = 20_000;
+// How far from its edge a vertical blank's start can be, at most: 0.25 ms. The
+// display's interrupt at the blank's start often holds up the reading that
+// would see it by 0.1 ms, which a screen time's being at a refresh, or
+// milliseconds before it, doesn't need to be known to within.
+const BLURRY: i64 = 4_000;
+// How long before a vertical blank's start, at the earliest that it can be, a
+// screen time can be, and still be at its refresh: 0.1 ms. At the display's
+// highest rate, the driver's flip queue log says that a refresh starts within
+// a few microseconds of the blank, either side.
+const MARGIN: i64 = 10_000;
+
+// A spread of times, in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spread {
+    pub median: f64,
+    // The 5th and 95th percentiles.
+    pub low: f64,
+    pub high: f64,
+}
+
+impl Spread {
+    pub fn of(values: &[f64]) -> Option<Spread> {
+        Some(Spread {
+            median: median(values)?,
+            low: percentile(values, 5.0)?,
+            high: percentile(values, 95.0)?,
+        })
+    }
+}
+
+// How the screen times of a process's presents line up with a display's
+// refreshes, from its scan line.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ScanLineSummary {
+    // The refreshes that started while the scan line was read.
+    pub refreshes: usize,
+    // The median time between them, in milliseconds.
+    pub refresh_interval: Option<f64>,
+    // Screen times at a refresh: in the vertical blank before its first
+    // line, which is when the display takes a frame without tearing.
+    pub at_refresh: usize,
+    // The time from each of those to the refresh's first line.
+    pub to_first_line: Option<Spread>,
+    // Screen times among a refresh's lines, after its first: a frame that
+    // tears, which the display takes mid-refresh, or a time that's wrong.
+    pub mid_refresh: usize,
+    // Screen times that weren't checked: from before the scan line's first
+    // refresh's first line, or after its last's, or before a first line that
+    // its readings don't place to within 50 microseconds, or a blank's start
+    // to within 0.25 ms.
+    pub unchecked: usize,
+    // How many of the checked screen times came from the driver's flip queue
+    // log.
+    pub from_log: usize,
+}
+
+// Checks the screen times of `presents` that reached the screen against a
+// display's scan line, from its `events`, in order, on a performance counter
+// of `frequency` ticks a second. Each is checked against the first line that
+// follows it, and the vertical blank's start before that line.
+pub fn check_screen_times(presents: &[Present], events: &[Event], frequency: i64) -> ScanLineSummary {
+    let first_lines: Vec<&Event> = events.iter().filter(|event| event.edge == Edge::FirstLine).collect();
+    let blank_starts: Vec<&Event> = events.iter().filter(|event| event.edge == Edge::BlankStart).collect();
+    let sharp = frequency / SHARP;
+    let blurry = frequency / BLURRY;
+    let margin = frequency / MARGIN;
+    let milliseconds = |ticks: i64| ticks as f64 * 1000.0 / frequency as f64;
+    let intervals: Vec<f64> = refresh_intervals(events, sharp).into_iter().map(milliseconds).collect();
+    let mut summary = ScanLineSummary {
+        refreshes: first_lines.len(),
+        refresh_interval: median(&intervals),
+        at_refresh: 0,
+        to_first_line: None,
+        mid_refresh: 0,
+        unchecked: 0,
+        from_log: 0,
+    };
+    let mut to_first_line = Vec::new();
+    for present in presents {
+        let Some(screen) = present.screen else {
+            continue;
+        };
+        // The first line after the screen time, with one before it, so that
+        // the scan line was read all the way around it.
+        let next = first_lines.partition_point(|event| event.time <= screen);
+        let (Some(first_line), Some(previous)) = (first_lines.get(next), next.checked_sub(1).map(|index| first_lines[index]))
+        else {
+            summary.unchecked += 1;
+            continue;
+        };
+        let blank = blank_starts.partition_point(|event| event.time <= first_line.time);
+        let blank_start = match blank.checked_sub(1).map(|index| blank_starts[index]) {
+            // The blank before this first line, not one before an earlier one.
+            Some(blank_start) if blank_start.time >= previous.time => blank_start,
+            _ => {
+                summary.unchecked += 1;
+                continue;
+            }
+        };
+        if first_line.uncertainty > sharp || blank_start.uncertainty > blurry {
+            summary.unchecked += 1;
+            continue;
+        }
+        if screen >= blank_start.time - blank_start.uncertainty - margin {
+            summary.at_refresh += 1;
+            to_first_line.push(milliseconds(first_line.time - screen));
+        } else {
+            summary.mid_refresh += 1;
+        }
+        if present.flip_log {
+            summary.from_log += 1;
+        }
+    }
+    summary.to_first_line = Spread::of(&to_first_line);
+    summary
+}
+
+// The check as FrameTimes prints it, a line for each count, after the frame
+// times' statistics.
+pub fn scan_line_report(summary: &ScanLineSummary) -> String {
+    let none = || "none".to_string();
+    let lines = [
+        (
+            "Refreshes",
+            format!(
+                "{}, {} apart (median)",
+                summary.refreshes,
+                summary.refresh_interval.map_or_else(none, |interval| format!("{interval:.2} ms"))
+            ),
+        ),
+        (
+            "At a refresh",
+            match summary.to_first_line {
+                Some(spread) => format!(
+                    "{}, {:.2} ms before its first line (median), {:.2} to {:.2} ms (5th to 95th percentile)",
+                    summary.at_refresh, spread.median, spread.low, spread.high
+                ),
+                None => summary.at_refresh.to_string(),
+            },
+        ),
+        ("Mid-refresh", summary.mid_refresh.to_string()),
+        ("Unchecked", summary.unchecked.to_string()),
+        (
+            "Flip queue log",
+            format!("{} of the {} checked", summary.from_log, summary.at_refresh + summary.mid_refresh),
+        ),
     ];
     let mut text = String::new();
     for (label, value) in lines {

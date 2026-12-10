@@ -100,7 +100,8 @@ programs start it.
 | [GameInputRaw](Library/game-input-raw/README.md)    | GameInput 4.0.306's bindings for keyboards, mice and gamepads, and `GameInput.lib` from its NuGet package   |
 | [GameInput](Library/game-input/README.md)           | Starts GameInput, once it has checked that GameInput 4.0.306's runtime is installed                         |
 | [Displays](Library/displays/README.md)              | Finds the displays, and gives each a lasting identifier                                                     |
-| [PresentTiming](Library/present-timing/README.md)   | When each of a process's presents reached the screen, by PresentMon's rules                                 |
+| [PresentTiming](Library/present-timing/README.md)   | When each of a process's presents reached the screen, by PresentMon's rules and the driver's flip queue log |
+| [ScanLine](Library/scan-line/README.md)             | When a display's refreshes start, from where its scanout is                                                 |
 | [Math](Library/math/README.md)                      | Vectors and matrices, in DirectXMath's conventions                                                          |
 | [Meshes](Library/meshes/README.md)                  | A UV sphere, a box, a plane and the car, for SimplePaint                                                    |
 | [PolygonMesh](Library/polygon-mesh/README.md)       | Polygon meshes: their edits, selections, Catmull-Clark subdivision, and files                               |

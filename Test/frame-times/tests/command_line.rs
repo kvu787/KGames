@@ -22,6 +22,7 @@ fn the_process_and_how_long_to_measure() {
         Ok(Options {
             process: "AceCombat8".to_string(),
             seconds: DEFAULT_SECONDS,
+            scan_line: None,
         })
     );
     assert_eq!(DEFAULT_SECONDS, 10.0);
@@ -30,6 +31,7 @@ fn the_process_and_how_long_to_measure() {
         Ok(Options {
             process: "1234".to_string(),
             seconds: 2.5,
+            scan_line: None,
         })
     );
     assert_eq!(parse(&["AceCombat8.exe", "--seconds", "30"]).unwrap().seconds, 30.0);
@@ -45,6 +47,13 @@ fn wrong_command_lines_say_whats_wrong() {
     }
     assert!(parse(&["Game", "--frames", "5"]).unwrap_err().contains("Unknown option: --frames"));
     assert!(parse(&["Game", "Other"]).unwrap_err().contains("not both Game and Other"));
+}
+
+#[test]
+fn the_scan_line_s_display() {
+    assert_eq!(parse(&["Game", "--scan-line", "KXGR16"]).unwrap().scan_line, Some("KXGR16".to_string()));
+    assert_eq!(parse(&["--scan-line", "Primary", "Game"]).unwrap().scan_line, Some("Primary".to_string()));
+    assert!(parse(&["Game", "--scan-line"]).unwrap_err().contains("needs a display"));
 }
 
 #[test]

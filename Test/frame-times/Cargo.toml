@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 frame-times = { path = "../../Program/frame-times" }
 present-timing = { path = "../../Library/present-timing" }
+scan-line = { path = "../../Library/scan-line" }
 
 [lints]
 workspace = true

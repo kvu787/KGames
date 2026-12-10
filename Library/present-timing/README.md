@@ -3,9 +3,10 @@
 When each of a process's presents reached the screen: the time that the display took the frame,
 which [Library/gui-1](../gui-1/README.md#input-latency) measures input latency to.
 It's KGames' own code, which follows the rules that
-[PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 follows, so its times are the same as
-PresentMon's: its "screen time", which PresentMon's `MsUntilDisplayed`, `DisplayLatency` and
-`MsAllInputToPhotonLatency` end at.
+[PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 follows, so its times are
+PresentMon's "screen time", which PresentMon's `MsUntilDisplayed`, `DisplayLatency` and
+`MsAllInputToPhotonLatency` end at, except where the driver logs when the display took the frame,
+which is then the time (see [The flip queue log](#the-flip-queue-log)).
 
 ## How it works
 
@@ -21,7 +22,8 @@ Windows says what happens to every present in its own events, which a real-time 
 | `Microsoft-Windows-Dwm-Core` | DWM's frames, which composed presents show in, and the copies that DWM takes    |
 | `NVIDIA-DD-External`         | When NVIDIA's driver means to flip, if that's later than the kernel's flip      |
 
-The session enables the same events, levels and keywords as PresentMon. `src/decoder.rs` finds
+The session enables the same events, levels and keywords as PresentMon, and the two events of the
+[flip queue log](#the-flip-queue-log). `src/decoder.rs` finds
 the events' fields by name, with the layouts that Windows' trace data helper (TDH) gives from the
 providers' manifests, or from a trace file's own metadata for versions that this computer's
 manifests don't have, which it takes only when every property that it says an event has is in it,
@@ -49,6 +51,47 @@ events may not have been seen. PresentMon's console then puts a present that NVI
 would put before the one before it of the same swap chain on the screen with that one, which
 `Corrector` does too, by each present's `swap_chain`, so that one swap chain's presents never move
 another's.
+
+## The flip queue log
+
+Windows 11's hardware flip queue, which needs hardware-accelerated GPU scheduling, has the driver
+log when the display started showing each flip, which
+[Microsoft documents](https://learn.microsoft.com/windows-hardware/drivers/ddi/d3dkmddi/ns-d3dkmddi-dxgk_flipqueue_log_entry)
+as the scanout's start. The kernel sends two events for it, which the session enables as well:
+
+| Event                                       | What it says                                       |
+| ------------------------------------------- | -------------------------------------------------- |
+| `MMIOFlipMultiPlaneOverlay3_Info` (`0x182`) | A flip's present ID on each plane, by the submit   |
+|                                             | sequence of its queue packet, from its version 8   |
+| `0x1F9`, which has no name                  | A log entry: a present ID on a plane, and its      |
+|                                             | `CompletionTimeStamp`, on the performance counter  |
+
+The kernel sends each entry as it reads the log, in the display's interrupt, right before the sync
+DPC that reports the flip, so the entry is there before the present completes. A present whose flip
+has an entry is on the screen at the entry's time. `Present::flip_log` says so, and `Corrector`
+never moves such a time. An entry with a cancelled flip's marker, which isn't documented, but isn't
+more than 0, or with a time more than a second from the entry, is no time.
+
+PresentMon takes the sync DPC's time instead. On a laptop's RTX 5090 with NVIDIA's driver
+32.0.16.2147 and a 120 Hz G-SYNC monitor, the two compare like this:
+
+| Setup                                       | The DPC's time against the entry's |
+| ------------------------------------------- | ---------------------------------- |
+| G-SYNC off, VSync on                        | 0.14 ms later                      |
+| G-SYNC on, VSync on, frames below 120 a sec | 0.12 ms later                      |
+| G-SYNC on, VSync on, 120 frames a second    | 3 to 7 ms earlier                  |
+| G-SYNC on, VSync off                        | 0.07 ms later                      |
+
+With G-SYNC and frames at the display's maximum rate, the driver lets one flip go at most every
+refresh interval, counted from the last, and reports each as shown as it lets it go, while the
+display takes it at its next refresh, so PresentMon's times are as early as the two are apart,
+which a launch sets, and its input latencies that much too low. In each setup with VSync on, the
+entry's time was 0.45 to 0.47 ms before the frame's first line, as `D3DKMTGetScanLine` saw it: the
+rest of the vertical blank. With VSync off, frames tear, and the entry's time was within 0.01 ms of
+the kernel's flip.
+
+A flip without an entry keeps PresentMon's time. With G-SYNC off, a torn flip has none, and is on
+the screen when it flips, which is right. Without the hardware flip queue, no flip has one.
 
 ## Present modes
 
@@ -139,8 +182,9 @@ Program\RunLightly\RunLightly.ps1 cargo test -p present-timing-tests --test gold
 
 The traces don't have legacy copies, composed CPU copies, or Windows 11's hardware flip queue,
 whose flips' status after the flip tells immediate flips from ones that wait for the sync
-interrupt. `Test/present-timing/tests/tracker.rs` tests the tracker with made-up events in the order that
-Windows sends them, for every mode.
+interrupt, and whose flip queue log gives times that differ from PresentMon's.
+`Test/present-timing/tests/tracker.rs` tests the tracker with made-up events in the order that
+Windows sends them, for every mode, and for the flip queue log.
 
 ## Layout
 

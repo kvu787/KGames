@@ -109,6 +109,16 @@ WM_MOUSEACTIVATE
 QueryPerformanceCounter
 QueryPerformanceFrequency
 
+// Library/scan-line: which line of a display the scanout is on, and whether
+// it's in the vertical blank, which the refreshes' times come from, read on a
+// thread that Windows runs before others
+D3DKMTOpenAdapterFromGdiDisplayName
+D3DKMTGetScanLine
+D3DKMTCloseAdapter
+GetCurrentThread
+SetThreadPriority
+THREAD_PRIORITY_TIME_CRITICAL
+
 // Waiting for messages and the swap chain together, like with vertical sync
 MsgWaitForMultipleObjects
 QS_ALLINPUT

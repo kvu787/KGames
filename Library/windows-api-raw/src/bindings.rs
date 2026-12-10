@@ -277,12 +277,29 @@ where
     unsafe { D3D12GetDebugInterface(&T::IID, result__ as *mut _ as *mut _).ok() }
 }
 #[inline]
+pub unsafe fn D3DKMTCloseAdapter(param0: *const D3DKMT_CLOSEADAPTER) -> windows_core::NTSTATUS {
+    windows_core::link!("gdi32.dll" "system" fn D3DKMTCloseAdapter(param0 : *const D3DKMT_CLOSEADAPTER) -> windows_core::NTSTATUS);
+    unsafe { D3DKMTCloseAdapter(param0) }
+}
+#[inline]
 pub unsafe fn D3DKMTGetProcessSchedulingPriorityClass(
     param0: HANDLE,
     param1: *mut D3DKMT_SCHEDULINGPRIORITYCLASS,
 ) -> windows_core::NTSTATUS {
     windows_core::link!("gdi32.dll" "system" fn D3DKMTGetProcessSchedulingPriorityClass(param0 : HANDLE, param1 : *mut D3DKMT_SCHEDULINGPRIORITYCLASS) -> windows_core::NTSTATUS);
     unsafe { D3DKMTGetProcessSchedulingPriorityClass(param0, param1 as _) }
+}
+#[inline]
+pub unsafe fn D3DKMTGetScanLine(param0: *mut D3DKMT_GETSCANLINE) -> windows_core::NTSTATUS {
+    windows_core::link!("gdi32.dll" "system" fn D3DKMTGetScanLine(param0 : *mut D3DKMT_GETSCANLINE) -> windows_core::NTSTATUS);
+    unsafe { D3DKMTGetScanLine(param0 as _) }
+}
+#[inline]
+pub unsafe fn D3DKMTOpenAdapterFromGdiDisplayName(
+    param0: *mut D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME,
+) -> windows_core::NTSTATUS {
+    windows_core::link!("gdi32.dll" "system" fn D3DKMTOpenAdapterFromGdiDisplayName(param0 : *mut D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME) -> windows_core::NTSTATUS);
+    unsafe { D3DKMTOpenAdapterFromGdiDisplayName(param0 as _) }
 }
 #[inline]
 pub unsafe fn D3DKMTSetProcessSchedulingPriorityClass(
@@ -412,6 +429,11 @@ pub unsafe fn GetCurrentProcess() -> HANDLE {
 pub unsafe fn GetCurrentProcessId() -> u32 {
     windows_core::link!("kernel32.dll" "system" fn GetCurrentProcessId() -> u32);
     unsafe { GetCurrentProcessId() }
+}
+#[inline]
+pub unsafe fn GetCurrentThread() -> HANDLE {
+    windows_core::link!("kernel32.dll" "system" fn GetCurrentThread() -> HANDLE);
+    unsafe { GetCurrentThread() }
 }
 #[inline]
 pub unsafe fn GetCursorPos(lppoint: *mut POINT) -> windows_core::BOOL {
@@ -773,6 +795,11 @@ pub unsafe fn SetThreadDpiAwarenessContext(
 ) -> DPI_AWARENESS_CONTEXT {
     windows_core::link!("user32.dll" "system" fn SetThreadDpiAwarenessContext(dpicontext : DPI_AWARENESS_CONTEXT) -> DPI_AWARENESS_CONTEXT);
     unsafe { SetThreadDpiAwarenessContext(dpicontext) }
+}
+#[inline]
+pub unsafe fn SetThreadPriority(hthread: HANDLE, npriority: i32) -> windows_core::BOOL {
+    windows_core::link!("kernel32.dll" "system" fn SetThreadPriority(hthread : HANDLE, npriority : i32) -> windows_core::BOOL);
+    unsafe { SetThreadPriority(hthread, npriority) }
 }
 #[inline]
 pub unsafe fn SetWaitableTimerEx(
@@ -2205,6 +2232,38 @@ pub struct D3D12_VIEWPORT {
     pub Height: f32,
     pub MinDepth: f32,
     pub MaxDepth: f32,
+}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct D3DDDI_VIDEO_PRESENT_SOURCE_ID(pub u32);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct D3DKMT_CLOSEADAPTER {
+    pub hAdapter: D3DKMT_HANDLE,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct D3DKMT_GETSCANLINE {
+    pub hAdapter: D3DKMT_HANDLE,
+    pub VidPnSourceId: D3DDDI_VIDEO_PRESENT_SOURCE_ID,
+    pub InVerticalBlank: bool,
+    pub ScanLine: u32,
+}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct D3DKMT_HANDLE(pub u32);
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME {
+    pub DeviceName: [u16; 32],
+    pub hAdapter: D3DKMT_HANDLE,
+    pub AdapterLuid: LUID,
+    pub VidPnSourceId: D3DDDI_VIDEO_PRESENT_SOURCE_ID,
+}
+impl Default for D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME {
+    fn default() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
 }
 pub type D3DKMT_SCHEDULINGPRIORITYCLASS = i32;
 pub const D3DKMT_SCHEDULINGPRIORITYCLASS_ABOVE_NORMAL: D3DKMT_SCHEDULINGPRIORITYCLASS = 3;
@@ -9088,6 +9147,7 @@ pub const TDH_INTYPE_WBEMSID: _TDH_IN_TYPE = 310;
 pub type TEMPLATE_FLAGS = i32;
 pub const TH32CS_SNAPMODULE: i32 = 8;
 pub const TH32CS_SNAPPROCESS: i32 = 2;
+pub const THREAD_PRIORITY_TIME_CRITICAL: i32 = 15;
 pub const TIMER_ALL_ACCESS: i32 = 2031619;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

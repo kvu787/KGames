@@ -1,0 +1,13 @@
+[package]
+name = "scan-line-tests"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+displays = { path = "../../Library/displays" }
+scan-line = { path = "../../Library/scan-line" }
+
+[lints]
+workspace = true

@@ -1,7 +1,7 @@
 // When each of a process's presents reached the screen, from Windows' own
 // events about them, which a real-time ETW session reads as they happen, by
-// the rules that PresentMon follows, so that the times are the same as its.
-// See README.md.
+// the rules that PresentMon follows, except that a time that the driver's
+// flip queue log has is that time (see tracker.rs). See README.md.
 
 mod decoder;
 pub mod events;
@@ -95,8 +95,13 @@ pub struct Present {
     // When the display took it, as the performance counter's ticks, or None
     // if it never reached the screen, like when a newer one replaced it.
     pub screen: Option<i64>,
+    // Whether the screen time is from the driver's flip queue log, which
+    // Windows 11's hardware flip queue keeps: when the display started
+    // showing the frame, instead of when the kernel heard that it was shown.
+    pub flip_log: bool,
     // How much later than the kernel's flip NVIDIA's driver said it would
-    // flip, which the screen time has in it, in ticks.
+    // flip, which the screen time has in it, in ticks: 0 if the time is from
+    // the flip queue log.
     pub flip_delay: i64,
 }
 
@@ -189,7 +194,8 @@ pub fn read_file(path: &std::path::Path, process: u32) -> Result<(Vec<Present>, 
 // goes on the screen with that one. PresentMon keeps the last present on the
 // screen of each swap chain (SwapChainCoreState's lastDisplayedScreenTime and
 // lastDisplayedFlipDelay), so one swap chain's presents never move
-// another's.
+// another's. A time from the flip queue log is when the display took the
+// frame, so it's never moved.
 #[derive(Default)]
 pub struct Corrector {
     last: HashMap<u64, Last>,
@@ -215,7 +221,7 @@ impl Corrector {
                 continue;
             }
             let mut screen = screen;
-            if last.flip_delay != 0 && last.screen > screen {
+            if !present.flip_log && last.flip_delay != 0 && last.screen > screen {
                 present.flip_delay += last.screen - screen;
                 screen = last.screen;
                 present.screen = Some(screen);

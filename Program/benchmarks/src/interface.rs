@@ -307,6 +307,7 @@ pub fn perf_bar(budget: Budget) -> Vec<Measurement> {
             mode: present_timing::PresentMode::IndependentFlip,
             tearing: true,
             screen: Some(present + (0.004 * frequency) as i64),
+            flip_log: false,
             flip_delay: 0,
         }]);
         performance.update_at(present + (0.005 * frequency) as i64);

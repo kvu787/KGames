@@ -5,7 +5,8 @@
 //
 // - input: the GameInput reading's time, when Windows got the device's report.
 // - screen: when the display took the frame, from Windows' own events about
-//   presents (Library/present-timing), as PresentMon times it.
+//   presents (Library/present-timing): the driver's flip queue log's time,
+//   or else PresentMon's.
 //
 // Each reading's input latency is a sample. The samples are kept, those that
 // reached the screen a second ago or longer are dropped, and the PerfBar

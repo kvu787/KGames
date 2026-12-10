@@ -541,17 +541,23 @@ the next frame that does, as that's when they first show. Readings that no frame
 seconds are dropped.
 
 The screen time comes from Windows' own events about presents, through
-[Library/present-timing](../present-timing/README.md), which reads it as PresentMon does. The input
-latency isn't PresentMon's `MsAllInputToPhotonLatency`, though, which starts at the newest input
-that a frame took. In Windows' cursor mode, it's still the frames' latency, which show what the
-mice did to the interface, like what's under the pointer: Windows' cursor itself moves without
-waiting for a frame, which the PerfBar doesn't measure.
+[Library/present-timing](../present-timing/README.md): with Windows 11's hardware flip queue, the
+driver's own log of when the display started showing the frame, and otherwise when Windows heard
+that it did, as PresentMon reads it. They're the same to within a tenth of a millisecond, except
+with G-SYNC and frames at the display's maximum rate, where NVIDIA's driver says that a frame is
+shown up to a refresh before the display takes it, so PresentMon's latency is that much too low,
+and the PerfBar's isn't. The input latency isn't PresentMon's `MsAllInputToPhotonLatency`, though,
+which starts at the newest input that a frame took. In Windows' cursor mode, it's still the frames'
+latency, which show what the mice did to the interface, like what's under the pointer: Windows'
+cursor itself moves without waiting for a frame, which the PerfBar doesn't measure.
 
 What it leaves out is what software can't see: the time before Windows gets the device's report,
-in the device and on its way, and after the display takes the frame, as scanout reaches the part of
-the screen you look at, and the display's own processing and response. With tearing, the display
-takes a frame mid-refresh, where it shows from the tear down, so the screen time is when the frame
-starts to show anywhere.
+in the device and on its way, and after the display takes the frame: the rest of its vertical blank
+before the frame's first line, 0.45 to 0.47 ms on a 2560 × 1440 monitor at 120 Hz, then scanout
+reaching the part of the screen you look at, and the display's own processing and response. With
+tearing, the display takes a frame mid-refresh, where it shows from the tear down, so the screen time
+is when the frame starts to show anywhere. [FrameTimes](../../Program/frame-times/README.md#the-scan-line)
+checks the screen times against the display's scan line.
 
 Reading Windows' events about presents needs an elevated administrator, or the
 **Performance Log Users** group (see [Library/present-timing](../present-timing/README.md#privileges)).
