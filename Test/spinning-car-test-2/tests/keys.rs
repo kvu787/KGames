@@ -82,12 +82,11 @@ fn holding_a_key_down_does_not_do_it_again() {
 #[test]
 fn other_keys_do_nothing() {
     let mut app = car();
-    // V doesn't turn on vertical sync, and Esc doesn't quit.
+    // Esc doesn't quit, and the others are no shortcuts.
     for key in [Key::V, Key::ESCAPE, Key::SPACE, Key::ENTER, Key::F3, Key::D] {
         app.key(key);
         assert!(app.program.text_shown, "{}", key.name());
         assert!(!app.program.stationary, "{}", key.name());
-        assert!(app.vertical_sync(), "{}", key.name());
         assert!(app.frame_pacer(), "{}", key.name());
     }
 }

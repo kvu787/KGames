@@ -74,9 +74,7 @@ pub trait Program {
     }
 }
 
-// How the library runs a program. Every program starts with the vertical sync
-// that its Settings.json says, unless the command line says otherwise, and
-// Ctrl+Shift+Alt+F10 and the PerfBar's button switch it.
+// How the library runs a program.
 #[derive(Clone, Debug)]
 pub struct Options {
     // The program's name, like "SpinningCarTest2".
@@ -125,9 +123,9 @@ pub struct Startup {
     // Settings.json, which the program reads its own settings from.
     pub settings: Settings,
     // The settings that every program has, which were read from `settings`
-    // first, as the command line overrides them: the display, vertical sync
-    // and cursor mode that the program starts in. `display` is the setting's,
-    // which --display overrides with a display that must be connected.
+    // first: the display and cursor mode that the program starts in.
+    // `display` is the setting's, which --display overrides with a display
+    // that must be connected.
     pub common: CommonSettings,
     // Where the program reads and writes its files: its folder, or a
     // script's output folder, so that scripts never change its files.
@@ -196,9 +194,6 @@ pub struct Arguments {
     pub display: Option<String>,
     // Opens without taking focus.
     pub no_activate: bool,
-    // Whether frames wait for vertical sync, with --vsync or --no-vsync,
-    // whatever the VerticalSync setting says, like for test runs.
-    pub vsync: Option<bool>,
     // Doesn't start GameInput, for test runs, which never have focus, so
     // that nothing of theirs reads the devices of someone using the computer.
     pub no_input: bool,
@@ -219,15 +214,13 @@ impl Arguments {
             match argument.as_str() {
                 "--display" => parsed.display = Some(value("--display")?),
                 "--no-activate" => parsed.no_activate = true,
-                "--vsync" => parsed.vsync = Some(true),
-                "--no-vsync" => parsed.vsync = Some(false),
                 "--no-input" => parsed.no_input = true,
                 "--script" => parsed.script = Some(PathBuf::from(value("--script")?)),
                 "--output" => parsed.output = Some(PathBuf::from(value("--output")?)),
                 other if own.contains(&other) => parsed.own.push(other.to_string()),
                 other => {
                     return Err(format!(
-                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --vsync or --no-vsync, and --script <path> with --output <folder>."
+                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, and --script <path> with --output <folder>."
                     ));
                 }
             }
@@ -236,13 +229,5 @@ impl Arguments {
             return Err("--script and --output go together.".to_string());
         }
         Ok(parsed)
-    }
-
-    // Overrides the settings that every program has with what the command
-    // line says, of vertical sync.
-    pub fn override_settings(&self, common: &mut CommonSettings) {
-        if let Some(vsync) = self.vsync {
-            common.vertical_sync = vsync;
-        }
     }
 }

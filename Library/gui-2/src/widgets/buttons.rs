@@ -1,7 +1,7 @@
 // The window's buttons at the PerfBar's right end, which every program's
-// window has, for its cursor mode, vertical sync and closing, as the
-// library's gui.aseprite draws them: three squares as tall as the bar, 2
-// pixels apart, from the window's top edge, the last against its right edge.
+// window has, for its cursor mode and closing, as the library's gui.aseprite
+// draws them: two squares as tall as the bar, 2 pixels apart, from the
+// window's top edge, the last against its right edge.
 // Each is what its .aseprite file in this crate's sprites folder draws, which
 // every program reads as it starts.
 
@@ -19,19 +19,17 @@ use crate::widgets::shell::bar_height;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BarButton {
     Cursor,
-    VerticalSync,
     Close,
 }
 
 impl BarButton {
     // From left to right.
-    pub const ALL: [BarButton; 3] = [BarButton::Cursor, BarButton::VerticalSync, BarButton::Close];
+    pub const ALL: [BarButton; 2] = [BarButton::Cursor, BarButton::Close];
 
     // The name that scripts and tests find it by.
     pub fn name(self) -> &'static str {
         match self {
             BarButton::Cursor => "CursorButton",
-            BarButton::VerticalSync => "VSyncButton",
             BarButton::Close => "CloseButton",
         }
     }
@@ -40,7 +38,6 @@ impl BarButton {
     pub fn sprite_path(self) -> PathBuf {
         let file = match self {
             BarButton::Cursor => "cursor_button.aseprite",
-            BarButton::VerticalSync => "vsync_button.aseprite",
             BarButton::Close => "close_button.aseprite",
         };
         Path::new(env!("CARGO_MANIFEST_DIR")).join("sprites").join(file)
@@ -84,8 +81,8 @@ impl ButtonSprites {
             let canvas = aseprite::load(&path)?;
             button_sprite(&canvas, fonts).map_err(|error| format!("{} has no button that can be drawn: {error}", path.display()))
         };
-        let [cursor, vertical_sync, close] = BarButton::ALL.map(load);
-        Ok(ButtonSprites([cursor?, vertical_sync?, close?]))
+        let [cursor, close] = BarButton::ALL.map(load);
+        Ok(ButtonSprites([cursor?, close?]))
     }
 
     // Draws every button where it is in a window `width` pixels wide.

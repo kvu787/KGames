@@ -36,10 +36,9 @@
 // button's press are the library's: nothing after this sees them, or the
 // button's release.
 //
-// Ctrl+Shift+Alt+F10, which switches vertical sync, and Ctrl+Shift+Alt+F11,
-// which switches the cursor's mode, are the interface's too: it takes F10's
-// and F11's presses in their steps, so nothing after this sees them, or the
-// keys' releases. The modifiers' presses are keys like any other.
+// Ctrl+Shift+Alt+F11, which switches the cursor's mode, is the interface's
+// too: it takes F11's press in its step, so nothing after this sees it, or
+// the key's release. The modifiers' presses are keys like any other.
 
 use windows_api_raw::WHEEL_DELTA;
 
@@ -167,8 +166,6 @@ pub struct Input {
     // This step's presses.
     keys_pressed: Vec<Key>,
     keys_released: Vec<Key>,
-    // Whether Ctrl+Shift+Alt+F10 was pressed in this step.
-    vertical_sync_shortcut: bool,
     // Whether Ctrl+Shift+Alt+F11 was pressed in this step.
     cursor_shortcut: bool,
     // The gamepad's buttons as the last Gamepad event that `steps` saw had
@@ -194,7 +191,6 @@ impl Default for Input {
             keys_down: [false; 256],
             keys_pressed: Vec::new(),
             keys_released: Vec::new(),
-            vertical_sync_shortcut: false,
             cursor_shortcut: false,
             step_gamepad_buttons: 0,
         }
@@ -255,7 +251,6 @@ impl Input {
         self.wheel = Point::ZERO;
         self.keys_pressed.clear();
         self.keys_released.clear();
-        self.vertical_sync_shortcut = false;
         self.cursor_shortcut = false;
         self.previous_gamepad = self.gamepad;
         let before = self.pointer;
@@ -315,7 +310,6 @@ impl Input {
             }
             // The press goes no further, so the key never went down, and its
             // release does nothing either.
-            Event::KeyPressed(key) if Shortcut::new(self.modifiers(), *key) == Shortcut::TOGGLE_VERTICAL_SYNC => self.vertical_sync_shortcut = true,
             Event::KeyPressed(key) if Shortcut::new(self.modifiers(), *key) == Shortcut::TOGGLE_CURSOR => self.cursor_shortcut = true,
             Event::KeyPressed(key) => {
                 self.keys_down[key.0 as usize] = true;
@@ -403,12 +397,6 @@ impl Input {
     // This step's presses, in order.
     pub fn keys_pressed(&self) -> &[Key] {
         &self.keys_pressed
-    }
-
-    // Whether Ctrl+Shift+Alt+F10 was pressed in this step, which the
-    // interface switches vertical sync on.
-    pub(crate) fn vertical_sync_shortcut(&self) -> bool {
-        self.vertical_sync_shortcut
     }
 
     // Whether Ctrl+Shift+Alt+F11 was pressed in this step, which the

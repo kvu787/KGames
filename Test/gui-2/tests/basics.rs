@@ -123,11 +123,11 @@ fn a_missing_settings_file_is_written_with_the_defaults() {
     let path = folder.join("Settings.json");
     let _ = std::fs::remove_file(&path);
     let mut settings = Settings::load(&path);
-    settings.boolean("VerticalSync", true);
+    settings.boolean("Muted", true);
     settings.value("DeadZone", 0.1.into(), |_| Ok(()));
     settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    assert!(written.contains("\"VerticalSync\": true") && written.contains("\"DeadZone\": 0.1"), "{written}");
+    assert!(written.contains("\"Muted\": true") && written.contains("\"DeadZone\": 0.1"), "{written}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
@@ -154,7 +154,7 @@ fn a_settings_file_that_can_t_be_read_is_kept() {
 }
 
 #[test]
-fn the_settings_every_program_has_start_its_display_vertical_sync_and_cursor() {
+fn the_settings_every_program_has_start_its_display_and_cursor() {
     let read = |text: &str| {
         let mut settings = Settings::from_text(text);
         (CommonSettings::read(&mut settings), settings.problems().to_vec())
@@ -162,17 +162,15 @@ fn the_settings_every_program_has_start_its_display_vertical_sync_and_cursor() {
     let (defaults, problems) = read("{}");
     let expected = CommonSettings {
         display: "Primary".to_string(),
-        vertical_sync: true,
         cursor: CursorMode::GameInput,
     };
     assert_eq!((defaults, problems.len()), (expected, 0));
     // Words ignore case.
-    let (other, problems) = read(r#"{ "Display": "CVVNY2", "VerticalSync": false, "Cursor": "windows" }"#);
+    let (other, problems) = read(r#"{ "Display": "CVVNY2", "Cursor": "windows" }"#);
     assert_eq!(
         other,
         CommonSettings {
             display: "CVVNY2".to_string(),
-            vertical_sync: false,
             cursor: CursorMode::Windows,
         }
     );
@@ -198,7 +196,7 @@ fn a_missing_settings_file_is_written_with_the_settings_every_program_has() {
     startup.settings.boolean("Own", false);
     startup.settings.write_if_missing().unwrap();
     let written = std::fs::read_to_string(&path).unwrap();
-    let expected = "{\n  \"Display\": \"Primary\",\n  \"VerticalSync\": true,\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
+    let expected = "{\n  \"Display\": \"Primary\",\n  \"Cursor\": \"GameInput\",\n  \"Own\": false\n}\n";
     assert_eq!(written, expected);
     std::fs::remove_dir_all(&folder).unwrap();
 }
@@ -227,36 +225,26 @@ fn every_programs_settings_file_has_the_settings_every_program_has() {
         let mut settings = Settings::from_text(&text);
         CommonSettings::read(&mut settings);
         assert!(settings.problems().is_empty(), "{}: {:?}", path.display(), settings.problems());
-        for name in ["Display", "VerticalSync", "Cursor"] {
+        for name in ["Display", "Cursor"] {
             assert!(members.iter().any(|(member, _)| member == name), "{} doesn't have {name}", path.display());
         }
     }
     assert!(files >= 1, "found no gui-2 program's Settings.json in {}", programs.display());
 }
 
+// Every frame waits for vertical sync, so the command line has no say in it:
+// gui-1's --vsync and --no-vsync are unknown arguments.
 #[test]
-fn vsync_arguments_override_the_setting_only_when_given() {
-    let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]).unwrap().vsync;
-    assert_eq!(parse(&[]), None);
-    assert_eq!(parse(&["--vsync"]), Some(true));
-    assert_eq!(parse(&["--no-vsync"]), Some(false));
-    assert_eq!(parse(&["--no-vsync", "--vsync"]), Some(true));
-}
-
-// RunInBackground starts every program with --vsync, so that its scripts and
-// screenshots start the same way whatever the program's Settings.json says.
-#[test]
-fn the_command_line_overrides_the_vertical_sync_setting() {
+fn the_command_line_says_what_it_takes() {
     let parse = |arguments: &[&str]| Arguments::parse(arguments.iter().map(|argument| argument.to_string()), &[]);
-    let started = |arguments: &[&str]| {
-        let mut startup = Startup::for_tests(r#"{ "VerticalSync": false }"#, &std::env::temp_dir());
-        parse(arguments).unwrap().override_settings(&mut startup.common);
-        startup.common.vertical_sync
-    };
-    assert!(!started(&[]));
-    assert!(started(&["--vsync"]));
+    let every = "Every program takes --display <identifier>, --no-activate, --no-input, and --script <path> with --output <folder>.";
+    for argument in ["--nope", "--vsync", "--no-vsync"] {
+        assert_eq!(parse(&[argument]).unwrap_err(), format!("Unknown argument {argument}. {every}"));
+    }
     assert_eq!(parse(&["--display"]).unwrap_err(), "--display needs a value after it.");
-    assert!(parse(&["--nope"]).unwrap_err().contains("--vsync or --no-vsync, and --script <path> with --output <folder>"));
+    let parsed = parse(&["--display", "CVVNY2", "--no-activate", "--no-input"]).unwrap();
+    assert_eq!(parsed.display.as_deref(), Some("CVVNY2"));
+    assert!(parsed.no_activate && parsed.no_input);
 }
 
 // Text is the pixel font at its own size, a pixel between characters and 2
@@ -280,7 +268,7 @@ fn text_is_measured_in_the_pixel_font() {
 
 // The README's example program, which must keep working as it says.
 mod readme {
-    use gui_2::{Context, Headless, InfoCard, Key, Modifiers, Program, Tree, Ui};
+    use gui_2::{Context, CursorMode, Headless, InfoCard, Key, Modifiers, Program, Tree, Ui};
 
     #[derive(Clone)]
     enum Message {
@@ -329,7 +317,7 @@ mod readme {
         app.key(Key::SPACE).key(Key::SPACE);
         assert_eq!(app.program.count, 2);
         assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("Counter"));
-        app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-        assert!(!app.vertical_sync());
+        app.key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F11);
+        assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
     }
 }

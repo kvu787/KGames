@@ -35,10 +35,6 @@ pub struct Environment {
     // The display's identifier, like "CVVNY2", and its model.
     pub display: String,
     pub display_name: String,
-    // Whether frames wait for the screen, and never tear, or present at
-    // once, and may tear, which Ctrl+Shift+Alt+F10 and the PerfBar's button
-    // switch.
-    pub vertical_sync: bool,
     // Whether the frame pacer is enabled, which a program can toggle with
     // Context::toggle_frame_pacer.
     pub frame_pacer: bool,
@@ -56,7 +52,6 @@ pub struct Environment {
 // What a program asks of its window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Request {
-    ToggleVerticalSync,
     ToggleFramePacer,
     Close,
 }
@@ -156,11 +151,11 @@ impl Interface {
     }
 
     // Starts a frame, a program's or the error page's alike, and runs its
-    // steps: each step's input, the interface's own shortcuts,
-    // Ctrl+Shift+Alt+F10 and Ctrl+Shift+Alt+F11, and buttons, and then what
-    // `step` does. Once a step closes the window, with the PerfBar's button
-    // or Context::close, the frame's later steps don't happen: their input
-    // came after the program closed, and mustn't change what it closed with.
+    // steps: each step's input, the interface's own shortcut,
+    // Ctrl+Shift+Alt+F11, and buttons, and then what `step` does. Once a step
+    // closes the window, with the PerfBar's button or Context::close, the
+    // frame's later steps don't happen: their input came after the program
+    // closed, and mustn't change what it closed with.
     // The frame's time is the frames' deltas added up, which every step sees,
     // and the PerfBar takes what's known about the frames presented so far,
     // so that it goes on measuring whatever the window shows.
@@ -181,11 +176,6 @@ impl Interface {
             self.last_step = index == last;
             self.input.begin(time, events);
             self.input.delta = if self.last_step { delta } else { 0.0 };
-            // The frame presents with the new setting, so the PerfBar says it
-            // from this very frame; the loop re-reads the truth after.
-            if self.input.vertical_sync_shortcut() {
-                self.toggle_vertical_sync();
-            }
             if self.input.cursor_shortcut() {
                 self.toggle_cursor_mode();
             }
@@ -215,7 +205,6 @@ impl Interface {
         self.input.take_press(MouseButton::Left);
         match button {
             BarButton::Cursor => self.toggle_cursor_mode(),
-            BarButton::VerticalSync => self.toggle_vertical_sync(),
             BarButton::Close => self.requests.push(Request::Close),
         }
     }
@@ -293,13 +282,6 @@ impl Interface {
         }
     }
 
-    // Switches vertical sync, as Ctrl+Shift+Alt+F10 and the PerfBar's button
-    // do, from this frame's present on.
-    pub(crate) fn toggle_vertical_sync(&mut self) {
-        self.environment.vertical_sync = !self.environment.vertical_sync;
-        self.requests.push(Request::ToggleVerticalSync);
-    }
-
     // Switches the frame pacer on or off, from this frame on.
     pub(crate) fn toggle_frame_pacer(&mut self) {
         self.environment.frame_pacer = !self.environment.frame_pacer;
@@ -333,11 +315,6 @@ impl Interface {
         if self.performance.is_some() { crate::widgets::shell::content_top(&self.fonts) } else { 0.0 }
     }
 
-    // Whether frames wait for the screen's refresh.
-    pub fn vertical_sync(&self) -> bool {
-        self.environment.vertical_sync
-    }
-
     // Whether the frame pacer is enabled (even while pacing isn't available
     // in this run).
     pub fn frame_pacer(&self) -> bool {
@@ -345,7 +322,7 @@ impl Interface {
     }
 
     // How many frames a second the pacer starts while it paces them: with
-    // the pacer on, in a run that paces, whatever vertical sync is, or None.
+    // the pacer on, in a run that paces, or None.
     pub fn pacing(&self) -> Option<f64> {
         let environment = &self.environment;
         environment.pacer_rate.filter(|_| environment.frame_pacer)
@@ -458,7 +435,6 @@ impl Interface {
         let pointer = self.input.pointer.map_or(Value::Null, |point| Value::from(vec![point.x as f64, point.y as f64]));
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
-            ("VerticalSync".to_string(), Value::from(self.environment.vertical_sync)),
             ("FramePacer".to_string(), Value::from(self.environment.frame_pacer)),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
             ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
@@ -520,12 +496,6 @@ impl<M> Context<'_, M> {
     // Sends a message, which is applied after those before it, in this step.
     pub fn send(&mut self, message: M) {
         self.queue.push_back(message);
-    }
-
-    // Switches vertical sync, as Ctrl+Shift+Alt+F10 and the PerfBar's button
-    // do, from this frame's present on.
-    pub fn toggle_vertical_sync(&mut self) {
-        self.inner.toggle_vertical_sync();
     }
 
     // Switches the frame pacer on or off, from this frame on.

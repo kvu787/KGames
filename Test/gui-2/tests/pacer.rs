@@ -225,7 +225,7 @@ fn a_frame_that_starts_after_its_time_and_the_tolerance_is_late_and_the_next_is_
     assert!(!pacer.start(due));
 }
 
-// After being minimized, or with vertical sync switched, the next frame
+// After being minimized, or with the pacer switched on again, the next frame
 // starts at once, and the time that the last frames took to get to the
 // screen is forgotten, as it may have changed.
 #[test]
@@ -321,7 +321,6 @@ fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
     let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).unwrap();
     let (width, height) = window.client_size();
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).unwrap();
-    presenter.set_vsync(true);
     let timer = WaitTimer::new().unwrap();
     let mut pacer = Pacer::new(rate).unwrap();
 

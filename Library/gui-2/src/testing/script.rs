@@ -7,7 +7,7 @@
 //       "Steps": [
 //         { "Frame": 1, "Move": "InfoCard" },
 //         { "Frame": 20, "Key": "Ctrl+S" },
-//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "VerticalSync": true } } },
+//         { "Frame": 20, "Expect": { "Saved": true, "Interface": { "CursorMode": "GameInput" } } },
 //         { "Frame": 22, "Capture": "Saved" }
 //       ]
 //     }

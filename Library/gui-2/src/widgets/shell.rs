@@ -21,13 +21,12 @@
 // number that isn't known yet, like the input latency's before the first
 // present, is a dash where its last digit goes, and one too wide for its
 // field fills it with #. Without input latency, the bar says why at its end,
-// after VSync, so that the stats before it stay in place when it comes and
+// after Late, so that the stats before it stay in place when it comes and
 // goes. What it says changes every frame (application/performance.rs), and
-// VSync on the frame that Ctrl+Shift+Alt+F10 or the PerfBar's button switches
-// it.
+// Pacer on the frame that Context::toggle_frame_pacer switches it.
 //
-// Its right end has the window's buttons, for its cursor mode, vertical sync
-// and closing (widgets/buttons.rs). The text stops 2 pixels before them, at
+// Its right end has the window's buttons, for its cursor mode and closing
+// (widgets/buttons.rs). The text stops 2 pixels before them, at
 // the last whole character that fits: what doesn't fit isn't drawn, and no
 // character is cut.
 
@@ -100,8 +99,7 @@ pub fn divider_rect(fonts: &Fonts, column: usize) -> Rect {
 // The values' widths, in characters, each its longest value's: frames a
 // second with 2 decimals, up to 9999.99, the input latency in milliseconds
 // with 3, up to 9999.999, the seconds that the stats look back with 1, up to
-// 99.9, the present mode's longest name, the flip's longer word, and
-// vertical sync's.
+// 99.9, the present mode's longest name, and the flip's longer word.
 pub const FPS_WIDTH: usize = 7;
 pub const LATENCY_WIDTH: usize = 8;
 pub const LOOKBACK_WIDTH: usize = 4;
@@ -124,7 +122,6 @@ pub const MODE_WIDTH: usize = {
 pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
-pub const VSYNC_WIDTH: usize = "off".len();
 // The cap that the pacer keeps frames to, in frames a second, like 116.0 at
 // 120 Hz, or off.
 pub const PACER_WIDTH: usize = "116.0".len();
@@ -148,16 +145,15 @@ pub fn words(value: Option<&str>, width: usize) -> String {
     format!("{:>width$.width$}", value.unwrap_or("-"))
 }
 
-// The bar's sections, for the stats, with vertical sync on or off as the
-// frame has it, and the pacer's frames a second while it paces them.
-pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: Option<f64>) -> Vec<String> {
+// The bar's sections, for the stats, with the cap that the pacer keeps frames
+// to while it paces them.
+pub fn perf_bar_sections(summary: &Summary, pacing: Option<f64>) -> Vec<String> {
     let measuring = summary.latency == LatencyState::Measuring;
     let fps = number((summary.frames_per_second > 0.0).then_some(summary.frames_per_second), 2, FPS_WIDTH);
     let latency = number((measuring && summary.samples > 0).then_some(summary.mean), 3, LATENCY_WIDTH);
     let lookback = number(Some(WINDOW_SECONDS), 1, LOOKBACK_WIDTH);
     let mode = words(measuring.then_some(summary.mode.name()), MODE_WIDTH);
     let flip = words(measuring.then_some(if summary.immediate { IMMEDIATE } else { AT_REFRESH }), FLIP_WIDTH);
-    let vsync = words(Some(if vertical_sync { "on" } else { "off" }), VSYNC_WIDTH);
     let pacer = match pacing {
         Some(rate) => number(Some(rate), 1, PACER_WIDTH),
         None => words(Some("off"), PACER_WIDTH),
@@ -169,7 +165,6 @@ pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: Option<
         format!("Lookback = {lookback} s"),
         format!("Mode = {mode}"),
         format!("Flip = {flip}"),
-        format!("VSync = {vsync}"),
         format!("Pacer = {pacer}"),
         format!("Late = {late}"),
     ];
@@ -185,15 +180,15 @@ pub fn perf_bar_sections(summary: &Summary, vertical_sync: bool, pacing: Option<
 }
 
 // What the bar says.
-pub fn perf_bar_text(summary: &Summary, vertical_sync: bool, pacing: Option<f64>) -> String {
-    text_of(&perf_bar_sections(summary, vertical_sync, pacing))
+pub fn perf_bar_text(summary: &Summary, pacing: Option<f64>) -> String {
+    text_of(&perf_bar_sections(summary, pacing))
 }
 
 impl Interface {
     // The PerfBar's sections this frame.
     pub fn perf_bar_sections(&self) -> Option<Vec<String>> {
         let performance = self.performance.as_ref()?;
-        Some(perf_bar_sections(performance.summary(), self.environment.vertical_sync, self.pacing()))
+        Some(perf_bar_sections(performance.summary(), self.pacing()))
     }
 
     // What the PerfBar says this frame.

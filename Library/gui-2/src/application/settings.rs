@@ -19,9 +19,6 @@ use crate::platform::cursor::CursorMode;
 pub struct CommonSettings {
     // "Primary", or the identifier of the display to open on.
     pub display: String,
-    // Whether frames start waiting for vertical sync, unless the command
-    // line says otherwise. Ctrl+Shift+Alt+F10 switches it.
-    pub vertical_sync: bool,
     // The cursor's mode that the program starts in, which
     // Ctrl+Shift+Alt+F11 switches (see platform/cursor.rs).
     pub cursor: CursorMode,
@@ -31,13 +28,8 @@ impl CommonSettings {
     // Reads them, each its default if it's missing or wrong.
     pub fn read(settings: &mut Settings) -> CommonSettings {
         let display = settings.string("Display", "Primary");
-        let vertical_sync = settings.boolean("VerticalSync", true);
         let cursor = settings.choice_of("Cursor", CursorMode::GameInput, &CursorMode::ALL, CursorMode::name);
-        CommonSettings {
-            display,
-            vertical_sync,
-            cursor,
-        }
+        CommonSettings { display, cursor }
     }
 }
 

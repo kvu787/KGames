@@ -8,8 +8,8 @@
 // it does:
 //
 //     let mut app = Headless::new(program);
-//     app.key(Key::SPACE).key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F10);
-//     assert!(!app.vertical_sync());
+//     app.key(Key::SPACE).key_with(Modifiers::CONTROL_SHIFT_ALT, Key::F11);
+//     assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
 //
 // Most run one frame, whose output came from their input. A key is a gesture
 // of two, the second with the releases. So a test of what a press does on its
@@ -52,9 +52,7 @@ impl<P: Program> Headless<P> {
             closed: false,
         };
         headless.ui.environment.scripted = true;
-        // Frames would wait for vertical sync with the pacer enabled, as a
-        // real run starts out.
-        headless.ui.environment.vertical_sync = true;
+        // With the pacer enabled, as a real run starts out.
         headless.ui.environment.frame_pacer = true;
         headless.ui.performance = Some(Performance::without_latency("none in a test"));
         headless.run_frame();
@@ -81,12 +79,6 @@ impl<P: Program> Headless<P> {
     pub fn set_performance(&mut self, performance: Performance) -> &mut Self {
         self.ui.performance = Some(performance);
         self
-    }
-
-    // Whether frames would wait for vertical sync, which a test's frames
-    // start with, as a real run's do, and Ctrl+Shift+Alt+F10 switches.
-    pub fn vertical_sync(&self) -> bool {
-        self.ui.vertical_sync()
     }
 
     // Whether the frame pacer toggle is on, which a test's frames start with,
@@ -133,8 +125,7 @@ impl<P: Program> Headless<P> {
             match request {
                 // The environment already switched when the request was
                 // made, so the frame that asked says the new setting; a
-                // window would switch its presenter here.
-                Request::ToggleVerticalSync => {}
+                // window would start its pacer again here.
                 Request::ToggleFramePacer => {}
                 Request::Close => self.closed = true,
             }

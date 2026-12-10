@@ -193,8 +193,7 @@ impl Pacer {
     }
 
     // Starts again, with the next frame at once, which isn't late: after the
-    // window was minimized or resized, or vertical sync or the pacer was
-    // switched on again. A frame on its way to the screen, and how long the
+    // window was minimized or resized, or the pacer was switched on again. A frame on its way to the screen, and how long the
     // last took to get there, are forgotten, as the loop may not wait for it,
     // and the way to the screen may have changed.
     pub fn restart(&mut self) {

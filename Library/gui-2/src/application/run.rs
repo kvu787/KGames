@@ -10,16 +10,16 @@
 // reaches the screen. While the window is minimized, the loop waits for
 // messages instead, which stops it drawing.
 //
-// Programs start with the vertical sync that their Settings.json says,
-// unless the command line says otherwise, and the cursor's mode that it says,
-// in borderless fullscreen, the one supported setup.
+// Programs start with the cursor's mode that their Settings.json says, in
+// borderless fullscreen, the one supported setup.
 //
-// With vertical sync on, frames present at the screen's refreshes, and
-// DXGI's queue has room again only once the last frame has gone to the
-// screen. In a run in the foreground, the frame pacer starts each frame from
-// when DXGI said that the last got to the screen, NVIDIA's cap's interval
-// after it, 116 frames a second at 120 Hz, less the time that a frame takes
-// to get there (see application/pacer.rs and Documentation/FramePacer.md):
+// Frames always present with vertical sync: at the screen's refreshes, or
+// with G-SYNC, as soon as the display is ready for them, and never tearing. DXGI's queue has room again only once the last frame has
+// gone to the screen. In a run in the foreground, the frame pacer starts each
+// frame from when DXGI said that the last got to the screen, NVIDIA's cap's
+// interval after it, 116 frames a second at 120 Hz, less the time that a
+// frame takes to get there (see application/pacer.rs and
+// Documentation/FramePacer.md):
 // the loop waits for DXGI's frame latency waitable object, waking for
 // messages, then sleeps until the frame's time on a high-resolution waitable
 // timer, and spins its last 1.5 ms, then waits for DXGI and the GPU too,
@@ -28,13 +28,7 @@
 // once, so none waits for a refresh, or for the limiter.
 // Without the pacer, as Context::toggle_frame_pacer switches it, or in a
 // scripted or --no-activate run, the loop waits for DXGI and messages,
-// without spinning. Ctrl+Shift+Alt+F10 switches vertical sync on and off.
-// Without it, frames present as soon as they're drawn, and may tear, unless
-// the NVIDIA Control Panel's vertical sync holds them for the display. The
-// pacer paces them either way: with NVIDIA's vertical sync, and its Max
-// Frame Rate at the cap, the driver would otherwise hold each frame, after
-// its input was read, for most of a frame. Without the pacer too, the loop
-// spins, so that each frame starts as soon as it can.
+// without spinning, at most a frame a refresh.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -47,8 +41,8 @@
 // before the frame is presented, and the next frame's input is read in it:
 // each frame's input is read in one mode (see input/reader.rs).
 //
-// The PerfBar's buttons do the same three things: they switch vertical sync
-// and the cursor's mode, and quit (see core/interface.rs).
+// The PerfBar's buttons do the same two things: they switch the cursor's
+// mode, and quit (see core/interface.rs).
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -118,10 +112,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut source = Source::open(&arguments, options.gamepad, &data_folder)?;
     let scripted = matches!(source, Source::Script { .. });
 
-    // The settings that every program has, as the command line overrides
-    // them, then, in `create`, the program's own.
+    // The settings that every program has, then, in `create`, the program's
+    // own.
     let mut startup = Startup::new(Settings::load(&folder.join("Settings.json")), &data_folder, scripted);
-    arguments.override_settings(&mut startup.common);
     startup.arguments = arguments.own.clone();
     startup.devices = source.devices();
     let common = startup.common.clone();
@@ -159,10 +152,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let (width, height) = window.client_size();
     // The renderer before the presenter: what's made last goes first, and
     // the presenter waits for the GPU to finish the last frame as it goes,
-    // before the renderer's buffers and the program's resources go.
+    // before the renderer's buffers and the program's resources go. The
+    // presenter's frames wait for vertical sync, as it starts.
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
-    presenter.set_vsync(common.vertical_sync);
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
     // In a run in the foreground, the display must have a variable refresh
     // rate, which the first second of frames with focus checks, paced at 5/6
@@ -185,7 +178,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
-        vertical_sync: common.vertical_sync,
         frame_pacer: true,
         pacer_rate: pacer.as_ref().map(Pacer::rate),
         cursor_mode: common.cursor,
@@ -264,12 +256,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
                 pacer.restart();
             }
         }
-        // The pacer first. Frames are paced whatever vertical sync is, as
-        // NVIDIA's driver may sync them, and hold them at its own cap, for the
-        // program anyway, and the check's whatever the pacer is too. The loop
-        // waits until DXGI says that the last frame is on the screen, waking
-        // for messages, and the pacer hears when, for the next frame's time.
-        // That's while the display takes the frames directly, like with
+        // The pacer first, and the check's frames whatever the pacer is. The
+        // loop waits until DXGI says that the last frame is on the screen,
+        // waking for messages, and the pacer hears when, for the next frame's
+        // time. That's while the display takes the frames directly, like with
         // G-SYNC for full screen. While Windows composes them, at the
         // display's fixed refreshes, like as a notification shows over the
         // window, a frame gets to the screen at the next refresh, whenever
@@ -310,14 +300,10 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             }
         }
         if !presenter.poll_ready(&gpu) {
-            // With vertical sync, the loop waits for the GPU and DXGI instead
-            // of spinning, which ends as soon as a frame can begin, or a
-            // message comes: with the pacer, that's a late frame. Without it,
-            // the loop spins, so that the frame begins the moment that it can,
-            // without a thread's wake-up.
-            if presenter.vsync() {
-                presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
-            }
+            // The loop waits for the GPU and DXGI instead of spinning, which
+            // ends as soon as a frame can begin, or a message comes: with the
+            // pacer, that's a late frame.
+            presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
         if pacing && let Some(pacer) = &mut pacer {
@@ -360,11 +346,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         let mut pacer_changed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
-                Request::ToggleVerticalSync => {
-                    presenter.set_vsync(!presenter.vsync());
-                    ui.environment.vertical_sync = presenter.vsync();
-                    pacer_changed = true;
-                }
                 Request::ToggleFramePacer => pacer_changed = true,
                 Request::Close => closed = true,
             }

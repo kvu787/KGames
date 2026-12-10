@@ -1,9 +1,8 @@
-// The window's buttons at the PerfBar's right end, for its cursor mode,
-// vertical sync and closing (widgets/buttons.rs): each drawn as its sprite,
-// where gui.aseprite draws it, and acting as the left mouse button goes down
-// on it, on that frame, with a press that the program doesn't get. And the
-// interface's shortcuts that do what two of them do, Ctrl+Shift+Alt+F10 and
-// Ctrl+Shift+Alt+F11.
+// The window's buttons at the PerfBar's right end, for its cursor mode and
+// closing (widgets/buttons.rs): each drawn as its sprite, where gui.aseprite
+// draws it, and acting as the left mouse button goes down on it, on that
+// frame, with a press that the program doesn't get. And the interface's
+// shortcut that does what one of them does, Ctrl+Shift+Alt+F11.
 
 use aseprite::Canvas;
 use gui_2::drawing::painter::SOLID;
@@ -100,11 +99,7 @@ fn interface_state(app: &Headless<Watching>, name: &str) -> Value {
 
 // Where gui.aseprite draws each button: 17 × 17 pixels, 2 pixels apart, from
 // the window's top edge, and the last against its right edge.
-const AREAS: [(BarButton, Rect); 3] = [
-    (BarButton::Cursor, Rect::new(2505.0, 0.0, 17.0, 17.0)),
-    (BarButton::VerticalSync, Rect::new(2524.0, 0.0, 17.0, 17.0)),
-    (BarButton::Close, Rect::new(2543.0, 0.0, 17.0, 17.0)),
-];
+const AREAS: [(BarButton, Rect); 2] = [(BarButton::Cursor, Rect::new(2524.0, 0.0, 17.0, 17.0)), (BarButton::Close, Rect::new(2543.0, 0.0, 17.0, 17.0))];
 
 #[test]
 fn each_button_is_where_gui_aseprite_draws_it() {
@@ -137,7 +132,7 @@ fn each_button_is_drawn_as_its_sprite() {
     // From 2 pixels left of the first button to the window's right edge, and
     // down to the bar's line.
     for y in 0..17 {
-        for x in 2503..2560 {
+        for x in 2522..2560 {
             let color = expected.get(&(x, y)).copied().unwrap_or([255; 3]);
             assert_eq!(shown(x, y), color, "the pixel at x = {x}, y = {y}");
         }
@@ -158,49 +153,20 @@ fn a_sprite_that_can_t_be_a_button_says_why() {
     assert_eq!(button_sprite(&Canvas::new(17, 17), &fonts).unwrap_err(), "Every pixel is transparent.");
 }
 
+// Every frame waits for vertical sync, so there's nothing to switch: F10 is a
+// key like any other, with Ctrl, Shift and Alt held too, and the program gets
+// its press and its release. The interface has no vertical sync to say.
 #[test]
-fn the_vsync_button_switches_vertical_sync_on_the_frame_of_its_press() {
-    let mut app = new_app();
-    assert!(drawn_bar_text(&app).contains("VSync =  on"));
-    press(&mut app, BarButton::VerticalSync);
-    assert!(!app.vertical_sync());
-    assert!(drawn_bar_text(&app).contains("VSync = off"), "{}", drawn_bar_text(&app));
-    assert_eq!(interface_state(&app, "VerticalSync"), Value::from(false));
-    // Its release does nothing.
-    app.send(&[RELEASE]);
-    assert!(!app.vertical_sync());
-    press(&mut app, BarButton::VerticalSync);
-    assert!(app.vertical_sync());
-    assert!(drawn_bar_text(&app).contains("VSync =  on"));
-}
-
-// Ctrl+Shift+Alt+F10 does what the vertical sync button does, on the frame of
-// its press, and the program gets the modifiers, but neither F10's press nor
-// its release.
-#[test]
-fn ctrl_shift_alt_f10_switches_vertical_sync_and_never_reaches_the_program() {
-    let mut app = new_app();
-    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
-    assert!(!app.vertical_sync());
-    assert!(drawn_bar_text(&app).contains("VSync = off"), "{}", drawn_bar_text(&app));
-    assert_eq!(interface_state(&app, "VerticalSync"), Value::from(false));
-    assert_eq!(app.program.keys, [Key::CONTROL, Key::SHIFT, Key::ALT]);
-    assert!(!app.ui.input().key_down(Key::F10));
-    app.send(&[Event::KeyReleased(Key::F10)]);
-    assert!(app.ui.input().keys_released().is_empty());
-    assert!(!app.vertical_sync());
-}
-
-// F10 alone, with fewer of the modifiers, or pressed before them, is a key
-// like any other, which switches nothing.
-#[test]
-fn f10_otherwise_is_only_a_key() {
+fn f10_is_only_a_key() {
     let mut app = new_app();
     app.send(&[Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
-    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10), Event::KeyReleased(Key::F10)]);
-    app.send(&[Event::KeyPressed(Key::F10), Event::KeyPressed(Key::SHIFT), Event::KeyReleased(Key::F10)]);
-    assert!(app.vertical_sync());
-    assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::ALT, Key::F10, Key::F10, Key::SHIFT]);
+    app.send(&[Event::KeyPressed(Key::CONTROL), Event::KeyPressed(Key::SHIFT), Event::KeyPressed(Key::ALT), Event::KeyPressed(Key::F10)]);
+    assert!(app.ui.input().key_down(Key::F10));
+    app.send(&[Event::KeyReleased(Key::F10)]);
+    assert_eq!(app.ui.input().keys_released(), [Key::F10]);
+    assert_eq!(app.program.keys, [Key::F10, Key::CONTROL, Key::SHIFT, Key::ALT, Key::F10]);
+    assert!(!drawn_bar_text(&app).contains("VSync"), "{}", drawn_bar_text(&app));
+    assert!(app.state().get("Interface").unwrap().get("VerticalSync").is_none());
 }
 
 // Ctrl+Shift+Alt+F11 does what the cursor button does, on the frame of its
@@ -310,7 +276,7 @@ fn nothing_after_the_close_button_s_press_happens() {
 // program's. Its top is the window's, which the pointer can't go above.
 #[test]
 fn a_press_acts_on_a_button_only_inside_its_square() {
-    let area = new_app().area("VSyncButton");
+    let area = new_app().area("CursorButton");
     let points = [
         (Point::new(area.x, area.y), true),
         (Point::new(area.right() - 0.5, area.bottom() - 0.5), true),
@@ -321,9 +287,8 @@ fn a_press_acts_on_a_button_only_inside_its_square() {
     for (point, hits) in points {
         let mut app = new_app();
         app.queue_move(point).queue(&[PRESS]).frame();
-        assert_eq!(!app.vertical_sync(), hits, "{point:?}");
+        assert_eq!(app.ui.cursor_mode() == CursorMode::Windows, hits, "{point:?}");
         assert_eq!(app.program.presses, u32::from(!hits), "{point:?}");
-        assert_eq!(app.ui.cursor_mode(), CursorMode::GameInput, "{point:?}");
         assert!(!app.closed(), "{point:?}");
     }
 }
@@ -351,7 +316,7 @@ fn only_a_left_press_on_a_button_acts() {
 #[test]
 fn a_button_s_press_is_not_the_program_s() {
     let mut app = new_app();
-    press(&mut app, BarButton::VerticalSync);
+    press(&mut app, BarButton::Cursor);
     app.frames(2).move_point(AWAY).send(&[RELEASE]);
     assert_eq!((app.program.presses, app.program.releases, app.program.held), (0, 0, 0));
     app.queue(&[PRESS]).frame();
@@ -363,16 +328,27 @@ fn a_button_s_press_is_not_the_program_s() {
 // frame's motion does after it, and each of a frame's presses counts.
 #[test]
 fn a_press_lands_where_the_pointer_was_as_the_button_went_down() {
-    let mut app = new_app();
-    let at = app.area("VSyncButton").center();
-    app.queue_move(at).queue(&[PRESS]).queue_move(AWAY).queue(&[RELEASE]).frame();
-    assert!(!app.vertical_sync());
-    app.queue_move(AWAY).queue(&[PRESS]).queue_move(at).queue(&[RELEASE]).frame();
-    assert!(!app.vertical_sync());
-    app.queue_move(at).queue(&[PRESS, RELEASE, PRESS, RELEASE]).frame();
-    assert!(!app.vertical_sync());
-    app.queue(&[PRESS, RELEASE, PRESS, RELEASE, PRESS]).frame();
-    assert!(app.vertical_sync());
+    // Whether a frame with the events that `queue` queues, with the cursor
+    // button's middle, switched the cursor's mode.
+    let switched = |queue: fn(&mut Headless<Watching>, Point)| {
+        let mut app = new_app();
+        let at = app.area("CursorButton").center();
+        queue(&mut app, at);
+        app.frame();
+        app.ui.cursor_mode() == CursorMode::Windows
+    };
+    assert!(switched(|app, at| {
+        app.queue_move(at).queue(&[PRESS]).queue_move(AWAY).queue(&[RELEASE]);
+    }));
+    assert!(!switched(|app, at| {
+        app.queue_move(AWAY).queue(&[PRESS]).queue_move(at).queue(&[RELEASE]);
+    }));
+    assert!(!switched(|app, at| {
+        app.queue_move(at).queue(&[PRESS, RELEASE, PRESS, RELEASE]);
+    }));
+    assert!(switched(|app, at| {
+        app.queue_move(at).queue(&[PRESS, RELEASE, PRESS, RELEASE, PRESS]);
+    }));
 }
 
 // The buttons work over the error page of a setup that isn't supported, where
@@ -386,6 +362,5 @@ fn the_buttons_work_over_the_error_page() {
         app.queue_move(at).queue(&[PRESS, RELEASE]).unsupported_frame(&problems);
     }
     assert_eq!(app.ui.cursor_mode(), CursorMode::Windows);
-    assert!(!app.vertical_sync());
     assert!(app.closed());
 }
