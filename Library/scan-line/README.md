@@ -2,6 +2,8 @@
 
 When a display's refreshes start, on the performance counter, from where its scanout is: which line
 it's on, and whether it's in the vertical blank, which `D3DKMTGetScanLine` reads from the GPU.
+[FrameTimes](../../Program/frame-times/README.md#the-scan-line) checks a program's screen times
+against them.
 
 ```rust
 let sampler = scan_line::Sampler::start(display.monitor)?;
@@ -20,8 +22,9 @@ other threads of the process don't hold it up, until `stop`. It keeps a core bus
 ## Edges
 
 Each refresh scans out the display's lines from the top, and then waits in the vertical blank before
-the next. `Edges` finds where that changes between two readings in a row, at the time halfway
-between them, to within half the time between them, its `uncertainty`:
+the next. `Edges` finds where that changes between two readings in a row. A reading read the scan
+line at some time during its call, so the edge is somewhere from the first's call's start to the
+second's end: at the time halfway, to within half that, its `uncertainty`:
 
 | Edge         | Between readings                                                          |
 | ------------ | ------------------------------------------------------------------------- |
@@ -40,6 +43,9 @@ refresh, without a wait. The driver's flip queue log, which
 display took a frame 0.45 to 0.47 ms before the first line of the refresh that shows it: at the
 blank's start, or as a wait ends.
 
+A call takes about 9 microseconds, so most edges are known to within 10. But the call that would see
+a blank's start often takes 0.1 ms, held up by the display's interrupt there, and every so often
+Windows holds up a call by 0.3 ms or more, so a reader of the edges checks each one's uncertainty.
 `refresh_intervals` gives the times between first lines in a row, of the refreshes whose first lines
 are known well enough.
 
@@ -51,4 +57,5 @@ cargo test -p scan-line-tests
 
 `Test/scan-line/tests/edges.rs` gives `Edges` made-up readings. `display.rs` reads the primary
 display's real scan line for a quarter of a second, and checks that it refreshes at a rate between
-24 Hz and 500 Hz, and that its edges are known to within 50 microseconds.
+24 Hz and 500 Hz, that nearly all of its first lines are known to within 50 microseconds, and its
+edges to within 0.25 ms.

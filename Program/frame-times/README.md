@@ -5,13 +5,15 @@ it does to it, like a build, as
 [RunLightly](../RunLightly/README.md#checking-a-builds-effect-on-a-game) describes. It's a
 console program, without a window: it reads the process's presents with
 [Library/present-timing](../../Library/present-timing/README.md) for a while, and prints the
-statistics of the times between its frames on the screen.
+statistics of the times between its frames on the screen. With `--scan-line`, it also checks their
+screen times against a display's refreshes (see [The scan line](#the-scan-line)).
 
 ```powershell
 Program\RunLightly\RunLightly.ps1 cargo build --release --bin frame-times
 target\release\frame-times.exe AceCombat8
 target\release\frame-times.exe AceCombat8.exe --seconds 60
 target\release\frame-times.exe 1234
+target\release\frame-times.exe SpinningCarTest2 --scan-line Primary
 ```
 
 Name the process by its exe's name, without regard to case and with or without `.exe`, or by its
@@ -46,13 +48,56 @@ Measuring AceCombat8.exe, process 1234, for 10 seconds.
 
 A frame time is the time from one frame on the screen to the next: the difference between the
 screen times of two presents in a row that reached the screen, which PresentTiming gives on the
-performance counter, the same as PresentMon's. A present that never reached the screen, like one
-that a newer one replaced before the display took it, doesn't count. So a game that presents
-faster than the display refreshes, without tearing, has the display's frame times, not its own.
+performance counter: the driver's flip queue log's, or PresentMon's. A present that never reached
+the screen, like one that a newer one replaced before the display took it, doesn't count. So a game
+that presents faster than the display refreshes, without tearing, has the display's frame times, not
+its own.
 
 The mean, the median and the frames a second say how fast the game runs. The 99th percentile, the
 maximum and the stutters say how smoothly, and they're what something running next to it changes
 first.
+
+## The scan line
+
+`--scan-line` names a display, by its identifier, which
+[IdentifyDisplays](../identify-displays/README.md) prints, or `Primary`. While FrameTimes measures,
+[Library/scan-line](../../Library/scan-line/README.md) reads where that display's scanout is as fast
+as it can, which keeps a core busy, at a priority above the process's, so a game's frame times can
+change. It finds when each refresh's vertical blank started and when its first line did, and checks
+each screen time against the first line that follows it, and prints something like:
+
+```text
+  Refreshes        1202, 8.33 ms apart (median)
+  At a refresh     1180, 0.47 ms before its first line (median), 0.45 to 0.48 ms (5th to 95th percentile)
+  Mid-refresh      0
+  Unchecked        18
+  Flip queue log   1180 of the 1180 checked
+```
+
+| Line           | What it is                                                                        |
+| -------------- | --------------------------------------------------------------------------------- |
+| Refreshes      | How many refreshes started while FrameTimes read the scan line, and the median    |
+|                | time between them. With a variable refresh rate, like G-SYNC's, it's the frames'  |
+|                | time, down to the display's lowest rate                                           |
+| At a refresh   | Screen times in the vertical blank before a refresh's first line, where the       |
+|                | display takes a frame without tearing, and how long before the first line they    |
+|                | were                                                                              |
+| Mid-refresh    | Screen times among a refresh's lines, after its first: a frame that tears, or a   |
+|                | time that's wrong                                                                 |
+| Unchecked      | Screen times next to an edge that the readings don't place well enough, when      |
+|                | Windows held up the reads, or outside the refreshes that FrameTimes saw           |
+| Flip queue log | How many of the checked screen times came from the driver's flip queue log        |
+
+With vertical sync, every screen time is at a refresh, and it's the time from it to the first line
+that's the same each time: the rest of the vertical blank. On a 2560 × 1440 monitor at 120 Hz,
+that's 0.45 to 0.47 ms, with G-SYNC or without. A screen time milliseconds before the refresh that
+showed its frame, like PresentMon's with G-SYNC at the display's highest rate (see
+[The flip queue log](../../Library/present-timing/README.md#the-flip-queue-log)), is mid-refresh.
+Without vertical sync, frames that tear are mid-refresh too.
+
+A blank's start is known to within 0.25 ms, as the display's interrupt there often holds up the
+reading that would see it, and a first line to within 50 microseconds. A screen time up to 0.1 ms
+before the blank's start, at the earliest that it can be, is at the refresh.
 
 ## Privileges
 
@@ -69,14 +114,15 @@ cargo test -p frame-times-tests
 ```
 
 The tests in `Test/frame-times` give the statistics made-up presents, some of which never reached
-the screen, and none at all, and check the command line and finding a process. They don't start an
-ETW session.
+the screen, and none at all, give the scan line's check made-up refreshes, and check the command
+line and finding a process. They don't start an ETW session, or read a scan line.
 
 ## Layout
 
 | Path          | Contents                                                                  |
 | ------------- | ------------------------------------------------------------------------- |
 | `src/main.rs` | Reads the command line, finds the process, and reads its presents for a   |
-|               | while                                                                     |
-| `src/lib.rs`  | The statistics, as functions of the presents, the command line, finding a |
-|               | process, and the report, as a library that the tests test                 |
+|               | while, and the display's scan line, with `--scan-line`                    |
+| `src/lib.rs`  | The statistics, as functions of the presents, the scan line's check, the  |
+|               | command line, finding a process, and the report, as a library that the    |
+|               | tests test                                                                |
