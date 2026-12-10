@@ -2,7 +2,8 @@
 // spin passes, and late-frame detection without a window.
 
 use gui_2::clock;
-use gui_2::{LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WaitTimer};
+use gui_2::graphics::{AdapterChoice, Gpu, Presenter};
+use gui_2::{LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WaitTimer, Window};
 
 // 10 MHz, Windows 11's standard QPC frequency: 10,000 ticks per millisecond.
 const FREQUENCY: i64 = 10_000_000;
@@ -176,4 +177,117 @@ fn the_high_resolution_wait_timer_sleeps_until_its_target() {
     timer.wait_until_or_message(target);
     let elapsed = clock::milliseconds(clock::now() - start);
     assert!(elapsed >= 2.0 && elapsed < 100.0, "waited {elapsed:.3} ms for a 3 ms timer");
+}
+
+// Drives a real D3D12 Presenter + Pacer + WaitTimer on a hidden window
+// (never shown, never takes focus) and checks that pacing shifts frame start
+// and Present closer to the next waitable signal by roughly (1000 / R - B) ms
+// while keeping the signal-to-signal cadence locked to 1000 / R.
+#[test]
+fn real_swap_chain_pacing_shifts_present_close_to_the_next_signal() {
+    let all = displays::enumerate().unwrap();
+    let Some(display) = displays::primary(&all) else {
+        return;
+    };
+    let Some(rate) = display.refresh_rate else {
+        return;
+    };
+    let refresh_ms = 1000.0 / rate;
+    let budget_ms = 1.0;
+
+    let mut window = Window::create("PacerSwapChainTest", display.monitor, false).unwrap();
+    let mut gpu = Gpu::new(AdapterChoice::Monitor(window.monitor())).unwrap();
+    let (width, height) = window.client_size();
+    let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).unwrap();
+    presenter.set_vsync(true);
+    let timer = WaitTimer::new().unwrap();
+    let mut pacer = Pacer::new(rate, budget_ms).unwrap();
+
+    let mut measure = |paced: bool| {
+        pacer.resync();
+        let mut sig_to_start = Vec::new();
+        let mut present_to_next_sig = Vec::new();
+        let mut sig_to_sig = Vec::new();
+        let mut prev_sig: Option<i64> = None;
+        let mut prev_present: Option<i64> = None;
+
+        for index in 0..50 {
+            let signal = loop {
+                window.pump();
+                if presenter.poll_ready(&gpu) {
+                    break presenter.signaled_at().unwrap();
+                }
+                if paced {
+                    std::hint::spin_loop();
+                } else {
+                    presenter.wait_ready(&gpu, 100).unwrap();
+                }
+            };
+            if paced {
+                loop {
+                    window.pump();
+                    let (target, _) = pacer.prepare(signal);
+                    let remaining = target - clock::now();
+                    if remaining <= 0 {
+                        pacer.frame_started();
+                        break;
+                    }
+                    if remaining > pacer.spin_tail_ticks() {
+                        timer.wait_until_or_message(target - pacer.spin_tail_ticks());
+                    } else {
+                        std::hint::spin_loop();
+                    }
+                }
+            }
+            let start = clock::now();
+            let frame = presenter.begin().unwrap();
+            unsafe { frame.clear([1.0; 4]) };
+            presenter.present(&mut gpu, frame).unwrap();
+            let presented = presenter.present_time();
+
+            if index >= 5 {
+                sig_to_start.push(clock::milliseconds(start - signal));
+                if let Some(previous) = prev_sig {
+                    sig_to_sig.push(clock::milliseconds(signal - previous));
+                }
+                if let Some(previous) = prev_present {
+                    present_to_next_sig.push(clock::milliseconds(signal - previous));
+                }
+            }
+            prev_sig = Some(signal);
+            prev_present = Some(presented);
+        }
+        let median = |values: &mut [f64]| {
+            values.sort_by(f64::total_cmp);
+            values[values.len() / 2]
+        };
+        (median(&mut sig_to_start), median(&mut present_to_next_sig), median(&mut sig_to_sig))
+    };
+
+    let (unpaced_wait, unpaced_pres_to_sig, unpaced_period) = measure(false);
+    let (paced_wait, paced_pres_to_sig, paced_period) = measure(true);
+    let (unpaced2_wait, unpaced2_pres_to_sig, _) = measure(false);
+    let (paced2_wait, paced2_pres_to_sig, _) = measure(true);
+
+    let expected_wait = (refresh_ms - budget_ms).max(0.0);
+    // Unpaced starts immediately after the signal, so Present sits almost a
+    // full refresh before the next signal.
+    assert!(unpaced_wait < 0.5, "unpaced waited {unpaced_wait:.3} ms after signal");
+    assert!(unpaced2_wait < 0.5, "unpaced2 waited {unpaced2_wait:.3} ms after signal");
+    // Paced waits roughly (1000 / R - B) ms after the signal, keeping the
+    // cadence at 1000 / R while cutting present->next_signal to under B.
+    if expected_wait > 2.0 {
+        assert!((paced_wait - expected_wait).abs() < 0.5, "paced waited {paced_wait:.3} ms, expected ~{expected_wait:.3} ms");
+        assert!((paced2_wait - expected_wait).abs() < 0.5, "paced2 waited {paced2_wait:.3} ms, expected ~{expected_wait:.3} ms");
+        assert!(
+            paced_pres_to_sig < unpaced_pres_to_sig - (expected_wait - 1.5),
+            "paced present->sig {paced_pres_to_sig:.3} ms didn't drop vs unpaced {unpaced_pres_to_sig:.3} ms"
+        );
+        assert!(
+            paced2_pres_to_sig < unpaced2_pres_to_sig - (expected_wait - 1.5),
+            "paced2 present->sig {paced2_pres_to_sig:.3} ms didn't drop vs unpaced2 {unpaced2_pres_to_sig:.3} ms"
+        );
+        assert!((paced_period - refresh_ms).abs() < 0.5, "paced period {paced_period:.3} ms != {refresh_ms:.3} ms");
+        assert!((unpaced_period - refresh_ms).abs() < 0.5, "unpaced period {unpaced_period:.3} ms != {refresh_ms:.3} ms");
+    }
 }
