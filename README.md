@@ -42,7 +42,8 @@ This decision was primarily motivated by my experience working with those depend
   - If the window isn't focused, the app must ignore all input.
   - Use Win32, Rust, Direct3D 12, DirectWrite
   - Borderless fullscreen on a 2560 x 1440 display, the one window setup
-  - Each program's Settings.json says whether it starts with VSync
+  - Each `Library/gui-1` program's Settings.json says whether it starts with VSync
+  - `Library/gui-2` programs always wait for VSync
   - Optimize for minimal input latency
 
 GUI programs are built with [Library/gui-1](Library/gui-1/README.md), a user
