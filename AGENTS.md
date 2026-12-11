@@ -67,6 +67,22 @@ All PowerShell scripts must:
 - `Test` contains all test stuff.
 - Every Rust package is a member of the Cargo workspace in the root `Cargo.toml`.
 
+# Display config
+
+To correctly do frame pacing and input latency minimization, the repo assumes:
+
+- You are using a G-SYNC compatible monitor
+- You are using an Nvidia GPU
+- You have set these global settings in the Nvidia App or the Nvidia Control Panel:
+  - Low Latency Mode = On
+  - Max Frame Rate = floor(R - ((R*R) / 3600)), where R = monitor refresh rate
+    - For a 120 Hz monitor, MFR = 116
+  - Monitor Technology = G-SYNC Compatible
+  - Vertical Sync = On
+
+Frame pacing and input latency minimization can be done with other hardware and setups, but I
+don't have the resources to do that development and validation.
+
 # Standard rules
 
 - `.\agents\standard_rules.md`
