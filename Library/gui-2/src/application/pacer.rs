@@ -46,7 +46,7 @@ pub fn capped_rate(refresh_rate: f64) -> f64 {
     refresh_rate - refresh_rate * refresh_rate / 3600.0
 }
 
-// The longest that the pacer takes a frame to take from its start to the
+// The longest that the pacer counts on a frame taking from its start to the
 // screen, in milliseconds: a constant, not measured as the program runs.
 pub const WORST_FRAME_TIME_MS: f64 = 0.5;
 
