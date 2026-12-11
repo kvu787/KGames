@@ -77,7 +77,8 @@ pub struct Summary {
     // took it at once, instead of at its next refresh.
     pub mode: PresentMode,
     pub immediate: bool,
-    // How many paced frames missed their refresh interval in the last second.
+    // How many paced frames started late, more than 0.25 ms after their
+    // time, in the last second.
     pub late: usize,
 }
 
@@ -100,8 +101,8 @@ pub struct Performance {
     // the next frame that does.
     carried: Vec<i64>,
     samples: VecDeque<Sample>,
-    // When each late paced frame's signal occurred, on the performance
-    // counter, over the last second.
+    // When each late paced frame started, on the performance counter, over
+    // the last second.
     late_frames: VecDeque<i64>,
     // The samples' latencies added up, as they come and go, so that their
     // mean doesn't add them all up again every frame.
@@ -165,13 +166,13 @@ impl Performance {
         }
     }
 
-    // A paced frame reached the screen late, at `at` on the performance
-    // counter.
+    // A paced frame started late, at `at` on the performance counter.
     pub fn late_frame(&mut self, at: i64) {
         self.late_frames.push_back(at);
     }
 
-    // Clears the rolling late-frame timestamps, like when pacing turns off.
+    // Forgets the late frames, like when the display's refresh rate changes,
+    // and the pacer's cap with it.
     pub fn clear_late(&mut self) {
         self.late_frames.clear();
     }

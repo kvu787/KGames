@@ -5,8 +5,8 @@
 // space, a pixel between characters, over a line 2 pixels tall, with lines
 // as tall as the bar between its sections, and stops in whole characters 2
 // pixels before the window's buttons. It goes on measuring over the error
-// page of a setup that isn't supported, and says Pacer from the frame that
-// switches it. What holds here holds however the font's glyphs are drawn.
+// page of a setup that isn't supported, and says the pacer's cap and late
+// frames, or off. What holds here holds however the font's glyphs are drawn.
 
 use gui_2::drawing::painter::SOLID;
 use gui_2::performance::{LatencyState, Performance, Summary};

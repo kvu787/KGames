@@ -27,6 +27,7 @@
 // Each frame gets to NVIDIA's limiter at the cap a little before it can let
 // it go, and the limiter lets it go at its interval, so frames come at the
 // cap.
+//
 // The pacer is always on, and can't be switched off. In a scripted or
 // --no-activate run, or on a display whose refresh rate isn't known, the
 // loop waits for DXGI and messages instead, without spinning, at most a
@@ -233,9 +234,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // notification shows over the window, a frame gets to the screen at
         // the next refresh, whenever the driver let it go, and the next frame
         // is due the cap's interval after the last one's time instead.
-        let pacing = pacer.is_some();
-        if pacing
-            && let Some(pacer) = &mut pacer
+        if let Some(pacer) = &mut pacer
             && pacer.showing()
         {
             let mode = ui.performance.as_ref().map(|performance| performance.summary().mode);
@@ -251,8 +250,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
         // Then the frame's time: the loop sleeps until it, waking for
         // messages, and spins the last of it.
-        if pacing
-            && let Some(pacer) = &pacer
+        if let Some(pacer) = &pacer
             && let Some(due) = pacer.due()
         {
             let remaining = due - clock::now();
@@ -274,7 +272,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
-        if pacing && let Some(pacer) = &mut pacer {
+        if let Some(pacer) = &mut pacer {
             let now = clock::now();
             if pacer.start(now)
                 && let Some(performance) = &mut ui.performance

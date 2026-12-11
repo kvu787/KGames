@@ -25,9 +25,9 @@
 // goes. What it says changes every frame (application/performance.rs).
 //
 // Its right end has the window's buttons, for its cursor mode and closing
-// (widgets/buttons.rs). The text stops 2 pixels before them, at
-// the last whole character that fits: what doesn't fit isn't drawn, and no
-// character is cut.
+// (widgets/buttons.rs). The text stops 2 pixels before them, at the last
+// whole character that fits: what doesn't fit isn't drawn, and no character
+// is cut.
 
 use present_timing::PresentMode;
 

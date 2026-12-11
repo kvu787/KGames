@@ -183,14 +183,14 @@ impl Pacer {
     }
 
     // Starts again, with the next frame at once, which isn't late: after the
-    // window was minimized or resized, or the pacer was switched on again. A
-    // frame on its way to the screen is forgotten, as the loop may not wait
-    // for it.
+    // window was minimized or resized. A frame on its way to the screen is
+    // forgotten, as the loop may not wait for it.
     pub fn restart(&mut self) {
         self.next = None;
         self.showing = false;
     }
 }
+
 // A Windows 11 high-resolution waitable timer that sleeps until a time on
 // the performance counter, or until a window message comes, whichever is
 // first.

@@ -210,8 +210,8 @@ fn a_frame_that_starts_after_its_time_and_the_tolerance_is_late_and_the_next_is_
     assert!(!pacer.start(due));
 }
 
-// After being minimized, or with the pacer switched on again, the next frame
-// starts at once, and a frame on its way to the screen is forgotten.
+// After being minimized or resized, the next frame starts at once, and a
+// frame on its way to the screen is forgotten.
 #[test]
 fn starting_again_starts_the_next_frame_at_once_and_forgets_the_frame_on_its_way() {
     let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
