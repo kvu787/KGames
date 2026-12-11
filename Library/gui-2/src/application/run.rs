@@ -14,18 +14,19 @@
 // borderless fullscreen, the one supported setup.
 //
 // Frames always present with vertical sync: at the screen's refreshes, or
-// with G-SYNC, as soon as the display is ready for them, and never tearing. DXGI's queue has room again only once the last frame has
-// gone to the screen. In a run in the foreground, the frame pacer starts each
-// frame from when DXGI said that the last got to the screen, NVIDIA's cap's
-// interval after it, 116 frames a second at 120 Hz, less the time that a
-// frame takes to get there (see application/pacer.rs and
-// Documentation/FramePacer.md):
-// the loop waits for DXGI's frame latency waitable object, waking for
-// messages, then sleeps until the frame's time on a high-resolution waitable
-// timer, and spins its last 1.5 ms, then waits for DXGI and the GPU too,
-// which are ready by then unless a frame is late. Each frame reaches a
-// display that's ready for it, and NVIDIA's limiter at the cap lets it go at
-// once, so none waits for a refresh, or for the limiter.
+// with G-SYNC, as soon as the display is ready for them, and never tearing.
+// DXGI's queue has room again only once the last frame has gone to the
+// screen. In a run in the foreground, the frame pacer starts each frame a
+// fixed time after DXGI said that the last got to the screen: NVIDIA's cap's
+// interval, 8.62 ms at 120 Hz, less 0.5 ms, the longest that a frame takes
+// to get there, and 0.1 ms more (see application/pacer.rs and
+// Documentation/FramePacer.md). The loop waits for DXGI's frame latency
+// waitable object, waking for messages, then sleeps until the frame's time
+// on a high-resolution waitable timer, and spins its last 1.5 ms, then waits
+// for DXGI and the GPU too, which are ready by then unless a frame is late.
+// Each frame gets to NVIDIA's limiter at the cap a little before it can let
+// it go, and the limiter lets it go at its interval, so frames come at the
+// cap.
 // Without the pacer, as Context::toggle_frame_pacer switches it, or in a
 // scripted or --no-activate run, the loop waits for DXGI and messages,
 // without spinning, at most a frame a refresh.
