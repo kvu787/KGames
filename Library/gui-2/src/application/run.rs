@@ -59,7 +59,6 @@ use crate::application::pacer::{Pacer, WaitTimer, capped_rate, takes_frames_dire
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
-use crate::application::variable_refresh::{VariableRefreshCheck, Verdict, check_rate, fixed_message, unknown_rate_message};
 use crate::core::interface::{Environment, Interface, Request};
 use crate::drawing::geometry::Size;
 use crate::drawing::renderer::Renderer;
@@ -158,19 +157,13 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     let mut renderer = Renderer::new(&mut gpu, &ui.fonts, &ui.pointer_sprite).map_err(|error| format!("Couldn't make the renderer: {error}"))?;
     let mut presenter = Presenter::new(&gpu, window.hwnd(), width, height).map_err(|error| format!("Couldn't make the swap chain: {error}"))?;
     program.prepare(&mut gpu).map_err(|error| format!("Couldn't prepare to draw: {error}"))?;
-    // In a run in the foreground, the display must have a variable refresh
-    // rate, which the first second of frames with focus checks, paced at 5/6
-    // of its refresh rate (see application/variable_refresh.rs). The pacer
-    // then keeps frames to the refresh rate's cap, which changes with the
-    // display's mode.
+    // In a run in the foreground, the pacer keeps frames to NVIDIA's cap for
+    // the display's refresh rate, which changes with the display's mode. The
+    // display must have G-SYNC on, and NVIDIA's settings be the ones that
+    // Documentation/FramePacer.md says, which nothing here checks.
     let can_pace_run = !scripted && !arguments.no_activate;
     let mut refresh_rate = display.refresh_rate;
-    let mut check = match (can_pace_run, refresh_rate) {
-        (false, _) => None,
-        (true, Some(rate)) => Some(VariableRefreshCheck::new(window.monitor(), rate)),
-        (true, None) => return Err(unknown_rate_message(&display_label(window.monitor()))),
-    };
-    let mut pacer = check.as_ref().and_then(|check| Pacer::new(check_rate(check.refresh_rate())));
+    let mut pacer = refresh_rate.filter(|_| can_pace_run).and_then(|rate| Pacer::new(capped_rate(rate)));
     let wait_timer = can_pace_run
         .then(WaitTimer::new)
         .transpose()
@@ -199,15 +192,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             problems = window.setup_problems();
             if can_pace_run {
                 let rate = monitor_refresh_rate(window.monitor());
-                if check.is_some() {
-                    // The check starts again, on the window's display, at its
-                    // refresh rate.
-                    let rate = rate.ok_or_else(|| unknown_rate_message(&display_label(window.monitor())))?;
-                    check = Some(VariableRefreshCheck::new(window.monitor(), rate));
-                    refresh_rate = Some(rate);
-                    pacer = Pacer::new(check_rate(rate));
-                    ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
-                } else if rate != refresh_rate {
+                if rate != refresh_rate {
                     refresh_rate = rate;
                     pacer = rate.and_then(|rate| Pacer::new(capped_rate(rate)));
                     ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
@@ -221,23 +206,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // the loop, before it waits while minimized, so that losing focus
         // lets the cursor go at once.
         window.check_focus();
-        // The check's second counts while the window has focus and fills its
-        // display. Once it's done, the pacer keeps frames to the cap, or the
-        // program says why it can't, and exits.
-        if let Some(running) = &mut check
-            && let Some(verdict) = running.update(window.focused() && problems.is_empty(), clock::now(), clock::frequency())?
-        {
-            let rate = running.refresh_rate();
-            if let Verdict::Fixed { median } = verdict {
-                return Err(fixed_message(&display_label(window.monitor()), rate, median));
-            }
-            check = None;
-            pacer = Pacer::new(capped_rate(rate));
-            ui.environment.pacer_rate = pacer.as_ref().map(Pacer::rate);
-            if let Some(performance) = &mut ui.performance {
-                performance.clear_late();
-            }
-        }
         // A minimized window runs no frames, and waits for messages. Its
         // input waits too: what came meanwhile, like losing focus as it
         // minimized, goes to the program in the first frame after it's
@@ -257,16 +225,15 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
                 pacer.restart();
             }
         }
-        // The pacer first, and the check's frames whatever the pacer is. The
-        // loop waits until DXGI says that the last frame is on the screen,
-        // waking for messages, and the pacer hears when, for the next frame's
-        // time. That's while the display takes the frames directly, like with
-        // G-SYNC for full screen. While Windows composes them, at the
-        // display's fixed refreshes, like as a notification shows over the
-        // window, a frame gets to the screen at the next refresh, whenever
-        // the driver let it go, and the next frame is due the cap's interval
-        // after the last one's time instead.
-        let pacing = pacer.is_some() && (check.is_some() || ui.frame_pacer());
+        // The pacer first. The loop waits until DXGI says that the last frame
+        // is on the screen, waking for messages, and the pacer hears when,
+        // for the next frame's time. That's while the display takes the
+        // frames directly, like with G-SYNC for full screen. While Windows
+        // composes them, at the display's fixed refreshes, like as a
+        // notification shows over the window, a frame gets to the screen at
+        // the next refresh, whenever the driver let it go, and the next frame
+        // is due the cap's interval after the last one's time instead.
+        let pacing = pacer.is_some() && ui.frame_pacer();
         if pacing
             && let Some(pacer) = &mut pacer
             && pacer.showing()
@@ -389,15 +356,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
     }
     finish(&mut gpu, source)
-}
-
-// The display that `monitor` is, like "CVVNY2 (PA278QV)".
-fn display_label(monitor: HMONITOR) -> String {
-    let displays = displays::enumerate().unwrap_or_default();
-    match displays.iter().find(|display| display.monitor == monitor) {
-        Some(display) => format!("{} ({})", display.identifier, display.name),
-        None => "its display".to_string(),
-    }
 }
 
 // The display's current refresh rate for `monitor`, if known.

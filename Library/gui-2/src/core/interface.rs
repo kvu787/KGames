@@ -40,9 +40,8 @@ pub struct Environment {
     pub frame_pacer: bool,
     // The rate that the pacer keeps frames to, in frames a second, in a run
     // that paces them: one in the foreground, not scripted or with
-    // --no-activate, on a display with a variable refresh rate. That's
-    // NVIDIA's cap, 116 at 120 Hz, after the startup check's 5/6 of the
-    // refresh rate (see application/pacer.rs).
+    // --no-activate, on a display whose refresh rate is known. That's
+    // NVIDIA's cap, 116 at 120 Hz (see application/pacer.rs).
     pub pacer_rate: Option<f64>,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.

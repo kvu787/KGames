@@ -25,7 +25,6 @@ mod application {
     pub mod program;
     pub mod run;
     pub mod settings;
-    pub mod variable_refresh;
 }
 
 mod platform {
@@ -85,7 +84,6 @@ pub use platform::clock;
 pub use application::program::{Arguments, Notice, Options, Program, Startup};
 pub use application::run::{run, state};
 pub use application::settings::{CommonSettings, Settings};
-pub use application::variable_refresh::{CHECK_SECONDS, FOLLOWED, WHOLE_MARGIN, VariableRefreshCheck, Verdict, check_rate, fixed_message, judge, unknown_rate_message};
 pub use core::interface::{Context, Environment, Interface, Shown, Ui};
 pub use core::tree::{Draw, Element, Tree, Widget};
 pub use drawing::geometry::{Color, Point, Rect, Size};
