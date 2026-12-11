@@ -71,10 +71,9 @@ cargo run --release
 Or run `HumanRun.cmd`, which opens the test on the primary display. `--display` and
 `--no-activate` work as in every program.
 
-It needs G-SYNC on for its display, which it checks for as it starts, in its first second with focus
-(see [Library/gui-2](../../Library/gui-2/README.md#variable-refresh-rate)). Without G-SYNC, it says
-what it measured, and to turn G-SYNC on, and exits: `HumanRun.cmd` then waits for a key, so that
-what it said stays on screen.
+It needs G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says,
+which it doesn't check. If it can't start, it says why, and `HumanRun.cmd` then waits for a key, so
+that what it said stays on screen.
 
 ## Settings
 

@@ -451,6 +451,11 @@ which `Test/gui-2` checks.
 Of an argument given twice, the last one says. Library/gui-1's `--vsync` and `--no-vsync` are
 unknown arguments here, as frames always wait for vertical sync.
 
+A program that can't start, like with an unknown argument, says why on standard error, and exits
+with a failure. It has no console of its own, so it says it in the console of the process that
+started it, like cargo's in `HumanRun.cmd`'s window, which it attaches to: Windows drops what a
+process writes to a console that it isn't attached to.
+
 ## Input latency
 
 The main loop (`application/run.rs`) handles the window's messages without waiting, and waits until
@@ -468,23 +473,22 @@ to the screen. There's no setting, argument, shortcut or button to switch it, as
 NVIDIA Control Panel's vertical sync on, NVIDIA's driver syncs every flip whatever the program asks:
 on SpinningCarTest2 with the pacer, the input latency was the same with the program's own vertical
 sync off, within a run's noise. A run in the foreground, not scripted or with `--no-activate`, needs
-a display with a variable refresh rate, like G-SYNC, which it checks for as it starts (see [Variable
-refresh rate](#variable-refresh-rate)). Its frame pacer then times each frame from when DXGI's frame
-latency waitable object says that the last one got to the screen: the next starts NVIDIA's cap's
-interval after it, for G-SYNC with vertical sync, `R - R² / 3600` frames a second on a display at
-`R` Hz, 116 at 120 Hz, less a worst frame time of 0.9 ms and a grace of 0.1 ms, both constants,
-7.62 ms at 120 Hz (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop
-waits for the waitable, then sleeps until the frame's time on a high-resolution waitable timer,
-waking for window messages, and spins its last 1.5 ms, then waits for DXGI and the GPU, which are
-ready by then unless the frame is late. Each frame reaches a display that has finished its last
-refresh, which starts a new one for it at once, and gets to NVIDIA's frame rate limiter at the cap a
-little before it can let it go, and after a slow one, the next starts later instead of being held:
-on SpinningCarTest2, with NVIDIA's Max Frame Rate at 116, frames come 116.0 a second, and the input
-latency is 5.2 ms with the pacer, and 12.8 ms without it. While Windows composes the window's
-frames, at the display's fixed refreshes, the next is due the cap's interval after the last instead.
-Programs can switch the pacer off and on with `Context::toggle_frame_pacer()`, and check it with
-`ui.frame_pacer()`. Without it, or in a scripted or `--no-activate` run, the loop waits for DXGI and
-messages instead.
+G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says, which nothing
+checks. Its frame pacer times each frame from when DXGI's frame latency waitable object says that
+the last one got to the screen: the next starts NVIDIA's cap's interval after it, for G-SYNC with
+vertical sync, `R - R² / 3600` frames a second on a display at `R` Hz, 116 at 120 Hz, less a worst
+frame time of 0.9 ms and a grace of 0.1 ms, both constants, 7.62 ms at 120 Hz (see
+[Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
+then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
+and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless the frame
+is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
+it at once, and gets to NVIDIA's frame rate limiter at the cap a little before it can let it go, and
+after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
+Max Frame Rate at 116, frames come 116.0 a second, and the input latency is 5.2 ms with the pacer,
+and 12.8 ms without it. While Windows composes the window's frames, at the display's fixed
+refreshes, the next is due the cap's interval after the last instead. Programs can switch the pacer
+off and on with `Context::toggle_frame_pacer()`, and check it with `ui.frame_pacer()`. Without it,
+or in a scripted or `--no-activate` run, the loop waits for DXGI and messages instead.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
@@ -495,32 +499,6 @@ start; and without input there's no input latency to measure, so the ETW session
 process's presents would go through isn't started either. RunLightly, which RunInBackground runs
 through, also has the process put its GPU work after other processes' (see
 [Library/graphics](../graphics/README.md#gpu-priority)).
-
-### Variable refresh rate
-
-Windows doesn't say whether a display's G-SYNC is on, so a run in the foreground measures it as it
-starts (`application/variable_refresh.rs`). For its first second of frames while the window has
-focus and fills its display, the pacer starts them at 5/6 of the display's refresh rate, 100 a
-second at 120 Hz, and a [ScanLine](../scan-line/README.md) sampler
-reads when the display's refreshes start. With a variable refresh rate, the display refreshes as
-each frame comes, 10 ms apart. With a fixed one, it refreshes every 8.33 ms, whatever the frames do.
-A fixed rate's refreshes are always a whole number of refresh intervals apart, so ten intervals, in
-a row or not, more than 0.05 of one from a whole number mean that the display follows the frames,
-and the pacer goes to the cap: the PerfBar's `Pacer` says `100.0` until then, and `116.0` after.
-Otherwise, the program says what it measured on standard error, and to turn G-SYNC on, and
-exits with a failure. Like every reason that a program can't start, it says it in the console of the
-process that started it, like cargo's in `HumanRun.cmd`'s window, which it attaches to, as it has
-no console of its own:
-
-```text
-SpinningCarTest2: It needs a variable refresh rate, like G-SYNC, on 9XH36C (PA278QGV), which it checks as it starts: as it drew 100 frames a second, the display refreshed every 8.33 ms (the median), not with each frame, every 10.00 ms. Turn on G-SYNC for this display in the NVIDIA app or the NVIDIA Control Panel, for full screen mode, and run it again.
-```
-
-For its first 50 ms or so with focus, Windows composes the window's frames at the display's fixed
-rate, before it gives them to the display directly, and then the display follows them. Losing focus,
-like with Alt+Tab, or a setup problem, starts the second again, as G-SYNC for full screen stops
-meanwhile. Once the check passes, the program takes it that the display keeps its variable refresh
-rate.
 
 ## PerfBar
 
@@ -723,16 +701,13 @@ reads and writes its files in its output folder, through `startup.data_folder`.
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
 against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `pacer.rs` tests
-when the pacer starts each frame, from when the last got to the screen, and `variable_refresh.rs`
-the startup check's verdict on made-up refreshes.
+when the pacer starts each frame, from when the last got to the screen.
 Two of the pacer's tests time real waits, and a real swap chain's frames, so they run only when
 asked, on an otherwise idle machine:
 
 ```powershell
 cargo test -p gui-2-tests --test pacer -- --ignored
 ```
-
-No test runs the startup check on a real display: SpinningCarTest2 does, as it starts.
 
 ## Layout of the code
 
@@ -742,7 +717,6 @@ No test runs the startup check on a real display: SpinningCarTest2 does, as it s
 | `src/application/program.rs`          | `Program`, `Options`, `Startup`, notices, and the command line             |
 | `src/application/run.rs`              | The main loop                                                              |
 | `src/application/pacer.rs`            | The frame pacer's schedule, and the waitable timer that it sleeps on       |
-| `src/application/variable_refresh.rs` | The startup check that the display has a variable refresh rate             |
 | `src/application/settings.rs`         | `Settings.json`                                                            |
 | `src/application/performance.rs`      | What the PerfBar shows, and the input latency from GameInput to the screen |
 | `src/core/tree.rs`                    | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |

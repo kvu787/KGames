@@ -20,6 +20,18 @@ This decision was primarily motivated by my experience working with those depend
 - Make it easier to configure a non-disruptive agent workflow.
 - Make it easier to understand concepts and code that I am interested in and/or that are relevant to my usage.
 
+# Prerequisites
+
+Running KGames needs these settings in the NVIDIA Control Panel, for every program, where `R` is the
+display's refresh rate in Hz. KGames doesn't check them.
+
+| Page               | Setting          | Value                              |
+| ------------------ | ---------------- | ---------------------------------- |
+| Set up G-SYNC      | Enable G-SYNC    | On                                 |
+| Manage 3D settings | Vertical sync    | On                                 |
+| Manage 3D settings | Max Frame Rate   | `R - R² / 3600`: 116 FPS at 120 Hz |
+| Manage 3D settings | Low Latency Mode | On                                 |
+
 # References
 
 - SDL 3
