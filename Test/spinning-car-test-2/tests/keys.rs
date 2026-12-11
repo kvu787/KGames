@@ -1,11 +1,11 @@
 // SpinningCarTest2's keys, through its interface without a window: S keeps the
-// car in the middle or lets it move, F2 shows and hides the card, F5 enables
-// or disables the frame pacer, and holding a key down doesn't do it again.
+// car in the middle or lets it move, F2 shows and hides the card, and holding
+// a key down doesn't do it again.
 
 use std::f32::consts::FRAC_PI_2;
 
 use gui_2::{Event, Headless, InfoCard, Input, Key, Modifiers};
-use spinning_car_test_2::controls::{toggles_frame_pacer, toggles_stationary};
+use spinning_car_test_2::controls::toggles_stationary;
 use spinning_car_test_2::scene::car_placement;
 use spinning_car_test_2::settings::SceneSettings;
 use spinning_car_test_2::spinning_car::SpinningCar;
@@ -42,37 +42,13 @@ fn f2_hides_and_shows_the_card() {
     assert!(app.shows(InfoCard::NAME));
 }
 
-#[test]
-fn f5_enables_and_disables_the_frame_pacer_on_the_frame_pressed() {
-    let mut app = car();
-    app.set_pacer_rate(Some(116.0)).frame();
-    assert!(app.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer = 116.0 | Late =   0"));
-
-    // Law of the frame: pressing F5 disables the pacer on that very frame.
-    app.hold(Key::F5);
-    assert!(!app.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer =   off | Late =   -"));
-    // Holding F5 doesn't toggle it again.
-    app.wait(0.5);
-    assert!(!app.frame_pacer());
-    app.release_key(Key::F5);
-    assert!(!app.frame_pacer());
-
-    // Pressing F5 again re-enables it on that very frame.
-    app.hold(Key::F5);
-    assert!(app.frame_pacer());
-    assert!(app.ui.perf_bar_text().unwrap().contains("Pacer = 116.0 | Late =   0"));
-}
-
 // A held key doesn't repeat, so holding S down toggles once.
 #[test]
 fn holding_a_key_down_does_not_do_it_again() {
     let mut input = Input::default();
-    input.begin(0.0, &[Event::KeyPressed(Key::S), Event::KeyPressed(Key::F2), Event::KeyPressed(Key::F5)]);
+    input.begin(0.0, &[Event::KeyPressed(Key::S), Event::KeyPressed(Key::F2)]);
     assert!(toggles_stationary(&input));
     assert!(InfoCard::toggled(&input));
-    assert!(toggles_frame_pacer(&input));
 
     let mut app = car();
     app.hold(Key::S).wait(1.0).release_key(Key::S);
@@ -82,11 +58,11 @@ fn holding_a_key_down_does_not_do_it_again() {
 #[test]
 fn other_keys_do_nothing() {
     let mut app = car();
-    // Esc doesn't quit, and the others are no shortcuts.
-    for key in [Key::V, Key::ESCAPE, Key::SPACE, Key::ENTER, Key::F3, Key::D] {
+    // Esc doesn't quit, and the others are no shortcuts, F5 included, which
+    // switched the frame pacer before it was always on.
+    for key in [Key::V, Key::ESCAPE, Key::SPACE, Key::ENTER, Key::F3, Key::F5, Key::D] {
         app.key(key);
         assert!(app.program.text_shown, "{}", key.name());
         assert!(!app.program.stationary, "{}", key.name());
-        assert!(app.frame_pacer(), "{}", key.name());
     }
 }

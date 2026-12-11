@@ -13,14 +13,13 @@ use crate::settings::SceneSettings;
 pub const NAME: &str = "Spinning Car Test 2";
 pub const DESCRIPTION: &str = "A car moving at 8 units and turning at 90 degrees per second";
 
-// What a frame's input means: F2, S, F5, and the frame's time, which places
+// What a frame's input means: F2, S, and the frame's time, which places
 // the car. The tick comes after the toggles, so the frame that presses S
 // places the car with the new state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Message {
     ToggleText,
     ToggleStationary,
-    ToggleFramePacer,
     // Seconds since the program started.
     Tick(f64),
 }
@@ -67,18 +66,14 @@ impl Program for SpinningCar {
         if controls::toggles_stationary(ui.input()) {
             messages.push(Message::ToggleStationary);
         }
-        if controls::toggles_frame_pacer(ui.input()) {
-            messages.push(Message::ToggleFramePacer);
-        }
         messages.push(Message::Tick(ui.time()));
         messages
     }
 
-    fn update(&mut self, message: Message, ui: &mut Context<Message>) {
+    fn update(&mut self, message: Message, _ui: &mut Context<Message>) {
         match message {
             Message::ToggleText => self.text_shown = !self.text_shown,
             Message::ToggleStationary => self.stationary = !self.stationary,
-            Message::ToggleFramePacer => ui.toggle_frame_pacer(),
             Message::Tick(seconds) => self.placement = car_placement(seconds, self.stationary),
         }
     }
@@ -93,7 +88,7 @@ impl Program for SpinningCar {
                     title: NAME,
                     description: DESCRIPTION,
                     rows: &[("Car", car)],
-                    keys: &[("S", "Stationary car"), ("F5", "Frame pacer")],
+                    keys: &[("S", "Stationary car")],
                 },
             );
         }

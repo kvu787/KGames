@@ -93,7 +93,7 @@ fn a_step_that_points_at_a_widget_the_frame_did_not_show_fails() {
 
 #[test]
 fn expectations_match_what_they_name() {
-    let state = json::parse(r#"{ "Volume": 50.0000001, "Name": "Ada", "List": [1, 2], "Interface": { "Pointer": null, "FramePacer": true } }"#).unwrap();
+    let state = json::parse(r#"{ "Volume": 50.0000001, "Name": "Ada", "List": [1, 2], "Interface": { "Pointer": null, "CursorMode": "GameInput" } }"#).unwrap();
     let check = |expected: &str| {
         let mut mismatches = Vec::new();
         compare(&json::parse(expected).unwrap(), &state, &mut String::new(), &mut mismatches);
@@ -101,7 +101,7 @@ fn expectations_match_what_they_name() {
     };
     assert!(check(r#"{ "Volume": 50, "Interface": { "Pointer": null } }"#).is_empty());
     assert_eq!(check(r#"{ "Name": "Grace" }"#), vec![r#"Name is "Ada", not "Grace""#.to_string()]);
-    assert_eq!(check(r#"{ "Interface": { "FramePacer": null } }"#).len(), 1);
+    assert_eq!(check(r#"{ "Interface": { "CursorMode": null } }"#).len(), 1);
     assert_eq!(check(r#"{ "Missing": 1 }"#), vec!["Missing is missing".to_string()]);
     assert_eq!(check(r#"{ "List": [1] }"#).len(), 1);
 }

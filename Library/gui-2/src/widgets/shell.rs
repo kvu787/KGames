@@ -22,8 +22,7 @@
 // present, is a dash where its last digit goes, and one too wide for its
 // field fills it with #. Without input latency, the bar says why at its end,
 // after Late, so that the stats before it stay in place when it comes and
-// goes. What it says changes every frame (application/performance.rs), and
-// Pacer on the frame that Context::toggle_frame_pacer switches it.
+// goes. What it says changes every frame (application/performance.rs).
 //
 // Its right end has the window's buttons, for its cursor mode and closing
 // (widgets/buttons.rs). The text stops 2 pixels before them, at

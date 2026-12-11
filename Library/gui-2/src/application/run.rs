@@ -27,9 +27,10 @@
 // Each frame gets to NVIDIA's limiter at the cap a little before it can let
 // it go, and the limiter lets it go at its interval, so frames come at the
 // cap.
-// Without the pacer, as Context::toggle_frame_pacer switches it, or in a
-// scripted or --no-activate run, the loop waits for DXGI and messages,
-// without spinning, at most a frame a refresh.
+// The pacer is always on, and can't be switched off. In a scripted or
+// --no-activate run, or on a display whose refresh rate isn't known, the
+// loop waits for DXGI and messages instead, without spinning, at most a
+// frame a refresh.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -172,7 +173,6 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         gpu: gpu.name.clone(),
         display: display.identifier.clone(),
         display_name: display.name.clone(),
-        frame_pacer: true,
         pacer_rate: pacer.as_ref().map(Pacer::rate),
         cursor_mode: common.cursor,
         scripted,
@@ -233,7 +233,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // notification shows over the window, a frame gets to the screen at
         // the next refresh, whenever the driver let it go, and the next frame
         // is due the cap's interval after the last one's time instead.
-        let pacing = pacer.is_some() && ui.frame_pacer();
+        let pacing = pacer.is_some();
         if pacing
             && let Some(pacer) = &mut pacer
             && pacer.showing()
@@ -311,21 +311,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         }
         window.set_cursor_mode(ui.cursor_mode());
         let mut closed = false;
-        let mut pacer_changed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
-                Request::ToggleFramePacer => pacer_changed = true,
                 Request::Close => closed = true,
-            }
-        }
-        if pacer_changed {
-            if let Some(pacer) = &mut pacer {
-                pacer.restart();
-            }
-            if ui.pacing().is_none()
-                && let Some(performance) = &mut ui.performance
-            {
-                performance.clear_late();
             }
         }
         // Ctrl+Shift+Alt+F12 quits, once the frame has had the input that

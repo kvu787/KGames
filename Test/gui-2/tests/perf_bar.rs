@@ -13,7 +13,7 @@ use gui_2::performance::{LatencyState, Performance, Summary};
 use gui_2::tokens::{LINE, PADDING, WINDOW_WIDTH};
 use gui_2::widgets::buttons::buttons_left;
 use gui_2::widgets::shell::{FLIP_WIDTH, LEAD, MODE_WIDTH, SEPARATOR, bar_height, columns, content_top, divider_columns, perf_bar_sections, perf_bar_text};
-use gui_2::{Color, Context, Fonts, Headless, Key, PixelRect, Program, Quad, Tree, Ui};
+use gui_2::{Color, Context, Fonts, Headless, PixelRect, Program, Quad, Tree, Ui};
 use present_timing::PresentMode;
 
 fn starting() -> Summary {
@@ -282,38 +282,6 @@ fn the_text_stops_in_whole_characters_2_pixels_before_the_buttons() {
     assert!(last.right as f32 <= stop && last.right as f32 + advance > stop, "{last:?} doesn't stop at {stop}");
     let shown = app.ui.perf_bar_text().unwrap().bytes().take(columns(&fonts, WINDOW_WIDTH)).filter(|character| *character != b' ' && *character != b'|').count();
     assert_eq!(glyphs.len(), shown);
-}
-
-// Context::toggle_frame_pacer switches the frame pacer, which the bar says on
-// that very frame (law of the frame).
-#[test]
-fn the_bar_says_the_pacer_from_the_frame_that_switches_it() {
-    struct TogglePacer;
-    impl Program for TogglePacer {
-        type Message = ();
-        fn title(&self) -> String {
-            "TogglePacer".to_string()
-        }
-        fn input(&self, ui: &Ui) -> Vec<()> {
-            if ui.key_pressed(Key::F5) { vec![()] } else { Vec::new() }
-        }
-        fn update(&mut self, (): (), ui: &mut Context<()>) {
-            ui.toggle_frame_pacer();
-        }
-        fn view(&self, _ui: &Ui) -> Tree {
-            Tree::new()
-        }
-    }
-
-    let mut app = Headless::new(TogglePacer);
-    app.set_pacer_rate(Some(116.0)).frame();
-    assert!(app.ui.perf_bar_text().unwrap().contains("| Flip =          - | Pacer = 116.0 | Late =   0"));
-    // Pressing F5 turns Pacer off on that very frame.
-    app.hold(Key::F5);
-    assert!(app.ui.perf_bar_text().unwrap().contains("| Flip =          - | Pacer =   off | Late =   -"));
-    app.release_key(Key::F5);
-    app.hold(Key::F5);
-    assert!(app.ui.perf_bar_text().unwrap().contains("| Flip =          - | Pacer = 116.0 | Late =   0"));
 }
 
 // The error page that a window shows instead of the program in a setup that

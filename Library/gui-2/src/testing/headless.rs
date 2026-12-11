@@ -52,8 +52,6 @@ impl<P: Program> Headless<P> {
             closed: false,
         };
         headless.ui.environment.scripted = true;
-        // With the pacer enabled, as a real run starts out.
-        headless.ui.environment.frame_pacer = true;
         headless.ui.performance = Some(Performance::without_latency("none in a test"));
         headless.run_frame();
         headless
@@ -79,12 +77,6 @@ impl<P: Program> Headless<P> {
     pub fn set_performance(&mut self, performance: Performance) -> &mut Self {
         self.ui.performance = Some(performance);
         self
-    }
-
-    // Whether the frame pacer toggle is on, which a test's frames start with,
-    // as a real run's do, and Context::toggle_frame_pacer switches.
-    pub fn frame_pacer(&self) -> bool {
-        self.ui.frame_pacer()
     }
 
     // Has the frames be as a live run's that paces them at `rate` frames a
@@ -123,10 +115,6 @@ impl<P: Program> Headless<P> {
     fn take_requests(&mut self) {
         for request in std::mem::take(&mut self.ui.requests) {
             match request {
-                // The environment already switched when the request was
-                // made, so the frame that asked says the new setting; a
-                // window would start its pacer again here.
-                Request::ToggleFramePacer => {}
                 Request::Close => self.closed = true,
             }
         }

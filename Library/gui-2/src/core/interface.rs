@@ -35,9 +35,6 @@ pub struct Environment {
     // The display's identifier, like "CVVNY2", and its model.
     pub display: String,
     pub display_name: String,
-    // Whether the frame pacer is enabled, which a program can toggle with
-    // Context::toggle_frame_pacer.
-    pub frame_pacer: bool,
     // The rate that the pacer keeps frames to, in frames a second, in a run
     // that paces them: one in the foreground, not scripted or with
     // --no-activate, on a display whose refresh rate is known. That's
@@ -53,7 +50,6 @@ pub struct Environment {
 // What a program asks of its window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Request {
-    ToggleFramePacer,
     Close,
 }
 
@@ -283,12 +279,6 @@ impl Interface {
         }
     }
 
-    // Switches the frame pacer on or off, from this frame on.
-    pub(crate) fn toggle_frame_pacer(&mut self) {
-        self.environment.frame_pacer = !self.environment.frame_pacer;
-        self.requests.push(Request::ToggleFramePacer);
-    }
-
     // Switches the cursor's mode, as Ctrl+Shift+Alt+F11 and the PerfBar's
     // button do. The frame is drawn in the new mode, which the window takes
     // on before it's presented, but every frame's mouse input is read in one
@@ -316,17 +306,10 @@ impl Interface {
         if self.performance.is_some() { crate::widgets::shell::content_top(&self.fonts) } else { 0.0 }
     }
 
-    // Whether the frame pacer is enabled (even while pacing isn't available
-    // in this run).
-    pub fn frame_pacer(&self) -> bool {
-        self.environment.frame_pacer
-    }
-
-    // The rate that the pacer keeps frames to while it paces them: with the
-    // pacer on, in a run that paces, or None.
+    // The rate that the pacer keeps frames to, in a run that paces them, or
+    // None.
     pub fn pacing(&self) -> Option<f64> {
-        let environment = &self.environment;
-        environment.pacer_rate.filter(|_| environment.frame_pacer)
+        self.environment.pacer_rate
     }
 
     // Which cursor points.
@@ -436,7 +419,6 @@ impl Interface {
         let pointer = self.input.pointer.map_or(Value::Null, |point| Value::from(vec![point.x as f64, point.y as f64]));
         Value::Object(vec![
             ("Size".to_string(), Value::from(vec![self.size.width as f64, self.size.height as f64])),
-            ("FramePacer".to_string(), Value::from(self.environment.frame_pacer)),
             ("CursorMode".to_string(), Value::from(self.environment.cursor_mode.name())),
             ("MouseSensitivity".to_string(), Value::Number(self.input.mouse_sensitivity())),
             ("Pointer".to_string(), pointer),
@@ -497,11 +479,6 @@ impl<M> Context<'_, M> {
     // Sends a message, which is applied after those before it, in this step.
     pub fn send(&mut self, message: M) {
         self.queue.push_back(message);
-    }
-
-    // Switches the frame pacer on or off, from this frame on.
-    pub fn toggle_frame_pacer(&mut self) {
-        self.inner.toggle_frame_pacer();
     }
 
     // Closes the window once the step's messages are applied: the frame's

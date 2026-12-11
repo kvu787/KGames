@@ -8,9 +8,3 @@ use gui_2::{Input, Key};
 pub fn toggles_stationary(input: &Input) -> bool {
     input.key_pressed(Key::S)
 }
-
-// Whether F5 went down in this step, which enables or disables the frame
-// pacer.
-pub fn toggles_frame_pacer(input: &Input) -> bool {
-    input.key_pressed(Key::F5)
-}
