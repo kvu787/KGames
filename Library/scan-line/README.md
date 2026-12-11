@@ -45,10 +45,10 @@ like G-SYNC's, the display waits in the vertical blank until a frame comes, up t
 interval, so a refresh starts when the frame does, and the blank is as long as the wait.
 
 On a 2560 × 1440 monitor at 120 Hz, the scanout is in the vertical blank for 0.47 ms of each 8.33 ms
-refresh, without a wait. The driver's flip queue log, which
-[Library/present-timing](../present-timing/README.md#the-flip-queue-log) reads, says that the
-display took a frame 0.45 to 0.47 ms before the first line of the refresh that shows it: at the
-blank's start, or as a wait ends.
+refresh, without a wait.
+[Library/present-timing](../present-timing/README.md#screen-times-and-g-sync)'s screen times,
+PresentMon's, are 0.30 to 0.38 ms before the first line of the refresh that shows the frame, about
+0.1 ms after the display took it, at the blank's start, or as a wait ended.
 
 A call takes about 9 microseconds, so with the wait between calls, most edges are known to within
 20. But the call that would see a blank's start often takes 0.1 ms, held up by the display's

@@ -8,9 +8,9 @@ and 0.1 ms more. Each frame then gets to NVIDIA's frame rate limiter a little be
 let it go, and the limiter lets it go at its interval, so frames come at the cap, and the input that
 each read is only a little older than it could be. When the waitable signals is the only thing that
 changes from frame to frame. On SpinningCarTest2, with the NVIDIA settings below, frames come 116.0
-a second, and the PerfBar's input latency is 5.2 ms, against 12.8 ms without the pacer, as measured
-while it could still be switched off. It's always on now: nothing switches it off. It needs G-SYNC,
-and the NVIDIA settings below, which nothing checks.
+a second, and the PerfBar's input latency is 5.3 ms, about 7.6 ms less than without the pacer, as
+measured while it could still be switched off. It's always on now: nothing switches it off. It needs
+G-SYNC, and the NVIDIA settings below, which nothing checks.
 
 ## NVIDIA's settings
 
@@ -117,11 +117,14 @@ much, and frames come under the cap.
 
 With a shorter worst frame time, more frames get there late. With a longer one, each frame waits in
 the limiter longer, and its input is older by as much, and more of them come too soon for the
-display (see [Frames that come too soon for the
-display](#frames-that-come-too-soon-for-the-display)). Over two runs of 30 seconds of each, with the
-0.1 ms grace, with the latency for input that comes evenly, from it to the frame's screen time, as
-the PerfBar's, and the share of frames whose `Present` returned over 9 ms after the last one's, at
-least 0.38 ms later than the cap's interval:
+display (see
+[Frames that come too soon for the display](#frames-that-come-too-soon-for-the-display)). Over two
+runs of 30 seconds of each, with the 0.1 ms grace, with the latency for input that comes evenly,
+from it to the frame's screen time, as the PerfBar's, and the share of frames whose `Present`
+returned over 9 ms after the last one's, at least 0.38 ms later than the cap's interval. The input
+latencies here, and in the sections below, are from when PresentTiming took screen times from the
+driver's flip queue log, about 0.1 ms before PresentMon's, which it takes now, so the PerfBar now
+says about 0.1 ms more (see [Results](#results)):
 
 | Worst frame time | Next frame after the waitable | Frames a second  | Over 9 ms apart | Input latency   | Mid-refresh |
 | ---------------- | ----------------------------- | ---------------- | --------------- | --------------- | ----------- |
@@ -217,9 +220,20 @@ back with focus. With the last pacer, which timed the frames that Windows compos
 Windows composed the window's frames with it behind another, which came 116.0 a second, and switched
 back, its latency was 4.8 ms again.
 
+The screen times and the latencies above are the driver's flip queue log's, which PresentTiming took
+then. With PresentMon's, which it takes now, over three runs of 10 to 15 seconds each in the
+foreground, frames came 116.0 a second, the screen times were 0.35 ms before the first line (0.30 to
+0.38 ms for the 5th to 95th percentiles), and the input latency was 5.20 to 5.31 ms, against 0.45 ms
+and 5.14 to 5.16 ms for the last build, run the same way right after.
+
+With a window on the same display in front of it, with focus, the display still took the frames in
+an overlay plane, but without G-SYNC, at its fixed 120 Hz, so the pacer timed them as frames that
+Windows composes, and they came 77.5 to 78.6 a second, most of them 2 refreshes apart, with either
+screen time.
+
 ## Checking it
 
-The PerfBar says `Pacer = 116.0` and `Late = 0`, and an input latency of about 5.2 ms, about 8 ms
+The PerfBar says `Pacer = 116.0` and `Late = 0`, and an input latency of about 5.3 ms, about 7.6 ms
 less than without the pacer. [FrameTimes](../Program/frame-times/README.md) measures a running
 program's frames, and with `--scan-line`, checks its screen times against the display's scan line:
 
@@ -228,7 +242,7 @@ cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-li
 ```
 
 With the pacer, the frames and the refreshes should both be 8.62 ms apart, 116.0 a second, and
-nearly every screen time at a refresh, 0.45 ms before its first line.
+nearly every screen time at a refresh, 0.35 ms before its first line.
 
 A script that tests a program with keys that it sends with `SendInput` should send one that the
 program ignores first, like Shift: GameInput connects a keyboard for sent keys as the first one

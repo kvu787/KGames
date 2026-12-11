@@ -46,12 +46,11 @@ Measuring AceCombat8.exe, process 1234, for 10 seconds.
 | Present mode    | How most of the presents reached the screen, one of PresentTiming's present      |
 |                 | modes, like a composed flip, or a legacy flip in fullscreen exclusive mode       |
 
-A frame time is the time from one frame on the screen to the next: the difference between the
-screen times of two presents in a row that reached the screen, which PresentTiming gives on the
-performance counter: the driver's flip queue log's, or PresentMon's. A present that never reached
-the screen, like one that a newer one replaced before the display took it, doesn't count. So a game
-that presents faster than the display refreshes, without tearing, has the display's frame times, not
-its own.
+A frame time is the time from one frame on the screen to the next: the difference between the screen
+times of two presents in a row that reached the screen, which PresentTiming gives on the performance
+counter, as PresentMon times them. A present that never reached the screen, like one that a newer
+one replaced before the display took it, doesn't count. So a game that presents faster than the
+display refreshes, without tearing, has the display's frame times, not its own.
 
 The mean, the median and the frames a second say how fast the game runs. The 99th percentile, the
 maximum and the stutters say how smoothly, and they're what something running next to it changes
@@ -67,10 +66,10 @@ change. It finds when each refresh's vertical blank started and when its first l
 each screen time against the first line that follows it, and prints something like:
 
 ```text
-  Refreshes        1202, 8.33 ms apart (median)
-  At a refresh     1180, 0.47 ms before its first line (median), 0.45 to 0.48 ms (5th to 95th percentile)
-  Mid-refresh      0
-  Unchecked        18
+  Refreshes        1740, 8.62 ms apart (median)
+  At a refresh     1674, 0.35 ms before its first line (median), 0.30 to 0.38 ms (5th to 95th percentile)
+  Mid-refresh      1
+  Unchecked        63
 ```
 
 | Line           | What it is                                                                        |
@@ -87,11 +86,13 @@ each screen time against the first line that follows it, and prints something li
 |                | Windows held up the reads, or outside the refreshes that FrameTimes saw           |
 
 With vertical sync, every screen time is at a refresh, and it's the time from it to the first line
-that's the same each time: the rest of the vertical blank. On a 2560 × 1440 monitor at 120 Hz,
-that's 0.45 to 0.47 ms, with G-SYNC or without. A screen time milliseconds before the refresh that
-showed its frame, like PresentMon's with G-SYNC at the display's highest rate (see
-[The flip queue log](../../Library/present-timing/README.md#the-flip-queue-log)), is mid-refresh.
-Without vertical sync, frames that tear are mid-refresh too.
+that's the same each time: the rest of the vertical blank, less the 0.1 ms or so that Windows takes
+to hear that the display took the frame. On a 2560 × 1440 monitor at 120 Hz, that's 0.30 to 0.38 ms,
+with G-SYNC or without. A screen time milliseconds before the refresh that showed its frame, like
+PresentMon's with G-SYNC at the display's highest rate, which the NVIDIA settings that KGames needs
+rule out (see
+[Screen times and G-SYNC](../../Library/present-timing/README.md#screen-times-and-g-sync)), is
+mid-refresh. Without vertical sync, frames that tear are mid-refresh too.
 
 A blank's start is known to within 0.25 ms, as the display's interrupt there often holds up the
 reading that would see it, and a first line to within 50 microseconds. A screen time up to 0.1 ms

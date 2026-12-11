@@ -484,11 +484,11 @@ and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by t
 is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
 it at once, and gets to NVIDIA's frame rate limiter at the cap a little before it can let it go, and
 after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
-Max Frame Rate at 116, frames come 116.0 a second, and the input latency is 5.2 ms with the pacer,
-and 12.8 ms without it. While Windows composes the window's frames, at the display's fixed
-refreshes, the next is due the cap's interval after the last instead. The pacer is always on, and
-nothing switches it off: in a scripted or `--no-activate` run, or on a display whose refresh rate
-isn't known, the loop waits for DXGI and messages instead.
+Max Frame Rate at 116, frames come 116.0 a second, and the input latency is 5.3 ms with the pacer,
+about 7.6 ms less than without it. While Windows composes the window's frames, at the display's
+fixed refreshes, the next is due the cap's interval after the last instead. The pacer is always on,
+and nothing switches it off: in a scripted or `--no-activate` run, or on a display whose refresh
+rate isn't known, the loop waits for DXGI and messages instead.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
@@ -565,22 +565,22 @@ the next frame that does, as that's when they first show. Readings that no frame
 seconds are dropped.
 
 The screen time comes from Windows' own events about presents, through
-[Library/present-timing](../present-timing/README.md): with Windows 11's hardware flip queue, the
-driver's own log of when the display started showing the frame, and otherwise when Windows heard
-that it did, as PresentMon reads it. They're the same to within a tenth of a millisecond, except
-with G-SYNC and frames at the display's maximum rate, where NVIDIA's driver says that a frame is
-shown up to a refresh before the display takes it, so PresentMon's latency is that much too low,
-and the PerfBar's isn't. The input latency isn't PresentMon's `MsAllInputToPhotonLatency`, though,
-which starts at the newest input that a frame took. In Windows' cursor mode, it's still the frames'
-latency, which show what the mice did to the program: Windows' cursor itself moves without waiting
-for a frame, which the PerfBar doesn't measure.
+[Library/present-timing](../present-timing/README.md), which reads it as PresentMon does: when
+Windows heard that the display took the frame, about 0.1 ms after it did. With G-SYNC and frames at
+the display's highest rate, NVIDIA's driver says that a frame is shown up to a refresh before the
+display takes it, which would make the latency that much too low, but NVIDIA's Max Frame Rate, which
+KGames needs (see [Prerequisites](../../README.md#prerequisites)), keeps frames under it. The input
+latency isn't PresentMon's `MsAllInputToPhotonLatency`, though, which starts at the newest input
+that a frame took. In Windows' cursor mode, it's still the frames' latency, which show what the mice
+did to the program: Windows' cursor itself moves without waiting for a frame, which the PerfBar
+doesn't measure.
 
-What it leaves out is what software can't see: the time before Windows gets the device's report,
-in the device and on its way, and after the display takes the frame: the rest of its vertical blank
-before the frame's first line, 0.45 to 0.47 ms on a 2560 × 1440 monitor at 120 Hz, then scanout
-reaching the part of the screen you look at, and the display's own processing and response. With
-tearing, the display takes a frame mid-refresh, where it shows from the tear down, so the screen time
-is when the frame starts to show anywhere. [FrameTimes](../../Program/frame-times/README.md#the-scan-line)
+What it leaves out is what software can't see: the time before Windows gets the device's report, in
+the device and on its way, and after the screen time: the rest of the vertical blank before the
+frame's first line, 0.30 to 0.38 ms on a 2560 × 1440 monitor at 120 Hz, then scanout reaching the
+part of the screen you look at, and the display's own processing and response. With tearing, the
+display takes a frame mid-refresh, where it shows from the tear down, so the screen time is when the
+frame starts to show anywhere. [FrameTimes](../../Program/frame-times/README.md#the-scan-line)
 checks the screen times against the display's scan line.
 
 Reading Windows' events about presents needs an elevated administrator, or the
