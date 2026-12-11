@@ -2,14 +2,14 @@
 
 [Library/gui-2](../Library/gui-2/README.md)'s main loop paces its frames for G-SYNC. It starts each
 frame a fixed time after DXGI's frame latency waitable object says that the last one got to the
-screen, 8.02 ms on a 120 Hz display: the interval of NVIDIA's cap for G-SYNC, 116 frames a second,
-less 0.5 ms, which the pacer counts as the longest that a frame takes from its start to the screen,
+screen, 7.62 ms on a 120 Hz display: the interval of NVIDIA's cap for G-SYNC, 116 frames a second,
+less 0.9 ms, which the pacer counts as the longest that a frame takes from its start to the screen,
 and 0.1 ms more. Each frame then gets to NVIDIA's frame rate limiter a little before the limiter can
-let it go, and the limiter lets it go at its interval, so frames come close to the cap, and the
-input that each read is only a little older than it could be. When the waitable signals is the only
-thing that changes from frame to frame. On SpinningCarTest2, with the NVIDIA settings below, frames
-come about 115.5 a second, and the PerfBar's input latency is 4.8 ms, against 116.0 a second and
-12.8 ms without the pacer. As a program starts, it checks that its display has a variable refresh
+let it go, and the limiter lets it go at its interval, so frames come at the cap, and the input that
+each read is only a little older than it could be. When the waitable signals is the only thing that
+changes from frame to frame. On SpinningCarTest2, with the NVIDIA settings below, frames come 116.0
+a second, with the pacer and without it, and the PerfBar's input latency is 5.2 ms with it, and
+12.8 ms without it. As a program starts, it checks that its display has a variable refresh
 rate, which the pacer needs, and exits if it doesn't.
 
 ## NVIDIA's settings
@@ -56,7 +56,7 @@ t_{next} = t_{screen} + \frac{1}{R} - d_{worst} - g
 $$
 
 where `R` is NVIDIA's cap for G-SYNC with vertical sync, as its Reflex and Ultra Low Latency modes
-set it, for a display at `r` Hz, `d_worst` is 0.5 ms, which the pacer counts as the longest that a
+set it, for a display at `r` Hz, `d_worst` is 0.9 ms, which the pacer counts as the longest that a
 frame takes from its start to the screen, and `g` is a grace of 0.1 ms:
 
 $$
@@ -104,33 +104,34 @@ one's time instead, 116 a second.
 
 ### The worst frame time
 
-SpinningCarTest2's frames take a little longer than 0.5 ms. From a frame's start to the waitable's
-signal took 0.64 ms (the median), 0.90 ms for the 95th percentile, and 1.14 ms for the 99th, against
-the 0.6 ms that the pacer leaves with the grace. The frame after one that took longer gets to the
-limiter after the limiter could let it go, and comes later than the cap's interval after the last,
-by as much. Most come less than 0.1 ms later: 74% to 83% of the frames came 8.52 to 8.72 ms after
-the last. So frames come about 115.5 a second, not 116.
+0.9 ms is longer than most of SpinningCarTest2's frames take: from a frame's start to the waitable's
+signal took 0.64 ms (the median), 0.90 ms for the 95th percentile, and 1.14 ms for the 99th. The
+limiter starts its interval when it lets a frame go, inside `Present`, before the waitable signals,
+so the time that the pacer leaves before the limiter can let the next frame go has to cover the rest
+of the last frame's way to the screen, and the next frame's way to `Present`. A frame that gets
+there after the limiter could let it go comes later than the cap's interval after the last, by as
+much, and frames come under the cap.
 
-With a longer worst frame time, frames get to the limiter sooner, and more of them come at the cap,
-but each waits in the limiter longer, and its input is older by as much. Past 0.8 ms or so, more of
-them also come too soon for the display (see [Frames that come too soon for the
-display](#frames-that-come-too-soon-for-the-display)). Over 30 seconds of each, with the 0.1 ms
-grace, with the latency for input that comes evenly, from it to the frame's screen time, as the
-PerfBar's:
+With a shorter worst frame time, more frames get there late. With a longer one, each frame waits in
+the limiter longer, and its input is older by as much, and more of them come too soon for the
+display (see [Frames that come too soon for the
+display](#frames-that-come-too-soon-for-the-display)). Over two runs of 30 seconds of each, with the
+0.1 ms grace, with the latency for input that comes evenly, from it to the frame's screen time, as
+the PerfBar's, and the share of frames whose `Present` returned over 9 ms after the last one's, at
+least 0.38 ms later than the cap's interval:
 
-| Worst frame time | Next frame after the waitable | Frames a second | Input latency   | Mid-refresh |
-| ---------------- | ----------------------------- | --------------- | --------------- | ----------- |
-| 0.5 ms           | 8.02 ms                       | 115.0 to 115.6  | 4.80 to 4.92 ms | 1 to 2      |
-| 0.6 ms           | 7.92 ms                       | 115.8           | 4.91 ms         | 0           |
-| 0.7 ms           | 7.82 ms                       | 115.9           | 4.96 ms         | 1 to 2      |
-| 0.8 ms           | 7.72 ms                       | 115.9           | 5.07 ms         | 2           |
-| 1.0 ms           | 7.52 ms                       | 116.0           | 5.27 ms         | 11          |
-| 1.2 ms           | 7.32 ms                       | 116.0           | 5.46 ms         | 32          |
+| Worst frame time | Next frame after the waitable | Frames a second  | Over 9 ms apart | Input latency   | Mid-refresh |
+| ---------------- | ----------------------------- | ---------------- | --------------- | --------------- | ----------- |
+| 0.5 ms           | 8.02 ms                       | 115.38 to 115.75 | 0.9% to 3.1%    | 4.79 to 4.84 ms | 0 to 2      |
+| 0.8 ms           | 7.72 ms                       | 115.98 to 115.99 | 0.2%            | 5.06 ms         | 2 to 3      |
+| 0.9 ms           | 7.62 ms                       | 116.00           | 0% to 0.1%      | 5.15 ms         | 4 to 7      |
+| 1.0 ms           | 7.52 ms                       | 115.96 to 116.01 | 0.1% to 0.3%    | 5.25 to 5.26 ms | 3 to 6      |
+| 1.1 ms           | 7.42 ms                       | 116.01           | 0.1%            | 5.35 to 5.36 ms | 8 to 14     |
 
-The 0.5 ms row is three runs. The 0.6 ms row is 0.5 ms with a grace of 0.2 ms, and the 0.7 ms row
-two runs, one of them 0.5 ms with a grace of 0.3 ms, which start frames at the same time. With
-0.5 ms and no grace, frames came 113.6 a second, and with the frames due to get to the limiter
-0.1 ms after it could let them go, 112.0.
+0.9 ms is the shortest that kept frames at 116.00 a second in both runs, for 0.35 ms more input
+latency than 0.5 ms. With 0.5 ms and no grace, frames came 113.6 a second, and with the frames due
+to get to the limiter 0.1 ms after it could let them go, 112.0. A program whose frames take longer
+than SpinningCarTest2's would need a longer worst frame time.
 
 ### Why the worst frame time is a constant
 
@@ -158,7 +159,8 @@ With a test build, over 30 seconds of each:
 
 | Design                                                  | Frames a second | Input latency   | Mid-refresh |
 | ------------------------------------------------------- | --------------- | --------------- | ----------- |
-| The pacer: 8.02 ms after the waitable                   | 115.0 to 115.6  | 4.80 to 4.92 ms | 1 to 2      |
+| The pacer: 7.62 ms after the waitable                   | 116.0           | 5.15 ms         | 4 to 7      |
+| 8.02 ms after the waitable                              | 115.0 to 115.8  | 4.79 to 4.92 ms | 0 to 2      |
 | 8.02 ms after `Present` returns                         | 116.0           | 4.96 ms         | 9           |
 | The last pacer: from the quickest of 8, 0.1 ms late     | 112.9           | 4.89 ms         | 1           |
 | No pacer, only NVIDIA's limiter                         | 116.0           | 12.7 ms         | 20          |
@@ -172,7 +174,8 @@ and their present, over 15 seconds of each, the frames a second, and how many ca
 
 | Design                          | 5 ms slower, 1 a second | 0.5 ms slower, every third |
 | ------------------------------- | ----------------------- | -------------------------- |
-| The pacer                       | 114.6, 0                | 113.2, 0                   |
+| The pacer: 0.9 ms               | 115.2, 4                | 115.7, 3                   |
+| 0.5 ms worst frame time         | 114.6, 0                | 113.2, 0                   |
 | 0.7 ms worst frame time         | 115.1, 0                | 114.8, 2                   |
 | 1.0 ms worst frame time         | 115.3, 16               | 115.9, 3                   |
 | 8.02 ms after `Present` returns | 115.4, 45               | 114.9, 16                  |
@@ -180,10 +183,10 @@ and their present, over 15 seconds of each, the frames a second, and how many ca
 | No pacer                        | 116.0, 18               | 116.0, 12                  |
 
 A paced frame after a slow one starts as much later, so a 5 ms slow frame each second costs about
-0.6 frames a second, and with every third frame 0.5 ms slower, the frame after each slow one is
-about 0.5 ms late. Without the pacer, frames wait about 8 ms in the limiter, which covers them, at
-12.7 ms of input latency. With slow frames, the pacer's input latency was the lowest of these:
-4.93 ms and 5.09 ms.
+0.8 frames a second, and with every third frame 0.5 ms slower, the frame after each slow one is
+late by the part of it that the worst frame time doesn't cover. Without the pacer, frames wait about
+8 ms in the limiter, which covers them, at 12.7 ms of input latency. With the slow frames, the
+pacer's input latency was 5.25 ms and 5.19 ms.
 
 ## Checking for a variable refresh rate
 
@@ -226,27 +229,26 @@ circles, switching the pacer with `F5`. The frames and the screen times are Fram
 
 | Setup          | Seconds | Frames a second | Frame interval, median and maximum | Refreshes apart | Mid-refresh | Late | Input latency |
 | -------------- | ------- | --------------- | ---------------------------------- | --------------- | ----------- | ---- | ------------- |
-| Pacer on       | 15      | 115.5           | 8.63 ms, 9.40 ms                   | 8.63 ms         | 0           | 0    | 4.9 ms        |
-| Pacer off      | 10      | 116.0           | 8.62 ms, 9.37 ms                   | 8.62 ms         | 7           | -    | 12.8 ms       |
-| Pacer on again | 15      | 115.6           | 8.63 ms, 9.35 ms                   | 8.63 ms         | 0           | 0    | 4.8 ms        |
+| Pacer on       | 15      | 116.0           | 8.62 ms, 9.42 ms                   | 8.62 ms         | 0           | 0    | 5.2 ms        |
+| Pacer off      | 10      | 116.0           | 8.62 ms, 17.54 ms                  | 8.62 ms         | 5           | -    | 12.8 ms       |
+| Pacer on again | 15      | 116.0           | 8.62 ms, 9.87 ms                   | 8.62 ms         | 0           | 0    | 5.2 ms        |
 
-With the pacer, a mouse's readings come evenly through each 8.65 ms, so they wait for the next
-frame's start 4.3 ms on average, and the frame reaches the screen about 0.5 ms after it starts:
-4.8 ms. In every setup, the screen times were 0.45 ms before the first line of the refresh that
-showed them (0.43 to 0.46 ms for the 5th to 95th percentiles), the rest of the vertical blank. A
-frame that came mid-refresh waited for the scanout's end, a fraction of a millisecond, and didn't
-tear.
+With the pacer, a mouse's readings come evenly through each 8.62 ms, so they wait for the next
+frame's start 4.3 ms on average, and the frame reaches the screen about 0.9 ms after it starts, most
+of it waiting in the limiter: 5.2 ms. Without the pacer, one frame came 17.54 ms after the last. In
+every setup, the screen times were 0.45 ms before the first line of the refresh that showed them
+(0.43 to 0.46 ms for the 5th to 95th percentiles), the rest of the vertical blank. A frame that came
+mid-refresh waited for the scanout's end, a fraction of a millisecond, and didn't tear.
 
-The check passed in each start, in its first second with focus. After Alt+Tab to a window on
-another display, the display still took the window's frames in an overlay plane, and the pacer kept
-them to 115.7 a second, at 4.7 ms, and 115.6 a second, at 4.8 ms, back with focus. With the last
-pacer, which timed the frames that Windows composes as this one does, Windows composed the window's
-frames with it behind another, which came 116.0 a second, and switched back, its latency was 4.8 ms
-again. With G-SYNC
-off for the display, the check's refreshes were 8.33 ms apart, a whole refresh interval, and the
-PerfBar said `Flip = at refresh` and `Late = 6` during it. The program exited after its second,
-three times out of three, with an earlier pacer and the earlier rule, which fails such refreshes as
-the rule above does, and `HumanRun.cmd`'s window said why, and waited for a key:
+The check passed in each start, in its first second with focus. After Alt+Tab to a window on another
+display, the display still took the window's frames in an overlay plane, and the pacer kept them to
+116.0 a second, at 5.3 ms, and 116.0 a second, at 5.2 ms, back with focus. With the last pacer,
+which timed the frames that Windows composes as this one does, Windows composed the window's frames
+with it behind another, which came 116.0 a second, and switched back, its latency was 4.8 ms again.
+With G-SYNC off for the display, the check's refreshes were 8.33 ms apart, a whole refresh interval,
+and the PerfBar said `Flip = at refresh` and `Late = 6` during it. The program exited after its
+second, three times out of three, with an earlier pacer and the earlier rule, which fails such
+refreshes as the rule above does, and `HumanRun.cmd`'s window said why, and waited for a key:
 
 ```text
 SpinningCarTest2: It needs a variable refresh rate, like G-SYNC, on 9XH36C (PA278QGV), which it checks as it starts: as it drew 100 frames a second, the display refreshed every 8.33 ms (the median), not with each frame, every 10.00 ms. Turn on G-SYNC for this display in the NVIDIA app or the NVIDIA Control Panel, for full screen mode, and run it again.
@@ -270,8 +272,8 @@ display's scan line:
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary
 ```
 
-With the pacer, the frames and the refreshes should both be about 8.63 ms apart, about 115.5 a
-second, and nearly every screen time at a refresh, 0.45 ms before its first line.
+With the pacer, the frames and the refreshes should both be 8.62 ms apart, 116.0 a second, and
+nearly every screen time at a refresh, 0.45 ms before its first line.
 
 A script that tests a program with keys that it sends with `SendInput` should send one that the
 program ignores first, like Shift: GameInput connects a keyboard for sent keys as the first one
