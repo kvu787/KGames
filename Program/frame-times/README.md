@@ -71,7 +71,6 @@ each screen time against the first line that follows it, and prints something li
   At a refresh     1180, 0.47 ms before its first line (median), 0.45 to 0.48 ms (5th to 95th percentile)
   Mid-refresh      0
   Unchecked        18
-  Flip queue log   1180 of the 1180 checked
 ```
 
 | Line           | What it is                                                                        |
@@ -86,7 +85,6 @@ each screen time against the first line that follows it, and prints something li
 |                | time that's wrong                                                                 |
 | Unchecked      | Screen times next to an edge that the readings don't place well enough, when      |
 |                | Windows held up the reads, or outside the refreshes that FrameTimes saw           |
-| Flip queue log | How many of the checked screen times came from the driver's flip queue log        |
 
 With vertical sync, every screen time is at a refresh, and it's the time from it to the first line
 that's the same each time: the rest of the vertical blank. On a 2560 × 1440 monitor at 120 Hz,

@@ -283,9 +283,9 @@ const SHARP: i64 = 20_000;
 // milliseconds before it, doesn't need to be known to within.
 const BLURRY: i64 = 4_000;
 // How long before a vertical blank's start, at the earliest that it can be, a
-// screen time can be, and still be at its refresh: 0.1 ms. At the display's
-// highest rate, the driver's flip queue log says that a refresh starts within
-// a few microseconds of the blank, either side.
+// screen time can be, and still be at its refresh: 0.1 ms, more than the
+// readings' error, and far less than the milliseconds by which a wrong time,
+// like PresentMon's with G-SYNC at the display's highest rate, is early.
 const MARGIN: i64 = 10_000;
 
 // A spread of times, in milliseconds.
@@ -328,9 +328,6 @@ pub struct ScanLineSummary {
     // its readings don't place to within 50 microseconds, or a blank's start
     // to within 0.25 ms.
     pub unchecked: usize,
-    // How many of the checked screen times came from the driver's flip queue
-    // log.
-    pub from_log: usize,
 }
 
 // Checks the screen times of `presents` that reached the screen against a
@@ -352,7 +349,6 @@ pub fn check_screen_times(presents: &[Present], events: &[Event], frequency: i64
         to_first_line: None,
         mid_refresh: 0,
         unchecked: 0,
-        from_log: 0,
     };
     let mut to_first_line = Vec::new();
     for present in presents {
@@ -386,9 +382,6 @@ pub fn check_screen_times(presents: &[Present], events: &[Event], frequency: i64
         } else {
             summary.mid_refresh += 1;
         }
-        if present.flip_log {
-            summary.from_log += 1;
-        }
     }
     summary.to_first_line = Spread::of(&to_first_line);
     summary
@@ -419,10 +412,6 @@ pub fn scan_line_report(summary: &ScanLineSummary) -> String {
         ),
         ("Mid-refresh", summary.mid_refresh.to_string()),
         ("Unchecked", summary.unchecked.to_string()),
-        (
-            "Flip queue log",
-            format!("{} of the {} checked", summary.from_log, summary.at_refresh + summary.mid_refresh),
-        ),
     ];
     let mut text = String::new();
     for (label, value) in lines {
