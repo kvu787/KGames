@@ -4,7 +4,7 @@
 // the driver let it go to the display: the interval of NVIDIA's cap for
 // G-SYNC with vertical sync, R = refresh - refresh² / 3600, 116 frames a
 // second at 120 Hz, less WORST_FRAME_TIME_MS, the longest that a frame takes
-// from its start to the screen, and GRACE_MS more, 8.02 ms at 120 Hz. NVIDIA's
+// from its start to the screen, and GRACE_MS more, 7.62 ms at 120 Hz. NVIDIA's
 // limiter at the cap, which the user sets, lets a frame go no sooner than its
 // interval after the last one, so each frame gets there a little before the
 // limiter can let it go, and the limiter lets it go at its interval: frames
@@ -48,7 +48,10 @@ pub fn capped_rate(refresh_rate: f64) -> f64 {
 
 // The longest that the pacer counts on a frame taking from its start to the
 // screen, in milliseconds: a constant, not measured as the program runs.
-pub const WORST_FRAME_TIME_MS: f64 = 0.5;
+// SpinningCarTest2's frames took 0.64 ms (the median) and 1.14 ms (the 99th
+// percentile) to get to the screen, and with 0.9 ms, frames came exactly 116
+// a second at 120 Hz.
+pub const WORST_FRAME_TIME_MS: f64 = 0.9;
 
 // How much sooner than NVIDIA's limiter can let it go the pacer has each
 // frame get there, on top of WORST_FRAME_TIME_MS, in milliseconds.

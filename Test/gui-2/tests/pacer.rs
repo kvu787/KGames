@@ -35,11 +35,11 @@ fn the_rate_is_nvidia_s_cap_for_g_sync() {
     assert_eq!(pacer.rate(), 116.0);
     assert_eq!(pacer.interval_ticks(), ticks(1000.0 / 116.0));
     assert_eq!(pacer.spin_tail_ticks(), ticks(SPIN_TAIL_MS));
-    assert_eq!(WORST_FRAME_TIME_MS, 0.5);
+    assert_eq!(WORST_FRAME_TIME_MS, 0.9);
     assert_eq!(GRACE_MS, 0.1);
-    // 8.62 ms less 0.5 ms and 0.1 ms: 8.02 ms.
-    assert_eq!(pacer.after_screen_ticks(), pacer.interval_ticks() - ticks(0.6));
-    assert_eq!(pacer.after_screen_ticks(), 80_207);
+    // 8.62 ms less 0.9 ms and 0.1 ms: 7.62 ms.
+    assert_eq!(pacer.after_screen_ticks(), pacer.interval_ticks() - ticks(1.0));
+    assert_eq!(pacer.after_screen_ticks(), 76_207);
 }
 
 #[test]
@@ -160,9 +160,9 @@ fn after_a_quick_frame_the_next_is_due_sooner_than_an_interval_after_it() {
     pacer.shown(ticks(0.32));
     let due = pacer.due().unwrap();
     frame(&mut pacer, 0.1);
-    // It started 0.02 ms after it was due, and the next is due 0.1 + 8.02 ms
-    // after that: 0.48 ms sooner than the cap's 8.62 ms after its time.
-    assert_eq!(pacer.due(), Some(due + interval - ticks(0.48)));
+    // It started 0.02 ms after it was due, and the next is due 0.1 + 7.62 ms
+    // after that: 0.88 ms sooner than the cap's 8.62 ms after its time.
+    assert_eq!(pacer.due(), Some(due + interval - ticks(0.88)));
 }
 
 // While Windows composes the window's frames, the loop doesn't hear when

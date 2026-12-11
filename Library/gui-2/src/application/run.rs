@@ -18,8 +18,8 @@
 // DXGI's queue has room again only once the last frame has gone to the
 // screen. In a run in the foreground, the frame pacer starts each frame a
 // fixed time after DXGI said that the last got to the screen: NVIDIA's cap's
-// interval, 8.62 ms at 120 Hz, less 0.5 ms, the longest that a frame takes
-// to get there, and 0.1 ms more (see application/pacer.rs and
+// interval, 8.62 ms at 120 Hz, less 0.9 ms, the longest that a frame takes
+// to get there, and 0.1 ms more, 7.62 ms (see application/pacer.rs and
 // Documentation/FramePacer.md). The loop waits for DXGI's frame latency
 // waitable object, waking for messages, then sleeps until the frame's time
 // on a high-resolution waitable timer, and spins its last 1.5 ms, then waits
