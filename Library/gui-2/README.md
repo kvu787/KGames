@@ -472,16 +472,17 @@ a display with a variable refresh rate, like G-SYNC, which it checks for as it s
 refresh rate](#variable-refresh-rate)). Its frame pacer then times each frame from when DXGI's frame
 latency waitable object says that the last one got to the screen: the next starts NVIDIA's cap's
 interval after it, for G-SYNC with vertical sync, `R - R² / 3600` frames a second on a display at
-`R` Hz, 116 at 120 Hz, less the quickest that one of the last 8 frames took to get there, and 0.1 ms
-later (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the
-waitable, then sleeps until the frame's time on a high-resolution waitable timer, waking for window
-messages, and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless
-the frame is late. Each frame reaches a display that has finished its last refresh, which starts a
-new one for it at once, and NVIDIA's frame rate limiter at the cap lets it go at once too, so none
-waits, and after a slow one, the next starts later instead of being held: on SpinningCarTest2, with
-NVIDIA's Max Frame Rate at 116, the input latency is 4.7 ms with the pacer, and 12.8 ms without it.
-While Windows composes the window's frames, at the display's fixed refreshes, the next is due the
-cap's interval after the last instead. Programs can switch the pacer off and on with
+`R` Hz, 116 at 120 Hz, less a worst frame time of 0.5 ms and a grace of 0.1 ms, both constants,
+8.02 ms at 120 Hz (see [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop
+waits for the waitable, then sleeps until the frame's time on a high-resolution waitable timer,
+waking for window messages, and spins its last 1.5 ms, then waits for DXGI and the GPU, which are
+ready by then unless the frame is late. Each frame reaches a display that has finished its last
+refresh, which starts a new one for it at once, and gets to NVIDIA's frame rate limiter at the cap a
+little before it can let it go, and after a slow one, the next starts later instead of being held:
+on SpinningCarTest2, with NVIDIA's Max Frame Rate at 116, frames come about 115.5 a second, and the
+input latency is 4.8 ms with the pacer, against 116.0 a second and 12.8 ms without it. While Windows
+composes the window's frames, at the display's fixed refreshes, the next is due the cap's interval
+after the last instead. Programs can switch the pacer off and on with
 `Context::toggle_frame_pacer()`, and check it with `ui.frame_pacer()`. Without it, or in a scripted
 or `--no-activate` run, the loop waits for DXGI and messages instead.
 
