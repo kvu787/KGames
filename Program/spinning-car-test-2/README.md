@@ -45,8 +45,8 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | `S`   | Keeps the car in the middle, facing +X, or lets it move |
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
-cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle
-click changes the [mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity).
+cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle click changes the
+[mouse sensitivity](../../Library/gui-2/README.md#mouse-sensitivity).
 
 The card floats over the scene at the bottom left, 10 pixels from the window's edges, which the car
 never crosses, and is as big as what it says, a line each: the test's name and what the scene

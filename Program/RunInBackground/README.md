@@ -18,9 +18,9 @@ The program opens with `--display`, `--no-activate` and `--no-input`, which ever
 takes, so it opens beneath the other windows on that display, without taking focus, and typing in
 the window that has focus stays there. It doesn't start GameInput, or the helper process that
 GameInput starts to read keyboards and mice. A program on Library/gui-1 opens with `--vsync` too,
-and those on Library/gui-2 always wait for vertical sync. So its frames wait for vertical sync, at
-most one a refresh, and it waits between them instead of spinning, so it's light on the GPU and the CPU for someone who's using the
-computer, like playing a game. Without focus, programs ignore all input. A run fails if the
+and those on Library/gui-2 always wait for vertical sync, so its frames come at most one a refresh,
+and it waits between them instead of spinning, which keeps it light on the GPU and the CPU for
+someone who's using the computer, like playing a game. Without focus, programs ignore all input. A run fails if the
 program's window ever becomes the foreground window, which would mean that it took focus from you.
 Windows reports every change of the foreground window to RunInBackground, so even one that lasts a
 moment counts, and RunInBackground stops the program as soon as it does, so that it has focus for

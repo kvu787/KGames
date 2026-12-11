@@ -536,8 +536,7 @@ So every label and value stays in the same columns whatever the stats are. A num
 known yet, like the input latency's before the first present, is a dash where its last digit goes,
 and one too wide for its field fills it with `#`. Without input latency, the bar says why at its
 end, after `Late`, as in `| Input latency = none without input`, so that the stats before it stay
-in place when it comes and goes. It changes what it says every frame, and `Pacer` on the frame
-that switches it.
+in place when it comes and goes. It changes what it says every frame.
 
 The bar's right end has the window's [buttons](#buttons). The text stops 2 pixels before them, at
 the last whole character that fits, 360 of them with 6-pixel glyphs, the leading space among them:
@@ -711,49 +710,49 @@ cargo test -p gui-2-tests --test pacer -- --ignored
 
 ## Layout of the code
 
-| Path                                  | Contents                                                                   |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| `src/lib.rs`                          | The library's modules and what it exports                                  |
-| `src/application/program.rs`          | `Program`, `Options`, `Startup`, notices, and the command line             |
-| `src/application/run.rs`              | The main loop                                                              |
-| `src/application/pacer.rs`            | The frame pacer's schedule, and the waitable timer that it sleeps on       |
-| `src/application/settings.rs`         | `Settings.json`                                                            |
-| `src/application/performance.rs`      | What the PerfBar shows, and the input latency from GameInput to the screen |
-| `src/core/tree.rs`                    | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
-| `src/core/interface.rs`               | The interface: a frame's steps, their messages, the buttons' presses, and  |
-|                                       | drawing what the program shows after them                                  |
-| `src/platform/window.rs`              | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
-|                                       | check, and the white that it shows until its first frame                   |
-| `src/platform/cursor.rs`              | What the window does with Windows' cursor, in GameInput's cursor mode and  |
-|                                       | Windows', decided from what Windows says                                   |
-| `src/platform/input_devices.rs`       | Reads gamepads, keyboards and mice with GameInput, once a frame            |
-| `src/platform/clock.rs`               | The performance counter, which input and frames are timed on               |
-| `src/input/devices.rs`                | Keys, shortcuts, mouse buttons and the gamepad                             |
-| `src/input/events.rs`                 | A frame's events in steps, each step's input, from its events, and the     |
-|                                       | mouse's sensitivity                                                        |
-| `src/input/reader.rs`                 | Turns a frame's GameInput readings into events                             |
-| `src/design/tokens.rs`                | The spacing that every size comes from                                     |
-| `src/drawing/font.rs`                 | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
-| `src/drawing/geometry.rs`             | Points, sizes, insets, rectangles and colors                               |
-| `src/drawing/text.rs`                 | Text in the pixel font, and measuring it                                   |
-| `src/drawing/sprite.rs`               | Sprites of pixel art from `.aseprite` files, like the pointer's            |
-| `src/drawing/painter.rs`              | The draw list of quads of whole pixels, and the Painter that widgets draw  |
-|                                       | with                                                                       |
-| `src/drawing/renderer.rs`             | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
-|                                       | with Library/antialiasing                                                  |
-| `Shaders/Pixels.hlsl`                 | The quads' shader                                                          |
-| `src/widgets/shell.rs`                | The PerfBar, and the error page of a setup that isn't supported            |
-| `src/widgets/buttons.rs`              | The window's buttons, from their sprites                                   |
-| `src/widgets/card.rs`                 | Cards                                                                      |
-| `src/widgets/text.rs`                 | Text                                                                       |
-| `src/widgets/info_card.rs`            | A test program's card                                                      |
-| `src/widgets/pointer.rs`              | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
-| `src/testing/script.rs`               | Scripts                                                                    |
-| `src/testing/gestures.rs`             | The input of a press, the wheel or a key, frame by frame, for scripts and  |
-|                                       | `Headless`                                                                 |
-| `src/testing/headless.rs`             | Runs a program's frames without a window, for tests                        |
-| `build.rs`                            | Compiles the shader at build time                                          |
-| `Font`                                | The font's glyphs and their mapping, which the user draws                  |
-| `sprites/cursor.aseprite`             | The pointer's sprite, which the user draws                                 |
-| `sprites/*_button.aseprite`           | The buttons' sprites, which the user draws                                 |
-| `gui.aseprite`                        | The interface's design, which the library follows                          |
+| Path                             | Contents                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `src/lib.rs`                     | The library's modules and what it exports                                  |
+| `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line             |
+| `src/application/run.rs`         | The main loop                                                              |
+| `src/application/pacer.rs`       | The frame pacer's schedule, and the waitable timer that it sleeps on       |
+| `src/application/settings.rs`    | `Settings.json`                                                            |
+| `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
+| `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
+| `src/core/interface.rs`          | The interface: a frame's steps, their messages, the buttons' presses, and  |
+|                                  | drawing what the program shows after them                                  |
+| `src/platform/window.rs`         | The Win32 window, its focus, Windows' cursor over it, its setup and its    |
+|                                  | check, and the white that it shows until its first frame                   |
+| `src/platform/cursor.rs`         | What the window does with Windows' cursor, in GameInput's cursor mode and  |
+|                                  | Windows', decided from what Windows says                                   |
+| `src/platform/input_devices.rs`  | Reads gamepads, keyboards and mice with GameInput, once a frame            |
+| `src/platform/clock.rs`          | The performance counter, which input and frames are timed on               |
+| `src/input/devices.rs`           | Keys, shortcuts, mouse buttons and the gamepad                             |
+| `src/input/events.rs`            | A frame's events in steps, each step's input, from its events, and the     |
+|                                  | mouse's sensitivity                                                        |
+| `src/input/reader.rs`            | Turns a frame's GameInput readings into events                             |
+| `src/design/tokens.rs`           | The spacing that every size comes from                                     |
+| `src/drawing/font.rs`            | The pixel font, from `Font/glyphs.aseprite` and `Font/glyphs.txt`          |
+| `src/drawing/geometry.rs`        | Points, sizes, insets, rectangles and colors                               |
+| `src/drawing/text.rs`            | Text in the pixel font, and measuring it                                   |
+| `src/drawing/sprite.rs`          | Sprites of pixel art from `.aseprite` files, like the pointer's            |
+| `src/drawing/painter.rs`         | The draw list of quads of whole pixels, and the Painter that widgets draw  |
+|                                  | with                                                                       |
+| `src/drawing/renderer.rs`        | Draws the draw list with Direct3D 12, in one draw call, and the pointer    |
+|                                  | with Library/antialiasing                                                  |
+| `Shaders/Pixels.hlsl`            | The quads' shader                                                          |
+| `src/widgets/shell.rs`           | The PerfBar, and the error page of a setup that isn't supported            |
+| `src/widgets/buttons.rs`         | The window's buttons, from their sprites                                   |
+| `src/widgets/card.rs`            | Cards                                                                      |
+| `src/widgets/text.rs`            | Text                                                                       |
+| `src/widgets/info_card.rs`       | A test program's card                                                      |
+| `src/widgets/pointer.rs`         | The pointer, in GameInput's cursor mode, from `cursor.aseprite`            |
+| `src/testing/script.rs`          | Scripts                                                                    |
+| `src/testing/gestures.rs`        | The input of a press, the wheel or a key, frame by frame, for scripts and  |
+|                                  | `Headless`                                                                 |
+| `src/testing/headless.rs`        | Runs a program's frames without a window, for tests                        |
+| `build.rs`                       | Compiles the shader at build time                                          |
+| `Font`                           | The font's glyphs and their mapping, which the user draws                  |
+| `sprites/cursor.aseprite`        | The pointer's sprite, which the user draws                                 |
+| `sprites/*_button.aseprite`      | The buttons' sprites, which the user draws                                 |
+| `gui.aseprite`                   | The interface's design, which the library follows                          |
