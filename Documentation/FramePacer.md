@@ -8,8 +8,9 @@ and 0.1 ms more. Each frame then gets to NVIDIA's frame rate limiter a little be
 let it go, and the limiter lets it go at its interval, so frames come at the cap, and the input that
 each read is only a little older than it could be. When the waitable signals is the only thing that
 changes from frame to frame. On SpinningCarTest2, with the NVIDIA settings below, frames come 116.0
-a second, with the pacer and without it, and the PerfBar's input latency is 5.2 ms with it, and
-12.8 ms without it. It needs G-SYNC, and the NVIDIA settings below, which nothing checks.
+a second, and the PerfBar's input latency is 5.2 ms, against 12.8 ms without the pacer, as measured
+while it could still be switched off. It's always on now: nothing switches it off. It needs G-SYNC,
+and the NVIDIA settings below, which nothing checks.
 
 ## NVIDIA's settings
 
@@ -87,12 +88,12 @@ frame reads its input, and is drawn and presented. A frame that starts more than
 time, while the GPU or DXGI weren't ready, is late, and the PerfBar's `Late` counts it.
 
 The pacer starts again, with the next frame at once, as the window is restored after being
-minimized, or resized, and as the pacer is switched on again. A change of the display's refresh
-rate makes a new pacer at the new rate's cap.
+minimized, or resized. A change of the display's refresh rate makes a new pacer at the new rate's
+cap.
 
-Programs can switch the pacer off and on with `Context::toggle_frame_pacer()`, which `F5` does in
-SpinningCarTest2, to compare the latency with it and without it. The PerfBar's `Pacer` says the cap
-that it keeps frames to, like `116.0`, or `off`.
+The pacer is always on, in every run in the foreground on a display whose refresh rate is known:
+nothing switches it off. The PerfBar's `Pacer` says the cap that it keeps frames to, like `116.0`,
+or `off` in a run that doesn't pace, like a scripted one or one with `--no-activate`.
 
 ### While Windows composes the frames
 
@@ -194,8 +195,8 @@ pacer's input latency was 5.25 ms and 5.19 ms.
 
 SpinningCarTest2 in the foreground on a laptop's RTX 5090, with NVIDIA's driver 621.47, on CVVNY2,
 a 2560 × 1440 PA278QGV at 120 Hz over HDMI, with the NVIDIA settings above, with a mouse moving in
-circles, switching the pacer with `F5`. The frames and the screen times are FrameTimes
-`--scan-line`'s, the latency the PerfBar's:
+circles, while `F5` could still switch the pacer off, which it did for the middle run. The frames
+and the screen times are FrameTimes `--scan-line`'s, the latency the PerfBar's:
 
 | Setup          | Seconds | Frames a second | Frame interval, median and maximum | Refreshes apart | Mid-refresh | Late | Input latency |
 | -------------- | ------- | --------------- | ---------------------------------- | --------------- | ----------- | ---- | ------------- |
@@ -218,10 +219,9 @@ back, its latency was 4.8 ms again.
 
 ## Checking it
 
-The PerfBar says `Pacer = 116.0` and `Late = 0`, and the input latency, which drops by about 8 ms
-as `F5` switches the pacer on. [FrameTimes](../Program/frame-times/README.md)
-measures a running program's frames, and with `--scan-line`, checks its screen times against the
-display's scan line:
+The PerfBar says `Pacer = 116.0` and `Late = 0`, and an input latency of about 5.2 ms, about 8 ms
+less than without the pacer. [FrameTimes](../Program/frame-times/README.md) measures a running
+program's frames, and with `--scan-line`, checks its screen times against the display's scan line:
 
 ```powershell
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary

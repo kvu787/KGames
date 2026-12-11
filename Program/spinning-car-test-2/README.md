@@ -29,9 +29,9 @@ PerfBar and the card of text at the bottom left.
 |            | face, without lights. SimplePaint's unlit shader draws them                |
 | Background | #4c4c4c                                                                    |
 | Frames     | Through Library/gui-2's main loop, always with vertical sync. The frame    |
-|            | pacer keeps frames to 116 a second at 120 Hz, for the lowest latency (see  |
-|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md)), until   |
-|            | `F5` switches it off                                                       |
+|            | pacer, which is always on, keeps frames to 116 a second at 120 Hz, for the |
+|            | lowest latency (see                                                        |
+|            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md))          |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the
 cube, in colors that are stored as they are, then the car and the sphere, whose linear colors are
@@ -43,7 +43,6 @@ encoded to sRGB. The view is as big as the window, and the card goes over it.
 | ----- | ------------------------------------------------------- |
 | `F2`  | Shows or hides the card at the bottom left              |
 | `S`   | Keeps the car in the middle, facing +X, or lets it move |
-| `F5`  | Switches the frame pacer off or on                      |
 
 The PerfBar's [buttons](../../Library/gui-2/README.md#buttons), at the top right, switch the
 cursor's mode, and close the test. `Ctrl+Shift+Alt` with the wheel or a middle
@@ -61,7 +60,7 @@ GPU = NVIDIA GeForce RTX 5090 Laptop GPU
 Display = CVVNY2 PA278QV
 Car = Moving
 F2 = Hide this
-S = Stationary car | F5 = Frame pacer
+S = Stationary car
 ```
 
 ```powershell

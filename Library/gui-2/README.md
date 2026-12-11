@@ -486,9 +486,9 @@ it at once, and gets to NVIDIA's frame rate limiter at the cap a little before i
 after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
 Max Frame Rate at 116, frames come 116.0 a second, and the input latency is 5.2 ms with the pacer,
 and 12.8 ms without it. While Windows composes the window's frames, at the display's fixed
-refreshes, the next is due the cap's interval after the last instead. Programs can switch the pacer
-off and on with `Context::toggle_frame_pacer()`, and check it with `ui.frame_pacer()`. Without it,
-or in a scripted or `--no-activate` run, the loop waits for DXGI and messages instead.
+refreshes, the next is due the cap's interval after the last instead. The pacer is always on, and
+nothing switches it off: in a scripted or `--no-activate` run, or on a display whose refresh rate
+isn't known, the loop waits for DXGI and messages instead.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
@@ -690,13 +690,13 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Size`, `FramePacer`,
-`CursorMode`, `"GameInput"` or `"Windows"`, the `MouseSensitivity`, the `Pointer`, and `Widgets`:
-every named widget's `Area`, `Kind` and `Label`, by name.
-A test program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each
-says as its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The
-PerfBar's [buttons](#buttons) are `CursorButton` and `CloseButton`. A scripted run
-reads and writes its files in its output folder, through `startup.data_folder`.
+The state is the program's, and the interface's as `Interface`: the `Size`, `CursorMode`,
+`"GameInput"` or `"Windows"`, the `MouseSensitivity`, the `Pointer`, and `Widgets`: every named
+widget's `Area`, `Kind` and `Label`, by name. A test program's card is `InfoCard`, its lines
+`InfoCard/0`, `InfoCard/1` and so on, with what each says as its `Label`, and what's wrong with
+`Settings.json` `Notice/0`, `Notice/1` and so on. The PerfBar's [buttons](#buttons) are
+`CursorButton` and `CloseButton`. A scripted run reads and writes its files in its output folder,
+through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
