@@ -13,9 +13,9 @@ use crate::settings::SceneSettings;
 pub const NAME: &str = "Spinning Car Test 2";
 pub const DESCRIPTION: &str = "A car moving at 8 units and turning at 90 degrees per second";
 
-// What a frame's input means: F2, S, and the frame's time, which places
-// the car. The tick comes after the toggles, so the frame that presses S
-// places the car with the new state.
+// What a frame's input means: F2, S, and the frame's time, which places the
+// car. The tick comes after the toggles, so the frame that presses S places
+// the car with the new state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Message {
     ToggleText,

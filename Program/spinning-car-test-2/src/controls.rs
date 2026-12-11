@@ -1,4 +1,4 @@
-// What the test's own keys do. The card handles F2, and Library/gui-2
+// What the test's own key does. The card handles F2, and Library/gui-2
 // Ctrl+Shift+Alt+F11 and F12, which never reach the test.
 
 use gui_2::{Input, Key};
