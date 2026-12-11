@@ -14,19 +14,7 @@
 // Present call runs, Win32k's token for it, the kernel's present history
 // token and that token's data, its window, and the submit sequence of its
 // queue packet, which the flips and the display's sync interrupts (DPCs)
-// name, and with Windows 11's hardware flip queue, its flip's present IDs,
-// which the driver's flip queue log names.
-//
-// Where PresentMon and this differ: with the hardware flip queue, the
-// driver logs when the display started showing each flip, which the kernel
-// sends right before the sync DPC that reports it. A present whose flip has
-// such an entry is on the screen at the entry's time, not at the DPC's. The
-// two are the same with a fixed refresh rate, to within a tenth of a
-// millisecond, but with a variable refresh rate (G-SYNC) and frames as fast
-// as the display's maximum, the driver reports flips as shown when it lets
-// them go, up to a refresh before the display takes them, which the entry's
-// time is. Without an entry, like for a torn flip with a fixed refresh rate,
-// the time is PresentMon's.
+// name.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
@@ -103,10 +91,6 @@ struct Tracked {
     mode: Mode,
     final_state: Final,
     screen: Option<i64>,
-    // When the driver's flip queue log says the display started showing it.
-    flip_log: Option<i64>,
-    // Its flip's planes' present IDs, as the driver's log names them.
-    present_ids: Vec<PresentId>,
     tearing: bool,
     flip_delay: i64,
     dependents: Vec<u64>,
@@ -123,10 +107,6 @@ struct Tracked {
     waiting_for_present_stop: bool,
 }
 
-// A flip's present ID on a plane: its display's video present source, the
-// plane, and the ID, which counts on each plane by itself.
-type PresentId = (u32, u32, u64);
-
 pub struct Tracker {
     // The process whose presents are reported.
     process: u32,
@@ -141,7 +121,6 @@ pub struct Tracker {
     by_win32k_key: HashMap<(u64, u64, u64), u64>,
     by_token: HashMap<u64, u64>,
     by_token_data: HashMap<u64, u64>,
-    by_present_id: HashMap<PresentId, u64>,
     last_by_window: HashMap<u64, u64>,
     waiting_for_dwm: Vec<u64>,
     dwm_process: u32,
@@ -171,7 +150,6 @@ impl Tracker {
             by_win32k_key: HashMap::new(),
             by_token: HashMap::new(),
             by_token_data: HashMap::new(),
-            by_present_id: HashMap::new(),
             last_by_window: HashMap::new(),
             waiting_for_dwm: Vec::new(),
             dwm_process: 0,
@@ -417,43 +395,6 @@ impl Tracker {
                     }
                 }
             }
-            Kind::FlipPresentIds { source, submit_sequence, layers, present_ids } => {
-                if let Some(id) = self.by_submit(*submit_sequence) {
-                    for (layer, present_id) in layers.iter().zip(present_ids) {
-                        let key = (*source, *layer as u32, *present_id);
-                        // An ID that an older present still has was used
-                        // again, so that one's entry is never coming.
-                        if let Some(other) = self.by_present_id.insert(key, id)
-                            && other != id
-                            && let Some(present) = self.presents.get_mut(&other)
-                        {
-                            present.present_ids.retain(|known| *known != key);
-                        }
-                        self.get_mut(id).present_ids.push(key);
-                    }
-                }
-            }
-            Kind::FlipLog { source, plane, present_ids, times } => {
-                for (present_id, time) in present_ids.iter().zip(times) {
-                    let key = (*source, *plane, *present_id);
-                    let Some(id) = self.by_present_id.remove(&key) else {
-                        continue;
-                    };
-                    self.get_mut(id).present_ids.retain(|known| *known != key);
-                    // The marker of a cancelled flip, which isn't a time, and
-                    // isn't documented, but a time is more than 0. A time
-                    // more than a second from the entry isn't believed.
-                    let time = *time as i64;
-                    if time <= 0 || (time - event.time).abs() > crate::frequency() {
-                        continue;
-                    }
-                    let present = self.get_mut(id);
-                    present.flip_log = Some(time);
-                    if present.screen.is_some() {
-                        present.screen = Some(time);
-                    }
-                }
-            }
             Kind::TokenStateChanged { key, state, independent_flip } => {
                 if let Some(id) = self.by_win32k_key.get(key).copied() {
                     self.token_state_changed(id, *key, *state, *independent_flip);
@@ -539,8 +480,6 @@ impl Tracker {
                 mode: Mode::Unknown,
                 final_state: Final::Unknown,
                 screen: None,
-                flip_log: None,
-                present_ids: Vec::new(),
                 tearing: false,
                 flip_delay: 0,
                 dependents: Vec::new(),
@@ -633,14 +572,12 @@ impl Tracker {
         self.get_mut(id).submit_sequence = 0;
     }
 
-    // When the present reached the screen, as PresentMon finds it, unless the
-    // driver's flip queue log says when.
     fn set_screen_time(&mut self, id: u64, time: i64) {
         let present = self.get_mut(id);
         if present.screen.is_none() {
             present.final_state = Final::Presented;
         }
-        present.screen = Some(present.flip_log.unwrap_or(time));
+        present.screen = Some(time);
     }
 
     fn present_stop(&mut self, event: &Event, runtime: Runtime, result: u32) {
@@ -874,9 +811,9 @@ impl Tracker {
         // only the newest of each window's.
         let dependents = std::mem::take(&mut self.get_mut(id).dependents);
         if !dependents.is_empty() {
-            let (lost, final_state, screen, flip_log) = {
+            let (lost, final_state, screen) = {
                 let present = self.get(id);
-                (present.lost, present.final_state, present.screen, present.flip_log)
+                (present.lost, present.final_state, present.screen)
             };
             if lost {
                 for dependent in &dependents {
@@ -902,7 +839,6 @@ impl Tracker {
                         present.final_state = final_state;
                         if screen.is_some() {
                             present.screen = screen;
-                            present.flip_log = flip_log;
                         }
                     }
                     if composed {
@@ -1003,11 +939,6 @@ impl Tracker {
         if waiting_for_dwm {
             self.waiting_for_dwm.retain(|known| *known != id);
         }
-        for key in std::mem::take(&mut self.get_mut(id).present_ids) {
-            if self.by_present_id.get(&key) == Some(&id) {
-                self.by_present_id.remove(&key);
-            }
-        }
         let present = self.get_mut(id);
         present.win32k_key = None;
         present.token = 0;
@@ -1026,9 +957,6 @@ impl Tracker {
             self.completed.pop_front();
             let present = self.presents.remove(&id).unwrap();
             if present.process == self.process && !present.lost && !present.failed {
-                let screen = if present.final_state == Final::Presented { present.screen } else { None };
-                // The log's time has no flip delay of NVIDIA's in it.
-                let flip_log = screen.is_some() && present.flip_log.is_some();
                 self.output.push(Present {
                     start: present.start,
                     thread: present.thread,
@@ -1044,9 +972,8 @@ impl Tracker {
                         Mode::ComposedCopyCpuGdi => PresentMode::ComposedCpuCopy,
                     },
                     tearing: present.tearing,
-                    screen,
-                    flip_log,
-                    flip_delay: if flip_log { 0 } else { present.flip_delay },
+                    screen: if present.final_state == Final::Presented { present.screen } else { None },
+                    flip_delay: present.flip_delay,
                 });
             }
         }

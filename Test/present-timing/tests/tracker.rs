@@ -94,7 +94,6 @@ fn a_torn_flip_is_on_the_screen_when_it_flips() {
             mode: PresentMode::IndependentFlip,
             tearing: true,
             screen: Some(210),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -171,7 +170,6 @@ fn a_composed_present_is_on_the_screen_with_dwm_s_frame() {
             mode: PresentMode::ComposedFlip,
             tearing: false,
             screen: Some(310),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -266,7 +264,6 @@ fn a_present_of_an_api_without_events_of_its_own_is_reported() {
             mode: PresentMode::ComposedFlip,
             tearing: false,
             screen: Some(310),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -302,7 +299,6 @@ fn a_fullscreen_exclusive_flip_is_a_legacy_flip_on_the_screen_at_the_sync() {
             mode: PresentMode::LegacyFlip,
             tearing: false,
             screen: Some(220),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -346,7 +342,6 @@ fn a_fullscreen_exclusive_copy_is_on_the_screen_when_its_queue_packet_is_done() 
             mode: PresentMode::LegacyCopy,
             tearing: true,
             screen: Some(230),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -410,7 +405,6 @@ fn a_copy_made_on_the_gpu_for_dwm_is_on_the_screen_with_dwm_s_frame() {
             mode: PresentMode::ComposedGpuCopy,
             tearing: false,
             screen: Some(310),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -455,7 +449,6 @@ fn a_copy_made_on_the_cpu_for_dwm_is_on_the_screen_with_dwm_s_frame() {
             mode: PresentMode::ComposedCpuCopy,
             tearing: false,
             screen: Some(310),
-            flip_log: false,
             flip_delay: 0,
         }]
     );
@@ -478,192 +471,6 @@ fn nvidia_s_flip_delay_puts_a_flip_later() {
     assert_eq!(presents[0].screen, Some(232));
 }
 
-// What Windows 11's hardware flip queue adds: the flip's present ID on its
-// plane, right before the kernel's MMIO flip, and the driver's flip queue
-// log entry for it, right before the sync DPC that reports it.
-const SOURCE: u32 = 1;
-const PLANE: u32 = 1;
-const FLIP_WAIT_HSYNC: u32 = 15;
-
-fn flip_present_id(tracker: &mut Tracker, time: i64, sequence: u32, present_id: u64) {
-    tracker.handle(&event(
-        time,
-        4,
-        4,
-        Kind::FlipPresentIds { source: SOURCE, submit_sequence: sequence, layers: vec![PLANE as u64], present_ids: vec![present_id] },
-    ));
-}
-
-fn flip_log(tracker: &mut Tracker, time: i64, present_id: u64, shown: u64) {
-    tracker.handle(&event(time, 0, 0, Kind::FlipLog { source: SOURCE, plane: PLANE, present_ids: vec![present_id], times: vec![shown] }));
-}
-
-// A flip with a variable refresh rate (G-SYNC), as the hardware flip queue
-// sends it, with a flip status that waits for the display: the driver lets
-// it go at `released`, which the sync DPC reports, and the display starts
-// showing it at `shown`, as its log says.
-fn variable_refresh_flip(tracker: &mut Tracker, start: i64, sequence: u32, released: i64, shown: u64) {
-    present(tracker, start, sequence, 0);
-    in_frame(tracker, start + 6, sequence, true);
-    flip_present_id(tracker, start + 9, sequence, 5000 + sequence as u64);
-    tracker.handle(&event(start + 10, 0, 0, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: sequence, status: Some(FLIP_WAIT_HSYNC) }));
-    flip_log(tracker, released - 1, 5000 + sequence as u64, shown);
-    sync_dpc(tracker, released, &[sequence]);
-}
-
-#[test]
-fn a_flip_with_an_entry_in_the_driver_s_log_is_on_the_screen_at_its_time() {
-    // With frames as fast as the display's maximum, the driver lets a flip
-    // go, and reports it shown, a refresh before the display takes it.
-    let mut tracker = Tracker::new(PROCESS);
-    variable_refresh_flip(&mut tracker, 100, 1, 120, 170);
-    tracker.take();
-    variable_refresh_flip(&mut tracker, 200, 2, 220, 270);
-    assert_eq!(
-        tracker.take(),
-        vec![Present {
-            start: 200,
-            thread: THREAD,
-            swap_chain: SWAP_CHAIN,
-            mode: PresentMode::IndependentFlip,
-            tearing: true,
-            screen: Some(270),
-            flip_log: true,
-            flip_delay: 0,
-        }]
-    );
-}
-
-#[test]
-fn with_a_fixed_refresh_rate_a_flip_is_on_the_screen_when_the_log_says() {
-    // The display's refresh starts before the DPC that reports it.
-    let mut tracker = Tracker::new(PROCESS);
-    torn(&mut tracker, 100, 1);
-    tracker.take();
-    present(&mut tracker, 200, 2, 0);
-    in_frame(&mut tracker, 206, 2, true);
-    flip_present_id(&mut tracker, 209, 2, 7002);
-    tracker.handle(&event(210, 0, 0, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: 2, status: Some(FLIP_WAIT_VSYNC) }));
-    tracker.handle(&event(250, 0, 0, Kind::VSyncDpc { fence: 2 << 32 }));
-    flip_log(&mut tracker, 250, 7002, 247);
-    sync_dpc(&mut tracker, 251, &[2]);
-    let presents = tracker.take();
-    assert_eq!(presents[0].screen, Some(247));
-    assert!(presents[0].flip_log);
-    assert!(!presents[0].tearing);
-}
-
-#[test]
-fn a_flip_without_an_entry_in_the_log_is_on_the_screen_as_presentmon_says() {
-    let mut tracker = Tracker::new(PROCESS);
-    torn(&mut tracker, 100, 1);
-    tracker.take();
-    present(&mut tracker, 200, 2, ALLOW_TEARING);
-    in_frame(&mut tracker, 206, 2, true);
-    flip_present_id(&mut tracker, 209, 2, 7002);
-    tracker.handle(&event(210, 0, 0, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: 2, status: Some(FLIP_WAIT_COMPLETE) }));
-    sync_dpc(&mut tracker, 220, &[2]);
-    let presents = tracker.take();
-    assert_eq!(presents[0].screen, Some(210));
-    assert!(!presents[0].flip_log);
-}
-
-#[test]
-fn an_entry_that_comes_after_an_immediate_flip_is_its_time() {
-    // An immediate flip is on the screen when it flips, until its entry
-    // says when the display started showing it.
-    let mut tracker = Tracker::new(PROCESS);
-    torn(&mut tracker, 100, 1);
-    tracker.take();
-    present(&mut tracker, 200, 2, ALLOW_TEARING);
-    in_frame(&mut tracker, 206, 2, true);
-    flip_present_id(&mut tracker, 209, 2, 7002);
-    tracker.handle(&event(208, 0, 33, Kind::NvidiaFlipRequest { alloc: 0, source: 0, time: 230, token: 1 }));
-    tracker.handle(&event(210, 0, 33, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: 2, status: Some(FLIP_WAIT_COMPLETE) }));
-    flip_log(&mut tracker, 219, 7002, 211);
-    sync_dpc(&mut tracker, 220, &[2]);
-    let presents = tracker.take();
-    assert_eq!(presents[0].screen, Some(211));
-    assert!(presents[0].flip_log);
-    // NVIDIA's flip delay isn't in the log's time.
-    assert_eq!(presents[0].flip_delay, 0);
-}
-
-#[test]
-fn an_entry_for_another_plane_or_display_is_not_the_flip_s() {
-    for (source, plane) in [(SOURCE, PLANE + 1), (SOURCE + 1, PLANE)] {
-        let mut tracker = Tracker::new(PROCESS);
-        variable_refresh_flip(&mut tracker, 100, 1, 120, 170);
-        tracker.take();
-        present(&mut tracker, 200, 2, 0);
-        in_frame(&mut tracker, 206, 2, true);
-        flip_present_id(&mut tracker, 209, 2, 5002);
-        tracker.handle(&event(210, 0, 0, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: 2, status: Some(FLIP_WAIT_HSYNC) }));
-        tracker.handle(&event(219, 0, 0, Kind::FlipLog { source, plane, present_ids: vec![5002], times: vec![270] }));
-        sync_dpc(&mut tracker, 220, &[2]);
-        let presents = tracker.take();
-        assert_eq!(presents[0].screen, Some(220), "source {source}, plane {plane}");
-        assert!(!presents[0].flip_log);
-    }
-}
-
-#[test]
-fn a_cancelled_flip_s_entry_has_no_time() {
-    // The marker isn't documented, but a time is more than 0.
-    for marker in [0, u64::MAX] {
-        let mut tracker = Tracker::new(PROCESS);
-        variable_refresh_flip(&mut tracker, 100, 1, 120, 170);
-        tracker.take();
-        variable_refresh_flip(&mut tracker, 200, 2, 220, marker);
-        let presents = tracker.take();
-        assert_eq!(presents[0].screen, Some(220), "marker {marker}");
-        assert!(!presents[0].flip_log);
-    }
-}
-
-#[test]
-fn a_composed_present_is_on_the_screen_when_the_log_says_dwm_s_frame_is() {
-    let mut tracker = Tracker::new(PROCESS);
-    tracker.handle(&event(10, DWM_PROCESS, DWM_THREAD, Kind::DwmSchedulePresent));
-    torn(&mut tracker, 100, 1);
-    tracker.take();
-    composed(&mut tracker, 200, 2);
-    // DWM's frame, as dwm_frame sends it, with its present ID and its entry.
-    tracker.handle(&event(300, DWM_PROCESS, DWM_THREAD, Kind::DwmSchedulePresent));
-    tracker.handle(&event(301, DWM_PROCESS, DWM_THREAD, Kind::FlipMultiPlaneOverlay { source: 0, layer: 0 }));
-    tracker.handle(&event(
-        302,
-        DWM_PROCESS,
-        DWM_THREAD,
-        Kind::QueuePacketStart { packet_type: 3, submit_sequence: 900, context: 0x9, present: false },
-    ));
-    tracker.handle(&event(
-        303,
-        0,
-        0,
-        Kind::FlipPresentIds { source: SOURCE, submit_sequence: 900, layers: vec![0], present_ids: vec![8000] },
-    ));
-    tracker.handle(&event(303, 0, 0, Kind::MmioFlipMultiPlaneOverlay { submit_sequence: 900, status: Some(FLIP_WAIT_VSYNC) }));
-    tracker.handle(&event(310, 0, 0, Kind::VSyncDpc { fence: 900 << 32 }));
-    tracker.handle(&event(310, 0, 0, Kind::FlipLog { source: SOURCE, plane: 0, present_ids: vec![8000], times: vec![306] }));
-    sync_dpc(&mut tracker, 311, &[900]);
-    let presents = tracker.take();
-    assert_eq!(presents.len(), 1);
-    assert_eq!(presents[0].mode, PresentMode::ComposedFlip);
-    assert_eq!(presents[0].screen, Some(306));
-    assert!(presents[0].flip_log);
-}
-
-#[test]
-fn a_time_from_the_log_is_never_moved_by_an_earlier_flip_delay() {
-    let mut corrector = Corrector::default();
-    corrector.correct(vec![delayed(SWAP_CHAIN, 100, 260, 50)]);
-    let logged = Present { flip_log: true, flip_delay: 0, ..delayed(SWAP_CHAIN, 200, 250, 0) };
-    let corrected = corrector.correct(vec![logged]);
-    assert_eq!(corrected[0].screen, Some(250));
-    assert_eq!(corrected[0].flip_delay, 0);
-}
-
 // A present of a swap chain, which started at a time, and the display took
 // at a time, after NVIDIA's flip delay.
 fn delayed(swap_chain: u64, start: i64, screen: i64, flip_delay: i64) -> Present {
@@ -674,7 +481,6 @@ fn delayed(swap_chain: u64, start: i64, screen: i64, flip_delay: i64) -> Present
         mode: PresentMode::IndependentFlip,
         tearing: true,
         screen: Some(screen),
-        flip_log: false,
         flip_delay,
     }
 }

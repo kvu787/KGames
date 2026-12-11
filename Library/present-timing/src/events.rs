@@ -1,11 +1,8 @@
 // The ETW events that tell when presents reach the screen, from DXGI and
 // Direct3D 9, the graphics kernel (DxgKrnl), Win32k and the desktop window
 // manager (DWM), and NVIDIA's display driver, as plain data. The session
-// enables these providers with the events, the levels and the keywords that
-// PresentMon uses, and two more of the kernel's, which Windows 11's hardware
-// flip queue sends: the present IDs of a flip's planes, and the driver's log
-// of when the display started showing each, which the keywords already let
-// through.
+// enables these providers with these events, the levels and the keywords
+// that PresentMon uses, so that the times are the same as PresentMon's.
 
 use windows_api_raw::EVENT_RECORD;
 use windows_core::GUID;
@@ -40,7 +37,6 @@ pub const PROVIDERS: [Provider; 6] = [
         all: 0x1,
         events: &[
             0xAB, 0xA6, 0x1F5, 0xA8, 0x10A, 0xFC, 0x17E, 0x111, 0x74, 0x103, 0xB8, 0xAC, 0xD7, 0xB2, 0xF4, 0xB4, 0x11,
-            0x182, 0x1F9,
         ],
     },
     Provider {
@@ -124,18 +120,6 @@ pub enum Kind {
     MmioFlipMultiPlaneOverlay { submit_sequence: u32, status: Option<u32> },
     VSyncDpc { fence: u64 },
     SyncDpcMultiPlane { planes: Vec<u64>, flip_sequences: Vec<u64> },
-    // Windows 11's hardware flip queue. A flip's present ID on each of the
-    // planes that it flips, on a display's video present source, by the
-    // submit sequence of its queue packet: MMIOFlipMultiPlaneOverlay3_Info,
-    // from its version 8, which the kernel sends right before the flip's
-    // MMIOFlipMultiPlaneOverlay_Info.
-    FlipPresentIds { source: u32, submit_sequence: u32, layers: Vec<u64>, present_ids: Vec<u64> },
-    // Entries of the driver's flip queue log, which the kernel sends as it
-    // reads the log, in the display's interrupt, right before the sync DPC
-    // that reports the flips: for each present ID on the plane, the
-    // performance counter's time when the display started showing it, or a
-    // marker that it was cancelled and never shown.
-    FlipLog { source: u32, plane: u32, present_ids: Vec<u64>, times: Vec<u64> },
     // DWM.
     DwmSchedulePresent,
     DwmGetPresentHistory,
@@ -204,8 +188,7 @@ pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
             (DXGI, 0x2A | 0x37 | 0x2B | 0x38)
                 | (D3D9, 0x1 | 0x2)
                 | (WIN32K, 0xC9 | 0x12D)
-                | (DXGKRNL, 0xAB | 0xD7 | 0xAC | 0xB2 | 0xB4 | 0xB8 | 0xA6 | 0x1F5 | 0xA8 | 0xFC | 0x10A | 0x74 | 0x103 | 0x11 | 0x111 | 0x17E | 0x1F9)
-                | (DXGKRNL, 0x182)
+                | (DXGKRNL, 0xAB | 0xD7 | 0xAC | 0xB2 | 0xB4 | 0xB8 | 0xA6 | 0x1F5 | 0xA8 | 0xFC | 0x10A | 0x74 | 0x103 | 0x11 | 0x111 | 0x17E)
                 | (DWM, 0x0F | 0x40 | 0xC4 | 0x45 | 0x46 | 0x65)
         );
         if !read {
@@ -284,19 +267,6 @@ pub fn decode(decoder: &mut Decoder, record: &EVENT_RECORD) -> Option<Event> {
                 status: if version >= 2 { fields.u32("FlipEntryStatusAfterFlip") } else { None },
             },
             (DXGKRNL, 0x11) => Kind::VSyncDpc { fence: fields.u64("FlipFenceId")? },
-            // Its layer index and submit sequence are there from version 8.
-            (DXGKRNL, 0x182) if version >= 8 => Kind::FlipPresentIds {
-                source: fields.u32("VidPnSourceId")?,
-                submit_sequence: fields.u32("FlipSubmitSequence")?,
-                layers: fields.array("LayerIndex")?,
-                present_ids: fields.array("PresentId")?,
-            },
-            (DXGKRNL, 0x1F9) => Kind::FlipLog {
-                source: fields.u32("VidPnSourceId")?,
-                plane: fields.u32("PlaneId")?,
-                present_ids: fields.array("PresentId")?,
-                times: fields.array("CompletionTimeStamp")?,
-            },
             (DXGKRNL, 0x111 | 0x17E) => {
                 let addresses = if id == 0x111 && version >= 1 { "PresentIdOrPhysicalAddress" } else { "ScannedPhysicalAddress" };
                 Kind::SyncDpcMultiPlane {

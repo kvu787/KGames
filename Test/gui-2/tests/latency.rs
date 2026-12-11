@@ -26,7 +26,6 @@ fn present(called: i64, screen: Option<i64>) -> Present {
         mode: PresentMode::IndependentFlip,
         tearing: true,
         screen,
-        flip_log: false,
         flip_delay: 0,
     }
 }

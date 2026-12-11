@@ -20,7 +20,6 @@ fn shown(screen: i64) -> Present {
         mode: PresentMode::IndependentFlip,
         tearing: false,
         screen: Some(screen * MICROSECOND),
-        flip_log: false,
         flip_delay: 0,
     }
 }
