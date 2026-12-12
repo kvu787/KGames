@@ -346,6 +346,11 @@ SWP_NOMOVE
 SWP_NOSIZE
 WS_EX_NOACTIVATE
 
+// Test/gui-2: a message that another thread posts to a window, which the
+// frame pacer's wait timer wakes for
+PostMessageW
+WM_APP
+
 // Library/graphics: the process's GPU scheduling priority, which coding
 // agents' runs lower, so that a game the user is playing keeps its frames
 D3DKMTGetProcessSchedulingPriorityClass
