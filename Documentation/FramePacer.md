@@ -77,13 +77,13 @@ $$
 that changes from frame to frame. NVIDIA's limiter holds a frame inside `Present`, and `Present`
 returns as it lets the frame go: a frame that gets there early waits in `Present` for the rest. It
 lets frames go on a fixed schedule, the cap's interval apart: each at its interval after the time
-that the last one was due to go, not after the limiter let it go. Without the pacer, over 30
-seconds on 2026-12-12, its releases kept to a fixed 8.62 ms schedule, from 0.05 ms early to 0.33 ms
-late (the 1st to 99th percentiles). A frame that it let go late got to the screen late as well, and
-the next went on time, less than the interval after it: 4.5% of the frames came less than 8.5 ms
-after the last, and 0.7% with the pacer. A frame that's slow, by however much, gets to the screen
-late, and the next starts that much later, instead of being held. A frame's time is when it was
-due, not the few microseconds later that it started.
+that the last one was due to go, not after the limiter let it go. Without the pacer, over 30 seconds
+on 2026-12-12, its releases kept to a fixed 8.62 ms schedule, from 0.05 ms early to 0.33 ms late
+(the 1st to 99th percentiles). A frame that it let go late got to the screen late as well, and the
+next went on time, less than the interval after it: 4.5% of the frames came less than 8.5 ms after
+the last, and 0.7% with the pacer. A frame that's slow, by however much, gets to the screen late,
+and the next starts that much later, instead of being held. A frame's time is when it was due, not
+the few microseconds later that it started.
 
 The loop sleeps until a frame's time on a Windows 11 high-resolution waitable timer, waking at once
 for window messages, and spins its last 1.5 ms, so that the frame starts within a few microseconds
@@ -158,13 +158,34 @@ at the start of a run. 0.3 ms early, it held every frame, by about 8 ms, and the
 ### Frames that come too soon for the display
 
 A frame that gets to the display while it's still scanning out the last one, less than a refresh
-interval after the last refresh started, waits for the scanout's end, a fraction of a millisecond,
-and doesn't tear. FrameTimes counts such a frame as mid-refresh. Now and then, NVIDIA's driver or
-the display holds a flip for about 1.4 ms. The limiter lets the next frame go the cap's interval
-after it let that one go, whenever the display took it, so a frame that waited in the limiter can
-get to the display less than a refresh interval after the late one. The longer frames wait in the
-limiter, the more of them do. A frame that doesn't wait there starts the fixed time after the late
-one got to the screen, so few do.
+interval after the last refresh started, waits for the scanout's end, a fraction of a millisecond.
+With NVIDIA's vertical sync on, it shouldn't tear, but the scan line can't show that: a flip that
+tears and one that waits look the same in it. FrameTimes counts such a frame as mid-refresh.
+
+Frames that waited in the limiter get there too soon in two ways. After the limiter lets a frame go
+late, it lets the next go on its schedule, less than its interval later (see
+[Timing from the screen](#timing-from-the-screen)). And now and then, a flip comes late: after the
+limiter let the frame go and the GPU finished it, while the GPU's own scanout waits in its vertical
+blank. So the flip is held on its way through Windows and NVIDIA's driver, which these measurements
+can't tell apart, not by the display: with G-SYNC, the display starts a refresh as the GPU sends it
+a frame. The limiter lets the next frame go on its schedule, whenever the late one got to the
+screen. Without the pacer, whose frames wait about 8.2 ms in the limiter, 23 came mid-refresh in
+30 seconds on 2026-12-12: 13 after a release that came late, 3 after a flip that came 0.6 to 0.8 ms
+late, 3 during a stall of the whole computer, and 4 of the kind below.
+
+With nothing else measuring, flips came 1.2 to 2.2 ms late on 2026-12-12, at most twice a minute, in
+runs of any worst frame time, and once in two minutes with the pacer as it is. With PresentMon and a
+scan-line logger running, a stall that held up the whole computer for about 9 ms came 30 seconds
+after the program started, in every run, and in one, 4 flips in the next 0.3 seconds came 1.4 to
+1.6 ms late. With the pacer, the frame after a late flip starts the fixed time after the late one
+got to the screen, so it gets to the limiter after the limiter could let it go, isn't held there,
+and gets to the display 8.1 to 8.3 ms after the late one, within 0.1 ms of its scanout's end: none
+of them came mid-refresh.
+
+With the pacer, the frames that came mid-refresh, about 5 a minute, came after neither. Their screen
+times were 0.01 to 0.43 ms after the first line of a refresh that started too soon to be theirs, as
+a frame's first line nearly always comes 0.3 ms or more after the GPU finishes it. So either that
+refresh started without a new frame, or the screen time came late. Which isn't known.
 
 ### Other ways to time frames
 
@@ -283,6 +304,8 @@ second, and at 114 a second, it held the 30 or so after a 5 ms slow frame.
 The last had each frame get to the limiter 0.1 ms after the limiter could let it go: the cap's
 interval and 0.1 ms after the waitable signaled, less the quickest that one of the last 8 frames
 took from its start to the screen, which it learned as the program ran. The limiter didn't hold its
-frames, but they came about 113 a second. Without the 0.1 ms, NVIDIA's driver or the display
-sometimes held a present that came within about 0.1 ms of a refresh interval after the last frame
-got to the screen, by about 1.4 ms: 1.5% of the frames, with a 5 ms slow frame each second.
+frames, but they came about 113 a second. Without the 0.1 ms, a present that came within about
+0.1 ms of a refresh interval after the last frame got to the screen was sometimes held on its way to
+the display, by about 1.4 ms: 1.5% of the frames, with a 5 ms slow frame each second. With frames
+due to get to the limiter as it could let them go, on 2026-12-12, by a worst frame time of 0.25 ms,
+and without the slow frames, 2 of about 7,000 were, by 1.2 and 2.0 ms.
