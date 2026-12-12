@@ -700,9 +700,10 @@ through `startup.data_folder`.
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
 against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `pacer.rs` tests
-when the pacer starts each frame, from when the last got to the screen.
-Two of the pacer's tests time real waits, and a real swap chain's frames, so they run only when
-asked, on an otherwise idle machine:
+when the pacer starts each frame, from when the last got to the screen, what the main loop does on
+each pass for it, and that its wait timer wakes for window messages. Two of the pacer's tests time
+real waits, and a real swap chain's frames, so they run only when asked, on an otherwise idle
+machine:
 
 ```powershell
 cargo test -p gui-2-tests --test pacer -- --ignored
@@ -715,7 +716,7 @@ cargo test -p gui-2-tests --test pacer -- --ignored
 | `src/lib.rs`                     | The library's modules and what it exports                                  |
 | `src/application/program.rs`     | `Program`, `Options`, `Startup`, notices, and the command line             |
 | `src/application/run.rs`         | The main loop                                                              |
-| `src/application/pacer.rs`       | The frame pacer's schedule, and the waitable timer that it sleeps on       |
+| `src/application/pacer.rs`       | The frame pacer's schedule, each pass's step, and the timer it sleeps on   |
 | `src/application/settings.rs`    | `Settings.json`                                                            |
 | `src/application/performance.rs` | What the PerfBar shows, and the input latency from GameInput to the screen |
 | `src/core/tree.rs`               | The view tree: `Tree`, `Element`, `Widget`, and what it draws with         |
