@@ -19,12 +19,12 @@ display's refresh rate in Hz. They're a prerequisite to running KGames (see the
 [README](../README.md#prerequisites)), which KGames doesn't check, and the pacer was measured with
 them:
 
-| Page               | Setting          | Value                              |
-| ------------------ | ---------------- | ---------------------------------- |
-| Set up G-SYNC      | Enable G-SYNC    | On                                 |
-| Manage 3D settings | Vertical sync    | On                                 |
-| Manage 3D settings | Max Frame Rate   | `R - R² / 3600`: 116 FPS at 120 Hz |
-| Manage 3D settings | Low Latency Mode | On                                 |
+| Page               | Setting          | Value                                            |
+| ------------------ | ---------------- | ------------------------------------------------ |
+| Set up G-SYNC      | Enable G-SYNC    | On                                               |
+| Manage 3D settings | Vertical sync    | On                                               |
+| Manage 3D settings | Max Frame Rate   | `R - R² / 3600`, rounded down: 116 FPS at 120 Hz |
+| Manage 3D settings | Low Latency Mode | On                                               |
 
 ## Why frames wait
 
@@ -58,9 +58,10 @@ $$
 t_{next} = t_{screen} + \frac{1}{R} - d_{worst} - g
 $$
 
-where `R` is NVIDIA's cap for G-SYNC with vertical sync, as its Reflex and Ultra Low Latency modes
-set it, for a display at `r` Hz, `d_worst` is 0.9 ms, which the pacer counts as the longest that a
-frame takes from its start to the screen, and `g` is a grace of 0.1 ms:
+where `R` is the cap for G-SYNC with vertical sync that NVIDIA's Reflex and Ultra Low Latency modes
+are said to set, for a display at `r` Hz, by a formula that NVIDIA doesn't publish, `d_worst` is
+0.9 ms, which the pacer counts as the longest that a frame takes from its start to the screen, and
+`g` is a grace of 0.1 ms:
 
 $$
 R = r - \frac{r^2}{3600}
@@ -72,6 +73,10 @@ $$
 | 120 Hz       | 116      | 8.62 ms        | 8.33 ms          |
 | 144 Hz       | 138.24   | 7.23 ms        | 6.94 ms          |
 | 240 Hz       | 224      | 4.46 ms        | 4.17 ms          |
+
+Only 120 Hz was measured. NVIDIA's Max Frame Rate takes whole numbers, so at 144 Hz it's 138, which
+the pacer doesn't round down to: it keeps to 138.24, whose interval is 0.013 ms shorter, so each
+frame waits that much longer in the limiter, and the PerfBar's `Pacer` says `138.2`.
 
 `d_worst` and `g` are constants, so in a run that isn't interrupted, `t_screen` is the only thing
 that changes from frame to frame. NVIDIA's limiter holds a frame inside `Present`, and `Present`
@@ -115,12 +120,14 @@ one's time instead, 116 a second.
 ### The worst frame time
 
 0.9 ms is longer than most of SpinningCarTest2's frames take: from a frame's start to the waitable's
-signal took 0.64 ms (the median), 0.90 ms for the 95th percentile, and 1.14 ms for the 99th. The
-limiter starts its interval when it lets a frame go, inside `Present`, before the waitable signals,
-so the time that the pacer leaves before the limiter can let the next frame go has to cover the rest
-of the last frame's way to the screen, and the next frame's way to `Present`. A frame that gets
-there after the limiter could let it go comes later than the cap's interval after the last, by as
-much, and frames come under the cap.
+signal, without waiting in the limiter, took 0.64 ms (the median), 0.90 ms for the 95th percentile,
+and 1.14 ms for the 99th, and 0.58, 0.77 and 0.93 ms on 2026-12-12, on another display. The
+limiter starts its interval when a frame is due to go, which for one that got there on time is as
+it lets it go, inside `Present`, before the waitable signals, so the time that the pacer leaves
+before the limiter can let the next frame go has to cover the rest of the last frame's way to the
+screen, and the next frame's way to `Present`. A frame that gets there after the limiter could let
+it go comes later than the cap's interval after the last, by as much, and frames come under the
+cap.
 
 With a shorter worst frame time, more frames get there late. With a longer one, each frame waits in
 the limiter longer, and its input is older by as much, and more of them come too soon for the
@@ -254,6 +261,16 @@ foreground, frames came 116.0 a second, the screen times were 0.35 ms before the
 0.38 ms for the 5th to 95th percentiles), and the input latency was 5.20 to 5.31 ms, against 0.45 ms
 and 5.14 to 5.16 ms for the last build, run the same way right after.
 
+Rechecked on 2026-12-12, on 9XH36C, another PA278QGV, at 120 Hz over DisplayPort, with a test build
+that ran on GameInput 4.1.324 and logged each frame's times, and with PresentMon 2.6.1 and a
+scan-line logger that aren't KGames': over two runs of 60 seconds, frames came 115.99 to 116.01 a
+second, `Present` returned 8.620 ms apart, the waitable signaled 0.06 ms after PresentMon's screen
+time, the screen times were 0.31 to 0.33 ms before the first line (0.27 to 0.37 ms for the 5th to
+95th percentiles), and frames started 0.9 microseconds after their time (the median). For input
+that comes evenly, the input latency to the screen was 5.25 ms, and 12.88 ms without the pacer.
+FrameTimes `--scan-line`, over 15 seconds, said the same: 116.0 a second, the screen times 0.32 ms
+before the first line, and none mid-refresh.
+
 With a window on the same display in front of it, with focus, the display still took the frames in
 an overlay plane, but without G-SYNC, at its fixed 120 Hz, so the pacer timed them as frames that
 Windows composes, and they came 77.5 to 78.6 a second, most of them 2 refreshes apart, with either
@@ -261,16 +278,17 @@ screen time.
 
 ## Checking it
 
-The PerfBar says `Pacer = 116.0` and `Late = 0`, and an input latency of about 5.3 ms, about 7.6 ms
-less than without the pacer. [FrameTimes](../Program/frame-times/README.md) measures a running
-program's frames, and with `--scan-line`, checks its screen times against the display's scan line:
+The PerfBar says `Pacer = 116.0` and `Late = 0`, now and then `1`, and an input latency of about
+5.3 ms, about 7.6 ms less than without the pacer. [FrameTimes](../Program/frame-times/README.md)
+measures a running program's frames, and with `--scan-line`, checks its screen times against the
+display's scan line:
 
 ```powershell
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary
 ```
 
 With the pacer, the frames and the refreshes should both be 8.62 ms apart, 116.0 a second, and
-nearly every screen time at a refresh, 0.35 ms before its first line.
+nearly every screen time at a refresh, 0.3 to 0.35 ms before its first line.
 
 A script that tests a program with keys that it sends with `SendInput` should send one that the
 program ignores first, like Shift: GameInput connects a keyboard for sent keys as the first one
