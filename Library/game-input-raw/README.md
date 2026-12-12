@@ -8,9 +8,16 @@
 
 - Scope:
   - This crate must not provide anything beyond `windows-bindgen` bindings.
-  - Exception for GameInputInitialize: `bindings-generator` changes the one declaration that `windows-bindgen` writes for it, because `windows-bindgen` can't declare a function from a static library. See [Explanation of GameInputInitialize](#explanation-of-gameinputinitialize).
+    - Exception:
+      - `GameInputInitialize`
+      - `bindings-generator` changes the one declaration that `windows-bindgen` writes for it, because `windows-bindgen` can't declare a function from a static library
+      - See [Explanation of GameInputInitialize](#explanation-of-gameinputinitialize).
   - This crate must only provide bindings for what KGames is likely to use of the GameInput API for x64 PC.
-  - In scope: reading keyboards, mice and gamepads, a gamepad's system buttons and rumble, finding and identifying devices, and the callbacks for readings and devices.
+  - In scope:
+    - Reading input from keyboards, mice, and gamepads
+    - Gamepad system buttons and rumble
+    - Finding and identifying devices
+    - Callbacks for readings and devices
   - Out of scope: arcade sticks, flight sticks, racing wheels, sensors, touch surfaces, controllers that GameInput doesn't map to a gamepad, the input mapper, force feedback, haptics, lighting, raw device reports, aggregate devices and the dispatcher.
 - Structure:
   - `INTERFACES`, `TYPES`, `CONSTANTS` and `FUNCTIONS` in `bindings-generator\src\lib.rs` name everything that's in scope.
