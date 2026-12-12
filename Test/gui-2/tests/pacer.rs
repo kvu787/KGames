@@ -24,9 +24,22 @@ fn close(actual: f64, expected: f64) {
 #[test]
 fn the_rate_is_nvidia_s_cap_for_g_sync() {
     close(capped_rate(120.0), 116.0);
-    close(capped_rate(144.0), 138.24);
+    close(capped_rate(144.0), 138.0);
     close(capped_rate(240.0), 224.0);
     close(capped_rate(60.0), 59.0);
+    // Rounded down, as NVIDIA's Max Frame Rate takes whole numbers: 157.44
+    // at 165 Hz, and 188.89 at 200 Hz, which rounding to the nearest would
+    // make 189.
+    close(capped_rate(165.0), 157.0);
+    close(capped_rate(200.0), 188.0);
+    // From the refresh rate as Windows shows it, to hundredths of a hertz:
+    // Windows says that a 120 Hz mode runs at 119.998 Hz, whose cap, 115.998,
+    // would otherwise round down to 115. Modes that do run at a fraction of a
+    // hertz less keep it.
+    close(capped_rate(119.998), 116.0);
+    close(capped_rate(143.998), 138.0);
+    close(capped_rate(119.88), 115.0);
+    close(capped_rate(59.94), 58.0);
     // A frame's interval is always longer than the display's refresh.
     for refresh in [60.0, 120.0, 144.0, 165.0, 240.0, 360.0] {
         assert!(1.0 / capped_rate(refresh) > 1.0 / refresh, "{refresh} Hz");
