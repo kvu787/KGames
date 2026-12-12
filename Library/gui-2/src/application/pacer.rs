@@ -5,15 +5,18 @@
 // G-SYNC with vertical sync, R = refresh - refresh² / 3600, 116 frames a
 // second at 120 Hz, less WORST_FRAME_TIME_MS, the longest that a frame takes
 // from its start to the screen, and GRACE_MS more, 7.62 ms at 120 Hz. NVIDIA's
-// limiter at the cap, which the user sets, lets a frame go no sooner than its
-// interval after the last one, so each frame gets there a little before the
+// limiter at the cap, which the user sets, lets frames go on a fixed
+// schedule, its interval apart: each no sooner than its interval after the
+// time that the last one was due to go, not after the limiter let it go,
+// which is sometimes later. So each frame gets there a little before the
 // limiter can let it go, and the limiter lets it go at its interval: frames
 // come at the cap, and the input that each read is only a little older than
 // it could be. In a run that isn't interrupted, when the waitable signals is
 // the only thing that changes from frame to frame.
 //
-// A frame that starts later than its time, while the GPU or DXGI isn't
-// ready, is late. One whose time on the screen isn't known, like while
+// A frame that starts more than LATE_TOLERANCE_MS after its time is late,
+// whatever held it up: the GPU or DXGI not being ready, or the thread waking
+// or running late. One whose time on the screen isn't known, like while
 // Windows composes the window's frames, has the next start the cap's interval
 // after it.
 //
@@ -36,21 +39,25 @@ pub const LATE_TOLERANCE_MS: f64 = 0.25;
 // microseconds of its time without keeping a core busy all frame.
 pub const SPIN_TAIL_MS: f64 = 1.5;
 
-// NVIDIA's frame rate cap for G-SYNC with vertical sync, as its Reflex and
-// Ultra Low Latency modes set it, for a display at `refresh_rate` Hz:
-// 116 frames a second at 120 Hz, 138 at 144 Hz, and 224 at 240 Hz. It keeps
-// frames far enough below the display's rate that the time between them
-// never drops below its refresh interval, where vertical sync would hold a
-// frame for the next refresh.
+// The frame rate cap for G-SYNC with vertical sync that NVIDIA's Reflex and
+// Ultra Low Latency modes are said to set, for a display at `refresh_rate`
+// Hz, by a formula that NVIDIA doesn't publish: 116 frames a second at
+// 120 Hz, the one rate that the pacer was measured at, 138.24 at 144 Hz,
+// which isn't rounded down to the 138 that NVIDIA's Max Frame Rate takes, and
+// 224 at 240 Hz. It keeps frames below the display's rate, so that most come
+// more than its refresh interval apart, by 0.29 ms at 120 Hz. Not all do: the
+// limiter's late releases bring a few closer, and such a frame waits for the
+// display to finish scanning out the last one.
 pub fn capped_rate(refresh_rate: f64) -> f64 {
     refresh_rate - refresh_rate * refresh_rate / 3600.0
 }
 
 // The longest that the pacer counts on a frame taking from its start to the
 // screen, in milliseconds: a constant, not measured as the program runs.
-// SpinningCarTest2's frames took 0.64 ms (the median) and 1.14 ms (the 99th
-// percentile) to get to the screen, and with 0.9 ms, frames came exactly 116
-// a second at 120 Hz.
+// Without waiting in NVIDIA's limiter, SpinningCarTest2's frames took 0.64 ms
+// (the median) and 1.14 ms (the 99th percentile) to get to the screen when it
+// was chosen, and 0.58 ms and 0.93 ms on 2026-12-12, on another display, and
+// with 0.9 ms, frames come 116.0 a second at 120 Hz.
 pub const WORST_FRAME_TIME_MS: f64 = 0.9;
 
 // How much sooner than NVIDIA's limiter can let it go the pacer has each
