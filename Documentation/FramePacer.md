@@ -32,7 +32,7 @@ Two things can hold a frame back from the screen. With G-SYNC, the display waits
 blank until a frame comes, and starts a refresh for it at once, but it can't refresh more often
 than its highest rate, 120 Hz on the displays here, so a frame that comes less than 8.33 ms after
 the last refresh started waits for the display to be ready. And NVIDIA's Max Frame Rate holds each
-frame until its interval after the last frame that it let go, 8.62 ms at 116.
+frame until its interval after the last one was due to go, 8.62 ms at 116.
 
 Without the pacer, gui-2's loop starts a frame as soon as DXGI can take another, which with a
 maximum frame latency of 1 is as soon as the last one went to the screen. A frame takes far less
@@ -74,18 +74,25 @@ $$
 | 240 Hz       | 224      | 4.46 ms        | 4.17 ms          |
 
 `d_worst` and `g` are constants, so in a run that isn't interrupted, `t_screen` is the only thing
-that changes from frame to frame. NVIDIA's limiter holds a frame inside `Present` until the cap's
-interval after it let the last one go, and `Present` returns as it lets the frame go: a frame that
-gets there early waits in `Present` for the rest. A frame that's slow, by however much, gets to the
-screen late, and the next starts that much later, instead of being held. A frame's time is when it
-was due, not the few microseconds later that it started.
+that changes from frame to frame. NVIDIA's limiter holds a frame inside `Present`, and `Present`
+returns as it lets the frame go: a frame that gets there early waits in `Present` for the rest. It
+lets frames go on a fixed schedule, the cap's interval apart: each at its interval after the time
+that the last one was due to go, not after the limiter let it go. Without the pacer, over 30
+seconds on 2026-12-12, its releases kept to a fixed 8.62 ms schedule, from 0.05 ms early to 0.33 ms
+late (the 1st to 99th percentiles). A frame that it let go late got to the screen late as well, and
+the next went on time, less than the interval after it: 4.5% of the frames came less than 8.5 ms
+after the last, and 0.7% with the pacer. A frame that's slow, by however much, gets to the screen
+late, and the next starts that much later, instead of being held. A frame's time is when it was
+due, not the few microseconds later that it started.
 
 The loop sleeps until a frame's time on a Windows 11 high-resolution waitable timer, waking at once
 for window messages, and spins its last 1.5 ms, so that the frame starts within a few microseconds
 of its time. Then it waits for the GPU to finish the last frame, and for DXGI to take another, as it
 does without the pacer, but at a frame's time, both are ready: the wait is only a backstop. Then the
 frame reads its input, and is drawn and presented. A frame that starts more than 0.25 ms after its
-time, while the GPU or DXGI weren't ready, is late, and the PerfBar's `Late` counts it.
+time is late, whatever held it up, and the PerfBar's `Late` counts it. On 2026-12-12, 0 to 2 frames
+a minute were, and each time, DXGI had been ready 7.6 ms before the frame's time, and the GPU long
+before: the loop's own thread had woken or run late.
 
 The pacer starts again, with the next frame at once, as the window is restored after being
 minimized, or resized. A change of the display's refresh rate makes a new pacer at the new rate's
