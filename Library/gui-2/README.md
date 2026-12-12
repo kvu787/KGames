@@ -476,8 +476,8 @@ sync off, within a run's noise. A run in the foreground, not scripted or with `-
 G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says, which nothing
 checks. Its frame pacer times each frame from when DXGI's frame latency waitable object says that
 the last one got to the screen: the next starts NVIDIA's cap's interval after it, for G-SYNC with
-vertical sync, `R - R² / 3600` frames a second on a display at `R` Hz, 116 at 120 Hz, less a worst
-frame time of 0.9 ms and a grace of 0.1 ms, both constants, 7.62 ms at 120 Hz (see
+vertical sync, `floor(R - R² / 3600)` frames a second on a display at `R` Hz, 116 at 120 Hz, less a
+worst frame time of 0.9 ms and a grace of 0.1 ms, both constants, 7.62 ms at 120 Hz (see
 [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
 then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
 and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless the frame
