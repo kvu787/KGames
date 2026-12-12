@@ -1,3 +1,10 @@
+# GUI slider
+
+One minor issue with the typical implementation for sliders is that a slider can get stuck in the
+dragging state depending on how it handles exiting the state. For example, if the slider only
+checks for a LMB up event, then that LMB up event can get lost if the user changes focus to another
+window without releasing the slider.
+
 # List of required features
 
 - D3D12
