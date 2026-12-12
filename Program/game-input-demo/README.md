@@ -160,8 +160,8 @@ always inside the window.
 
 - Rust with the `x86_64-pc-windows-msvc` toolchain
 - Windows SDK (provides `dxc.exe` under `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64`)
-- GameInput 4.0.306, installed once, from an elevated prompt, with
-  `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.0.306"`. The
+- GameInput 4.1.324, installed once, from an elevated prompt, with
+  `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"`. The
   demo doesn't build or start without it (see [Library/game-input](../../Library/game-input/README.md))
 - Optional, for the D3D12 debug layer in debug builds: the "Graphics Tools" optional Windows feature
 - Optional, for [RunInBackground](../RunInBackground/README.md): the .NET 10 SDK
@@ -255,7 +255,7 @@ isn't, the demo writes why to standard error and exits, instead of opening on th
 The [GameInputRaw library](../../Library/game-input-raw/README.md) has the API's bindings, and the
 [GameInput library](../../Library/game-input/README.md) starts GameInput with
 `GameInputInitialize` from Microsoft's `GameInput.lib`, which loads GameInput
-4.0.306's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
+4.1.324's installed runtime, from System32, unless a `GameInputRedist.dll` is beside the exe.
 The status bar of the demo's window shows which runtime it loaded. Without it installed, the demo
 doesn't build, and doesn't start. With `--no-input`, it reads no input, and the status bar says
 that GameInput isn't available.

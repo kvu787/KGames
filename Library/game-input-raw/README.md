@@ -44,7 +44,7 @@
   - Its code is in `GameInput.lib`, a static library in the NuGet package, which `build.rs` links. So, its code becomes part of the exe.
   - It isn't in a DLL, unlike Windows' own functions.
   - `GameInput.lib` is only a small loader. At runtime, it picks a GameInput runtime DLL, loads it, and calls the function of the same name that the DLL exports.
-  - It picks the DLL with the highest file version out of three: Windows' own `GameInput.dll`, the installed `GameInputRedist.dll`, and a `GameInputRedist.dll` beside the exe. With GameInput 4.0.306 installed and nothing beside the exe, that's the installed one. See [Library/game-input's README](../game-input/README.md#how-it-works).
+  - It picks the DLL with the highest file version out of three: Windows' own `GameInput.dll`, the installed `GameInputRedist.dll`, and a `GameInputRedist.dll` beside the exe. With GameInput 4.1.324 installed and nothing beside the exe, that's the installed one. See [Library/game-input's README](../game-input/README.md#how-it-works).
   - The NuGet package has the loader's source code, in `native\src\GameInput.cpp`.
 - Why `windows-bindgen` can't declare it:
   - Every function in Windows' own APIs is in a DLL. So, `windows-bindgen` declares every function with `windows_core::link!`, which says to import the function from a DLL.
@@ -73,7 +73,7 @@
 This crate doesn't include any runnable stuff, but if you use this crate in any runnable things
 like programs or tests, then you must install these runtime prerequisites.
 
-- Install the GameInput runtime with `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.0.306"`.
+- Install the GameInput runtime with `winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"`.
   - Installing this winget package runs the `GameInputRedist.msi` installer contained in the GameInput NuGet package.
   - That installs the GameInput redistributables to the right location and installs the GameInput background service.
   - KGames requires this to use GameInput at runtime: `Library/game-input` checks for it before it starts GameInput.
@@ -87,7 +87,7 @@ like programs or tests, then you must install these runtime prerequisites.
   - Microsoft documents the winget option as another official installation method here:
     https://learn.microsoft.com/en-us/gaming/gdk/docs/features/common/input/overviews/input-nuget?view=gdk-2610
   - Another installation method is to download and extract the NuGet package from
-    https://www.nuget.org/packages/Microsoft.GameInput/4.0.306, and then run the `GameInputRedist.msi` it contains.
+    https://www.nuget.org/packages/Microsoft.GameInput/4.1.324, and then run the `GameInputRedist.msi` it contains.
 
 # Layout
 

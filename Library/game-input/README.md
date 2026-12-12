@@ -1,6 +1,6 @@
 # Description
 
-What KGames adds to the Rust bindings for Microsoft GameInput version 4.0.306 in
+What KGames adds to the Rust bindings for Microsoft GameInput version 4.1.324 in
 [Library/game-input-raw](../game-input-raw/README.md): `create`, which starts GameInput, and the
 check that the runtime that KGames needs is installed. Bindings go in GameInputRaw, never here.
 
@@ -8,10 +8,10 @@ Microsoft docs: https://learn.microsoft.com/en-us/gaming/gdk/docs/features/commo
 
 # Prerequisites
 
-Before using this crate, you must install GameInput 4.0.306 with this:
+Before using this crate, you must install GameInput 4.1.324 with this:
 
 ```powershell
-winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.0.306"
+winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324"
 ```
 
 And the .NET SDK, 10 or later, which [Library/game-input-raw](../game-input-raw/README.md) builds
@@ -46,10 +46,10 @@ installed `GameInputRedist.dll`, from System32, or from `RedistDir` when System3
 `GameInputRedist.dll` beside the exe. It loads the one with the newest file version, and on a tie,
 the one beside the exe, then the installed one. Then it calls that DLL's own `GameInputInitialize`.
 
-With GameInput 4.0.306 installed and nothing beside the exe, that's
+With GameInput 4.1.324 installed and nothing beside the exe, that's
 `C:\Windows\System32\GameInputRedist.dll`. The runtime connects to its service on a thread of its
 own as it starts, and COM loads System32's copy then, so the process runs one copy of the runtime.
-A 4.0.306 `GameInputRedist.dll` beside the exe would be loaded instead, sideloaded, so nothing in
+A 4.1.324 `GameInputRedist.dll` beside the exe would be loaded instead, sideloaded, so nothing in
 the repo may put one there. `Test/game-input/tests/game_input.rs` pins both.
 
 The loader loads the runtime with `LoadLibraryW`, so Windows looks for the DLLs that the runtime
@@ -57,7 +57,7 @@ imports beside the exe first, before System32: `HID.DLL` and `bcrypt.dll`, which
 `Test/game-input/tests/runtime_imports.rs` pins it.
 
 `installed_runtime` in `src/installation.rs` checks that the installed DLL is there, and that its
-version is 4.0.306.0, which it reads from the DLL's own bytes: its version resource's
+version is 4.1.324.0, which it reads from the DLL's own bytes: its version resource's
 `VS_FIXEDFILEINFO`, which starts with the signature `0xFEEF04BD`. That takes only the standard
 library, so `build.rs` includes the file, and runs the check with no dependencies. Every program
 runs it again as it starts, even in a scripted run or with `--no-input`, and `create` runs it before

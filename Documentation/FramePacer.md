@@ -265,13 +265,13 @@ foreground, frames came 116.0 a second, the screen times were 0.35 ms before the
 0.38 ms for the 5th to 95th percentiles), and the input latency was 5.20 to 5.31 ms, against 0.45 ms
 and 5.14 to 5.16 ms for the last build, run the same way right after.
 
-Rechecked on 2026-12-12, on 9XH36C, another PA278QGV, at 120 Hz over DisplayPort, with a test build
-that ran on GameInput 4.1.324 and logged each frame's times, and with PresentMon 2.6.1 and a
-scan-line logger that aren't KGames': over two runs of 60 seconds, frames came 115.99 to 116.01 a
-second, `Present` returned 8.620 ms apart, the waitable signaled 0.06 ms after PresentMon's screen
-time, the screen times were 0.31 to 0.33 ms before the first line (0.27 to 0.37 ms for the 5th to
-95th percentiles), and frames started 0.9 microseconds after their time (the median). For input
-that comes evenly, the input latency to the screen was 5.25 ms, and 12.88 ms without the pacer.
+Rechecked on 2026-12-12, on 9XH36C, another PA278QGV, at 120 Hz over DisplayPort, on GameInput
+4.1.324, with a build that logged each frame's times, and with PresentMon 2.6.1 and a scan-line
+logger that aren't KGames': over two runs of 60 seconds, frames came 115.99 to 116.01 a second,
+`Present` returned 8.620 ms apart, the waitable signaled 0.06 ms after PresentMon's screen time, the
+screen times were 0.31 to 0.33 ms before the first line (0.27 to 0.37 ms for the 5th to 95th
+percentiles), and frames started 0.9 microseconds after their time (the median). For input that
+comes evenly, the input latency to the screen was 5.25 ms, and 12.88 ms without the pacer.
 FrameTimes `--scan-line`, over 15 seconds, said the same: 116.0 a second, the screen times 0.32 ms
 before the first line, and none mid-refresh.
 
