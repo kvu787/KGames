@@ -94,14 +94,19 @@ the last, and 0.7% with the pacer. A frame that's slow, by however much, gets to
 and the next starts that much later, instead of being held. A frame's time is when it was due, not
 the few microseconds later that it started.
 
-The loop sleeps until a frame's time on a Windows 11 high-resolution waitable timer, waking at once
-for window messages, and spins its last 1.5 ms, so that the frame starts within a few microseconds
-of its time. Then it waits for the GPU to finish the last frame, and for DXGI to take another, as it
-does without the pacer, but at a frame's time, both are ready: the wait is only a backstop. Then the
-frame reads its input, and is drawn and presented. A frame that starts more than 0.25 ms after its
-time is late, whatever held it up, and the PerfBar's `Late` counts it. On 2026-12-12, 0 to 2 frames
-a minute were, and each time, DXGI had been ready 7.6 ms before the frame's time, and the GPU long
-before: the loop's own thread had woken or run late.
+The loop sleeps until 1.5 ms before a frame's time on a Windows 11 high-resolution waitable timer,
+waking at once for window messages, then spins the rest on the clock alone, so that the frame starts
+within a few microseconds of its time: on 2026-12-12, the timer woke up to 1.3 ms after its target,
+and frames started 1 microsecond after their time (the median), and 0.07 ms or less for 99% of
+them. Messages that come during the spin wait for the frame. When the loop handled messages as it
+spun, with other threads keeping every core busy at normal priority, `PeekMessage`, called about
+800 times a frame on the empty queue, took up to 2 ms, and a quarter of the frames were late, even
+at the thread's highest priorities. Spinning on the clock alone, none were, in three runs with 20
+seconds of busy cores each. Then it waits for the GPU to finish the last frame, and for DXGI to take
+another, as it does without the pacer, but at a frame's time, both are ready: the wait is only a
+backstop. Then the frame reads its input, and is drawn and presented. A frame that starts more than
+0.25 ms after its time is late, whatever held it up, and the PerfBar's `Late` counts it. On
+2026-12-12, 0 to 2 frames in 45 seconds were, with or without the busy cores.
 
 The pacer starts again, with the next frame at once, as the window is restored after being
 minimized, or resized. A change of the display's refresh rate makes a new pacer at the new rate's
@@ -116,10 +121,18 @@ or `off` in a run that doesn't pace, like a scripted one or one with `--no-activ
 The loop waits for the screen only while the display takes the window's frames directly, in an
 independent flip or an overlay plane, as the PerfBar's ETW session says, or without it, while the
 window has focus and fills its display. While Windows composes them, like for a few seconds after
-Alt+Tab, or while a notification shows over the window, it shows them at the display's fixed
-refreshes, and a frame gets to the screen at the next one, whenever the driver let it go. Timed from
-those, frames came 94 a second. So the next frame is then due the cap's interval after the last
-one's time instead, 116 a second.
+Alt+Tab, it shows them at the display's fixed refreshes, and a frame gets to the screen at the next
+one, whenever the driver let it go. Timed from those, frames came 94 a second. So the next frame is
+then due the cap's interval after the last one's time instead, 116 a second.
+
+A window in front of the program's on its display doesn't make Windows compose its frames. On
+2026-12-12, with a 300 by 200 window always on top over SpinningCarTest2, opaque or half
+transparent, with focus or without, the display still took the frames in an overlay plane, as the
+PerfBar's ETW session and PresentMon both said, but without G-SYNC: PresentMon said `SyncInterval`
+1 without tearing, instead of 0 with it, and the PerfBar's `Flip` said `at refresh` instead of
+`immediate`. The loop doesn't notice that, and timed the frames from the waitable as before, and
+they came 67 to 71 a second, most of them 2 refreshes apart, until the window closed (see
+[What it doesn't do](#what-it-doesnt-do)).
 
 ### The worst frame time
 
@@ -275,17 +288,16 @@ comes evenly, the input latency to the screen was 5.25 ms, and 12.88 ms without 
 FrameTimes `--scan-line`, over 15 seconds, said the same: 116.0 a second, the screen times 0.32 ms
 before the first line, and none mid-refresh.
 
-With a window on the same display in front of it, with focus, the display still took the frames in
-an overlay plane, but without G-SYNC, at its fixed 120 Hz, so the pacer timed them as frames that
-Windows composes, and they came 77.5 to 78.6 a second, most of them 2 refreshes apart, with either
-screen time.
+With a window on the same display in front of it, with focus or without, the display still took the
+frames in an overlay plane, but without G-SYNC, at its fixed 120 Hz (see
+[While Windows composes the frames](#while-windows-composes-the-frames)).
 
 ## Checking it
 
-The PerfBar says `Pacer = 116.0` and `Late = 0`, now and then `1`, and an input latency of about
-5.3 ms, about 7.6 ms less than without the pacer. [FrameTimes](../Program/frame-times/README.md)
-measures a running program's frames, and with `--scan-line`, checks its screen times against the
-display's scan line:
+The PerfBar says `Pacer = 116.0`, `Flip = immediate`, and `Late = 0`, now and then `1`, also while
+other programs keep every core busy, and an input latency of about 5.3 ms, about 7.6 ms less than
+without the pacer. [FrameTimes](../Program/frame-times/README.md) measures a running program's
+frames, and with `--scan-line`, checks its screen times against the display's scan line:
 
 ```powershell
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary
@@ -302,6 +314,10 @@ comes, about 0.6 s later, and the program never reads that first key.
 
 - **Checking NVIDIA's settings.** Nothing checks that G-SYNC is on, or the settings above. Without
   G-SYNC, frames wait for the display's fixed refreshes, and come unevenly.
+- **Noticing G-SYNC going off as it runs.** While a window is in front of the program's on its
+  display, the display takes the frames at its fixed refreshes, and the PerfBar's `Flip` says
+  `at refresh`, but the loop still times them from the waitable, and they come 67 to 71 a second at
+  120 Hz (see [While Windows composes the frames](#while-windows-composes-the-frames)).
 - **Max Frame Rate under the cap.** The pacer takes it that NVIDIA's limiter is at the cap, or off.
   At a lower one, like 100 at 120 Hz, the limiter would hold every frame.
 - **Library/gui-1,** whose main loop is the same, without a pacer.

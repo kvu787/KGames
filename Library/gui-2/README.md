@@ -480,8 +480,8 @@ vertical sync, `floor(R - R² / 3600)` frames a second on a display at `R` Hz, 1
 worst frame time of 0.9 ms and a grace of 0.1 ms, both constants, 7.62 ms at 120 Hz (see
 [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
 then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
-and spins its last 1.5 ms, then waits for DXGI and the GPU, which are ready by then unless the frame
-is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
+and spins its last 1.5 ms on the clock alone, without handling messages, then waits for DXGI and the
+GPU, which are ready by then unless the frame is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
 it at once, and gets to NVIDIA's frame rate limiter at the cap a little before it can let it go, and
 after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
 Max Frame Rate at 116, frames come 116.0 a second, and the input latency is 5.3 ms with the pacer,
