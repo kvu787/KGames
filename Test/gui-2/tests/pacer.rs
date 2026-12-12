@@ -7,7 +7,7 @@
 
 use gui_2::clock;
 use gui_2::graphics::{AdapterChoice, Gpu, Presenter};
-use gui_2::{GRACE_MS, LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, Window, capped_rate, takes_frames_directly};
+use gui_2::{GRACE_MS, LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, Window, capped_rate, spin_until, takes_frames_directly};
 use present_timing::PresentMode;
 
 // 10 MHz, Windows 11's performance counter: 10,000 ticks a millisecond.
@@ -325,15 +325,11 @@ fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
     while starts.len() < 300 {
         window.pump();
         if let Some(due) = pacer.due() {
-            let remaining = due - clock::now();
-            if remaining > 0 {
-                if remaining > pacer.spin_tail_ticks() {
-                    timer.wait_until_or_message(due - pacer.spin_tail_ticks());
-                } else {
-                    std::hint::spin_loop();
-                }
+            if due - clock::now() > pacer.spin_tail_ticks() {
+                timer.wait_until_or_message(due - pacer.spin_tail_ticks());
                 continue;
             }
+            spin_until(due);
         }
         if !presenter.poll_ready(&gpu) {
             presenter.wait_ready(&gpu, 100).unwrap();

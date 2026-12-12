@@ -21,8 +21,9 @@
 // after it.
 //
 // `WaitTimer` sleeps most of the wait on a Windows 11 high-resolution
-// waitable timer, waking at once for window messages, and the main loop
-// spins only the last `SPIN_TAIL_MS`.
+// waitable timer, waking at once for window messages, and `spin_until` spins
+// only the last `SPIN_TAIL_MS`, on the clock alone, without handling
+// messages, then the frame starts.
 use present_timing::PresentMode;
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result};
@@ -30,14 +31,28 @@ use windows_core::{Error, PCWSTR, Result};
 use crate::platform::clock;
 
 // How long after its time a frame can start, and not be late, in
-// milliseconds: the spin's few microseconds, and a message's handling, are
-// well within it.
+// milliseconds: the few microseconds from the spin's end to the frame's
+// start, as the loop checks that the GPU and DXGI are ready, are well within
+// it.
 pub const LATE_TOLERANCE_MS: f64 = 0.25;
 
 // How many milliseconds before a frame's time the loop wakes from the
 // waitable timer and spins the rest, so that the frame starts within a few
-// microseconds of its time without keeping a core busy all frame.
+// microseconds of its time without keeping a core busy all frame. The timer
+// woke up to 1.3 ms after its target on 2026-12-12. The spin watches the
+// clock alone, and messages that come during it wait for the frame: when the
+// loop handled messages as it spun, with other threads keeping every core
+// busy, PeekMessage on the empty queue, called hundreds of times a frame,
+// took up to 2 ms, and a quarter of the frames were late.
 pub const SPIN_TAIL_MS: f64 = 1.5;
+
+// Spins on the performance counter until `at`, without handling messages or
+// giving up the CPU: the last SPIN_TAIL_MS of a frame's wait.
+pub fn spin_until(at: i64) {
+    while clock::now() < at {
+        std::hint::spin_loop();
+    }
+}
 
 // The frame rate cap for G-SYNC with vertical sync, for a display at
 // `refresh_rate` Hz, that the user sets NVIDIA's Max Frame Rate to:

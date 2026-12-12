@@ -22,8 +22,9 @@
 // to get there, and 0.1 ms more, 7.62 ms (see application/pacer.rs and
 // Documentation/FramePacer.md). The loop waits for DXGI's frame latency
 // waitable object, waking for messages, then sleeps until the frame's time
-// on a high-resolution waitable timer, and spins its last 1.5 ms, then waits
-// for DXGI and the GPU too, which are ready by then unless a frame is late.
+// on a high-resolution waitable timer, and spins its last 1.5 ms, without
+// handling messages, then waits for DXGI and the GPU too, which are ready by
+// then unless a frame is late.
 // Each frame gets to NVIDIA's limiter at the cap a little before it can let
 // it go, and the limiter lets it go at its interval, so frames come at the
 // cap.
@@ -57,7 +58,7 @@ use displays::Display;
 use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, Shown, write_png};
 use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
-use crate::application::pacer::{Pacer, WaitTimer, capped_rate, takes_frames_directly};
+use crate::application::pacer::{Pacer, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
@@ -248,22 +249,19 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             }
             pacer.forget_showing();
         }
-        // Then the frame's time: the loop sleeps until it, waking for
-        // messages, and spins the last of it.
+        // Then the frame's time: the loop sleeps until its last 1.5 ms,
+        // waking for messages, then spins that on the clock alone, and starts
+        // the frame.
         if let Some(pacer) = &pacer
             && let Some(due) = pacer.due()
         {
-            let remaining = due - clock::now();
-            if remaining > 0 {
-                if remaining > pacer.spin_tail_ticks()
-                    && let Some(timer) = &wait_timer
-                {
-                    timer.wait_until_or_message(due - pacer.spin_tail_ticks());
-                } else {
-                    std::hint::spin_loop();
-                }
+            if due - clock::now() > pacer.spin_tail_ticks()
+                && let Some(timer) = &wait_timer
+            {
+                timer.wait_until_or_message(due - pacer.spin_tail_ticks());
                 continue;
             }
+            spin_until(due);
         }
         if !presenter.poll_ready(&gpu) {
             // The loop waits for the GPU and DXGI instead of spinning, which
