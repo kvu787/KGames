@@ -1,14 +1,18 @@
 // The frame pacer, without a window: NVIDIA's cap, each frame due the same
 // time after the last got to the screen, the cap's interval less the worst
 // frame time and the grace, whatever the last took, frames whose times on
-// the screen aren't known, late frames, and starting again. Then when the
-// loop hears when frames got to the screen, its wait timer, and, when asked,
-// a real swap chain's frames.
+// the screen aren't known, late frames, and starting again. Then what the
+// main loop does on each pass, when it hears when frames got to the screen,
+// its wait timer, which wakes for window messages, and, when asked, a real
+// swap chain's frames.
+
+use std::cell::Cell;
 
 use gui_2::clock;
-use gui_2::graphics::{AdapterChoice, Gpu, Presenter};
-use gui_2::{GRACE_MS, LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, Window, capped_rate, spin_until, takes_frames_directly};
+use gui_2::graphics::{AdapterChoice, Gpu, Presenter, Shown};
+use gui_2::{GRACE_MS, LATE_TOLERANCE_MS, Pace, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, Window, capped_rate, spin_until, takes_frames_directly};
 use present_timing::PresentMode;
+use windows_api_raw::*;
 
 // 10 MHz, Windows 11's performance counter: 10,000 ticks a millisecond.
 const FREQUENCY: i64 = 10_000_000;
@@ -263,6 +267,157 @@ fn the_loop_hears_when_frames_get_to_the_screen_while_the_display_takes_them_dir
         assert_eq!(takes_frames_directly(None, full_screen), full_screen);
     }
 }
+
+// The pacer, after a frame that started at 0 and got to the screen at
+// 0.3 ms, with the next due 7.62 ms after that.
+fn after_a_frame_on_the_screen() -> Pacer {
+    let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    pacer.start(0);
+    pacer.shown(ticks(0.3));
+    pacer
+}
+
+// A whole frame's passes of the main loop, while the display takes the
+// window's frames directly: it waits for the screen until DXGI says that the
+// frame got there, sleeps until the spin's tail before the next frame's
+// time, spins until it, and starts it.
+#[test]
+fn the_loop_waits_for_the_screen_then_sleeps_then_spins_then_starts_the_frame() {
+    let mut pacer = after_a_frame_on_the_screen();
+    let tail = pacer.spin_tail_ticks();
+    let due = pacer.due().unwrap();
+    pacer.start(due);
+    let next = due + pacer.interval_ticks();
+    // A message woke the wait before DXGI said so: the loop waits again.
+    assert_eq!(pacer.pace(due + ticks(0.1), || true), Pace::WaitForScreen);
+    pacer.heard(Shown::NotYet, due + ticks(0.1));
+    assert!(pacer.showing());
+    assert_eq!(pacer.due(), Some(next));
+    assert_eq!(pacer.pace(due + ticks(0.2), || true), Pace::WaitForScreen);
+    let screen = due + ticks(0.3);
+    pacer.heard(Shown::Now, screen);
+    assert!(!pacer.showing());
+    let due = screen + pacer.after_screen_ticks();
+    assert_eq!(pacer.due(), Some(due));
+    // Then sleeps until the spin's tail, however often messages wake it.
+    for now in [screen, screen + ticks(1.0), due - tail - 1] {
+        assert_eq!(pacer.pace(now, || unreachable!()), Pace::Sleep(due - tail));
+    }
+    // Then spins until the frame's time.
+    for now in [due - tail, due - ticks(0.5), due - 1] {
+        assert_eq!(pacer.pace(now, || unreachable!()), Pace::Spin(due));
+    }
+    // And starts the frame at its time, or after it, if it's late.
+    for now in [due, due + ticks(5.0)] {
+        assert_eq!(pacer.pace(now, || unreachable!()), Pace::Start);
+    }
+    assert!(!pacer.start(due));
+    assert!(pacer.showing());
+}
+
+// DXGI had said that the frame got to the screen before the loop waited, at a
+// time that isn't known: the next frame is due an interval after its time.
+#[test]
+fn a_frame_that_dxgi_said_was_on_the_screen_before_the_wait_is_forgotten() {
+    let mut pacer = after_a_frame_on_the_screen();
+    let due = pacer.due().unwrap();
+    pacer.start(due);
+    assert_eq!(pacer.pace(due + ticks(0.1), || true), Pace::WaitForScreen);
+    pacer.heard(Shown::Before, due + ticks(0.1));
+    assert!(!pacer.showing());
+    let next = due + pacer.interval_ticks();
+    assert_eq!(pacer.due(), Some(next));
+    assert_eq!(pacer.pace(due + ticks(0.2), || unreachable!()), Pace::Sleep(next - pacer.spin_tail_ticks()));
+}
+
+// While Windows composes the window's frames, the loop doesn't wait for the
+// screen: the pacer forgets the frame on its way, and the loop sleeps until
+// the next one's time, an interval after the last one's.
+#[test]
+fn while_windows_composes_the_frames_the_loop_doesn_t_wait_for_the_screen() {
+    let mut pacer = after_a_frame_on_the_screen();
+    let due = pacer.due().unwrap();
+    pacer.start(due);
+    let next = due + pacer.interval_ticks();
+    assert_eq!(pacer.pace(due + ticks(0.1), || false), Pace::Sleep(next - pacer.spin_tail_ticks()));
+    assert!(!pacer.showing());
+    assert_eq!(pacer.due(), Some(next));
+}
+
+// Whether the display takes the window's frames directly is only asked while
+// a frame is on its way to the screen, once a pass, as the PerfBar's ETW
+// session says.
+#[test]
+fn the_loop_asks_whether_the_display_takes_frames_directly_only_while_a_frame_is_on_its_way() {
+    let mut pacer = Pacer::with_frequency(116.0, FREQUENCY).unwrap();
+    let asked = Cell::new(0);
+    let directly = || {
+        asked.set(asked.get() + 1);
+        true
+    };
+    // The first frame starts at once.
+    assert_eq!(pacer.pace(0, directly), Pace::Start);
+    assert_eq!(asked.get(), 0);
+    pacer.start(0);
+    assert_eq!(pacer.pace(ticks(0.1), directly), Pace::WaitForScreen);
+    assert_eq!(pacer.pace(ticks(0.2), directly), Pace::WaitForScreen);
+    assert_eq!(asked.get(), 2);
+    pacer.heard(Shown::Now, ticks(0.3));
+    pacer.pace(ticks(0.4), directly);
+    assert_eq!(asked.get(), 2);
+    // After starting again, with the next frame at once.
+    pacer.start(pacer.due().unwrap());
+    pacer.restart();
+    assert_eq!(pacer.pace(ticks(20.0), directly), Pace::Start);
+    assert_eq!(asked.get(), 2);
+}
+
+// The spin ends at its target, never before it.
+#[test]
+fn the_spin_ends_at_its_target() {
+    let start = clock::now();
+    let target = start + clock::frequency() / 1000;
+    spin_until(target);
+    assert!(clock::now() >= target);
+    // A target in the past ends it at once.
+    spin_until(start);
+}
+
+// A window message wakes the wait timer: one posted to the window before the
+// wait, which the loop's last pass didn't see, at once, and one posted during
+// it, as it comes. The wait would be 10 s without them, and the timer never
+// wakes before its target, so a busy machine can't make this fail.
+#[test]
+fn the_wait_timer_wakes_for_a_window_message() {
+    unsafe {
+        let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY as u32);
+        let mut window = Window::create("PacerMessage", monitor, false).unwrap();
+        let timer = WaitTimer::new().unwrap();
+        let ten_seconds = 10 * clock::frequency();
+        window.pump();
+
+        assert!(PostMessageW(Some(window.hwnd()), WM_APP as u32, WPARAM(0), LPARAM(0)).as_bool());
+        let start = clock::now();
+        timer.wait_until_or_message(start + ten_seconds);
+        let elapsed = clock::milliseconds(clock::now() - start);
+        assert!(elapsed < 5_000.0, "a message posted before the wait woke it after {elapsed:.3} ms");
+        window.pump();
+
+        // An HWND isn't Send, so the other thread takes its value.
+        let hwnd = window.hwnd().0 as usize;
+        let start = clock::now();
+        let poster = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            PostMessageW(Some(HWND(hwnd as *mut _)), WM_APP as u32, WPARAM(0), LPARAM(0)).as_bool()
+        });
+        timer.wait_until_or_message(start + ten_seconds);
+        let elapsed = clock::milliseconds(clock::now() - start);
+        assert!(poster.join().unwrap());
+        assert!(elapsed < 5_000.0, "a message posted during the wait woke it after {elapsed:.3} ms");
+        window.pump();
+    }
+}
+
 // A busy machine can only make the wait longer, so this holds whatever else
 // is running.
 #[test]
@@ -298,14 +453,14 @@ fn the_high_resolution_wait_timer_sleeps_until_its_target() {
     assert!((2.0..100.0).contains(&elapsed), "waited {elapsed:.3} ms for a 3 ms timer");
 }
 
-// Runs the main loop's pacing on a real D3D12 swap chain with vertical sync,
-// in a window that's never shown, so never takes focus, at the primary
-// display's cap: a hidden window's frames are composed at the display's
-// fixed rate, without G-SYNC, so the loop doesn't hear when they got to the
-// screen, and frames start an interval apart, to within a few microseconds,
-// and never closer together. As 116 frames a second drift against 120
-// refreshes, about one frame in 29 waits for a refresh, and the next is late.
-// With G-SYNC, none would be.
+// Runs the main loop's pacing, `Pacer::pace`, on a real D3D12 swap chain
+// with vertical sync, in a window that's never shown, so never takes focus,
+// at the primary display's cap: a hidden window's frames are composed at the
+// display's fixed rate, without G-SYNC, so the loop doesn't hear when they
+// got to the screen, and frames start an interval apart, to within a few
+// microseconds, and never closer together. As 116 frames a second drift
+// against 120 refreshes, about one frame in 29 waits for a refresh, and the
+// next is late. With G-SYNC, none would be.
 #[test]
 #[ignore = "times real presents: run it on an idle machine"]
 fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
@@ -324,12 +479,18 @@ fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
     let mut late = 0;
     while starts.len() < 300 {
         window.pump();
-        if let Some(due) = pacer.due() {
-            if due - clock::now() > pacer.spin_tail_ticks() {
-                timer.wait_until_or_message(due - pacer.spin_tail_ticks());
+        match pacer.pace(clock::now(), || takes_frames_directly(None, window.focused())) {
+            Pace::WaitForScreen => {
+                let shown = presenter.wait_shown(100);
+                pacer.heard(shown, clock::now());
                 continue;
             }
-            spin_until(due);
+            Pace::Sleep(until) => {
+                timer.wait_until_or_message(until);
+                continue;
+            }
+            Pace::Spin(until) => spin_until(until),
+            Pace::Start => {}
         }
         if !presenter.poll_ready(&gpu) {
             presenter.wait_ready(&gpu, 100).unwrap();

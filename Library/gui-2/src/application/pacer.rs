@@ -20,10 +20,13 @@
 // Windows composes the window's frames, has the next start the cap's interval
 // after it.
 //
-// `WaitTimer` sleeps most of the wait on a Windows 11 high-resolution
-// waitable timer, waking at once for window messages, and `spin_until` spins
-// only the last `SPIN_TAIL_MS`, on the clock alone, without handling
-// messages, then the frame starts.
+// On each pass, once it has handled the window's messages, the main loop
+// asks `Pacer::pace` what to do: wait for DXGI to say that the last frame is
+// on the screen, sleep, spin, or start the frame. `WaitTimer` sleeps most of
+// the wait on a Windows 11 high-resolution waitable timer, waking at once for
+// window messages, and `spin_until` spins only the last `SPIN_TAIL_MS`, on
+// the clock alone, without handling messages, then the frame starts.
+use graphics::Shown;
 use present_timing::PresentMode;
 use windows_api_raw::*;
 use windows_core::{Error, PCWSTR, Result};
@@ -100,6 +103,24 @@ pub fn takes_frames_directly(mode: Option<PresentMode>, full_screen: bool) -> bo
     }
 }
 
+// What the main loop does next on a pass, once it has handled the window's
+// messages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pace {
+    // Wait for DXGI's frame latency waitable object to say that the last
+    // frame is on the screen, waking for messages, tell the pacer what the
+    // wait found with `Pacer::heard`, and pass again.
+    WaitForScreen,
+    // Sleep on the wait timer until this time on the performance counter,
+    // SPIN_TAIL_MS before the frame's, waking for messages, and pass again.
+    Sleep(i64),
+    // Spin until this time, the frame's, with `spin_until`, then start the
+    // frame.
+    Spin(i64),
+    // Start the frame, once the GPU and DXGI are ready.
+    Start,
+}
+
 // When each frame starts, from when the last got to the screen.
 #[derive(Clone, Debug)]
 pub struct Pacer {
@@ -167,6 +188,39 @@ impl Pacer {
     // When the next frame is due, or None if it can start at once.
     pub fn due(&self) -> Option<i64> {
         self.next
+    }
+
+    // What the main loop does next, at `now`. While a frame is on its way to
+    // the screen, the loop waits for DXGI to say that it's there, if the
+    // display takes the window's frames directly, as
+    // `takes_frames_directly`, which is only asked then, says. If it doesn't,
+    // the frame's time on the screen won't be known, and the pacer forgets
+    // it: the next is due an interval after its time. Then the loop sleeps
+    // until SPIN_TAIL_MS before the next frame's time, spins the rest, and
+    // starts it.
+    pub fn pace(&mut self, now: i64, takes_frames_directly: impl FnOnce() -> bool) -> Pace {
+        if self.showing {
+            if takes_frames_directly() {
+                return Pace::WaitForScreen;
+            }
+            self.forget_showing();
+        }
+        match self.next {
+            Some(due) if due - now > self.spin_tail => Pace::Sleep(due - self.spin_tail),
+            Some(due) if due > now => Pace::Spin(due),
+            _ => Pace::Start,
+        }
+    }
+
+    // What a wait for the last frame to get to the screen found, at `now`, as
+    // the wait ended: DXGI said that it got there just now, or had said so
+    // before, at a time that isn't known, which forgets it, or not yet.
+    pub fn heard(&mut self, shown: Shown, now: i64) {
+        match shown {
+            Shown::Now => self.shown(now),
+            Shown::Before => self.forget_showing(),
+            Shown::NotYet => {}
+        }
     }
 
     // A frame started at `now`, which is due or past it. Returns whether it

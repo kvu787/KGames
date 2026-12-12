@@ -77,7 +77,7 @@ pub mod testing {
 pub use design::tokens;
 // The clock that input, frames and the screen's flips are timed on, and the
 // stats with the input latency that every program's PerfBar shows.
-pub use application::pacer::{GRACE_MS, LATE_TOLERANCE_MS, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, capped_rate, spin_until, takes_frames_directly};
+pub use application::pacer::{GRACE_MS, LATE_TOLERANCE_MS, Pace, Pacer, SPIN_TAIL_MS, WORST_FRAME_TIME_MS, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 pub use application::performance;
 pub use platform::clock;
 

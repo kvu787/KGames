@@ -55,10 +55,10 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use displays::Display;
-use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, Shown, write_png};
+use graphics::{AdapterChoice, Gpu, Image, Presenter, Readback, write_png};
 use windows_api_raw::{ATTACH_PARENT_PROCESS, AttachConsole, HMONITOR};
 
-use crate::application::pacer::{Pacer, WaitTimer, capped_rate, spin_until, takes_frames_directly};
+use crate::application::pacer::{Pace, Pacer, WaitTimer, capped_rate, spin_until, takes_frames_directly};
 use crate::application::performance::{Frame, Performance};
 use crate::application::program::{Arguments, Notice, Options, Program, Startup};
 use crate::application::settings::Settings;
@@ -231,37 +231,31 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // is on the screen, waking for messages, and the pacer hears when,
         // for the next frame's time. That's while the display takes the
         // frames directly, like with G-SYNC for full screen. While Windows
-        // composes them, at the display's fixed refreshes, like as a
-        // notification shows over the window, a frame gets to the screen at
-        // the next refresh, whenever the driver let it go, and the next frame
-        // is due the cap's interval after the last one's time instead.
-        if let Some(pacer) = &mut pacer
-            && pacer.showing()
-        {
-            let mode = ui.performance.as_ref().map(|performance| performance.summary().mode);
-            if takes_frames_directly(mode, window.focused() && problems.is_empty()) {
-                match presenter.wait_shown(100) {
-                    Shown::Now => pacer.shown(clock::now()),
-                    Shown::Before => pacer.forget_showing(),
-                    Shown::NotYet => {}
+        // composes them, at the display's fixed refreshes, a frame gets to the
+        // screen at the next refresh, whenever the driver let it go, and the
+        // next frame is due the cap's interval after the last one's time
+        // instead. Then the loop sleeps until the frame's last 1.5 ms, waking
+        // for messages, spins that on the clock alone, and starts the frame.
+        if let Some(pacer) = &mut pacer {
+            let directly = || {
+                let mode = ui.performance.as_ref().map(|performance| performance.summary().mode);
+                takes_frames_directly(mode, window.focused() && problems.is_empty())
+            };
+            match pacer.pace(clock::now(), directly) {
+                Pace::WaitForScreen => {
+                    let shown = presenter.wait_shown(100);
+                    pacer.heard(shown, clock::now());
+                    continue;
                 }
-                continue;
+                Pace::Sleep(until) => {
+                    if let Some(timer) = &wait_timer {
+                        timer.wait_until_or_message(until);
+                    }
+                    continue;
+                }
+                Pace::Spin(until) => spin_until(until),
+                Pace::Start => {}
             }
-            pacer.forget_showing();
-        }
-        // Then the frame's time: the loop sleeps until its last 1.5 ms,
-        // waking for messages, then spins that on the clock alone, and starts
-        // the frame.
-        if let Some(pacer) = &pacer
-            && let Some(due) = pacer.due()
-        {
-            if due - clock::now() > pacer.spin_tail_ticks()
-                && let Some(timer) = &wait_timer
-            {
-                timer.wait_until_or_message(due - pacer.spin_tail_ticks());
-                continue;
-            }
-            spin_until(due);
         }
         if !presenter.poll_ready(&gpu) {
             // The loop waits for the GPU and DXGI instead of spinning, which
