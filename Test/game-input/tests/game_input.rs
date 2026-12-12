@@ -1,6 +1,6 @@
 // Library/game-input: that KGames starts GameInput with GameInputInitialize
 // from the NuGet package's GameInput.lib, whose loader takes GameInput
-// 4.0.306's installed runtime, from System32, unless one is beside the exe,
+// 4.1.324's installed runtime, from System32, unless one is beside the exe,
 // and that it says how to install it where it isn't installed. KGames doesn't
 // build without it, so these run where it's installed.
 
@@ -21,11 +21,11 @@ use game_input_raw::{
 };
 
 // The command that the user installs GameInput with, which is theirs to run.
-const USERS_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.0.306""#;
+const USERS_COMMAND: &str = r#"winget install --exact --id "Microsoft.GameInput" --source "winget" --version "4.1.324""#;
 
 #[test]
-fn the_runtime_is_4_0_306_in_system32() {
-    assert_eq!(VERSION, [4, 0, 306, 0]);
+fn the_runtime_is_4_1_324_in_system32() {
+    assert_eq!(VERSION, [4, 1, 324, 0]);
     assert_eq!(RUNTIME, r"C:\Windows\System32\GameInputRedist.dll");
     assert_eq!(installation::installed_runtime().unwrap(), Path::new(RUNTIME));
 
@@ -148,9 +148,10 @@ fn one_copy_of_the_runtime_runs() {
     assert!(modules::same(&loaded[0], Path::new(RUNTIME)), "{loaded:?}");
 }
 
-// GameInput 4.0.306's runtime crashes the process when one thread releases
-// the last IGameInput while another creates one. create keeps the first one
-// that it creates, so threads can create and release them at once.
+// GameInput 4.0.306's runtime crashed the process when one thread released
+// the last IGameInput while another created one, and 4.1.324's hasn't been
+// checked. create keeps the first one that it creates, so threads can create
+// and release them at once.
 #[test]
 fn threads_can_create_and_release_game_input_at_once() {
     for _ in 0..20 {
@@ -175,22 +176,23 @@ fn threads_can_create_and_release_game_input_at_once() {
 }
 
 #[test]
-fn without_4_0_306_it_says_how_to_install_it() {
+fn without_4_1_324_it_says_how_to_install_it() {
     assert_eq!(INSTALL_COMMAND, USERS_COMMAND);
 
     let runtime = Path::new(RUNTIME);
     let message = installation::not_installed_message(runtime);
-    assert!(message.contains("GameInput 4.0.306 isn't installed") && message.contains(USERS_COMMAND), "{message}");
+    assert!(message.contains("GameInput 4.1.324 isn't installed") && message.contains(USERS_COMMAND), "{message}");
 
     // A newer version, like one that another program's installer put in,
-    // which GameInputRedist.msi 4.0.306 doesn't replace.
-    let message = installation::wrong_version_message(runtime, Some([4, 1, 0, 0]));
-    assert!(message.contains("is GameInput 4.1.0.0") && message.contains("uninstall Microsoft GameInput first"), "{message}");
+    // which GameInputRedist.msi 4.1.324 doesn't replace.
+    let message = installation::wrong_version_message(runtime, Some([4, 2, 0, 0]));
+    assert!(message.contains("is GameInput 4.2.0.0") && message.contains("uninstall Microsoft GameInput first"), "{message}");
     assert!(message.contains(USERS_COMMAND), "{message}");
 
-    // An older one, which it does replace.
-    let message = installation::wrong_version_message(runtime, Some([4, 0, 300, 0]));
-    assert!(message.contains("is GameInput 4.0.300.0") && !message.contains("uninstall"), "{message}");
+    // An older one, like the 4.0.306 that KGames needed before, which it
+    // does replace.
+    let message = installation::wrong_version_message(runtime, Some([4, 0, 306, 0]));
+    assert!(message.contains("is GameInput 4.0.306.0") && !message.contains("uninstall"), "{message}");
     assert!(message.contains(USERS_COMMAND), "{message}");
 }
 

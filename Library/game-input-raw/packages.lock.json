@@ -4,9 +4,9 @@
     "net10.0": {
       "Microsoft.GameInput": {
         "type": "Direct",
-        "requested": "[4.0.306, 4.0.306]",
-        "resolved": "4.0.306",
-        "contentHash": "hUAXXMrArsbqRzV0Y+5XJ86kswJEQtlSpm2wcef8TlF5RyWw3oS22KH/jF8rRezzGD1AzqhratSakgR3WtA9uw=="
+        "requested": "[4.1.324, 4.1.324]",
+        "resolved": "4.1.324",
+        "contentHash": "0DlcpY8WLqnt1+6S3UGA9zQVyIiCLhKqaYiDjOeMMTA0bYCFBODNsmV8zL8lshZ6zUA2kwCGifByO4qKHBE54A=="
       }
     }
   }

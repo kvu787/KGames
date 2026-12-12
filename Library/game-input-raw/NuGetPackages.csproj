@@ -15,9 +15,9 @@
       Exactly the version of the runtime that the user installs (see
       Library/game-input/src/installation.rs).
       ExcludeAssets keeps whatever the package has for .NET projects out of this one, which only
-      downloads it. 4.0.306 has nothing for them anyway: its one build file is for C++ projects.
+      downloads it. 4.1.324 has nothing for them anyway: its one build file is for C++ projects.
       And GeneratePathProperty gives the package's folder, as PkgMicrosoft_GameInput, to build.rs.
     -->
-    <PackageReference Include="Microsoft.GameInput" Version="[4.0.306]" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.GameInput" Version="[4.1.324]" ExcludeAssets="all" GeneratePathProperty="true" />
   </ItemGroup>
 </Project>

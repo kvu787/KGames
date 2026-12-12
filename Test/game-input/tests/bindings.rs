@@ -2,7 +2,7 @@
 // GameInput's structs and vtables, and that they read what GameInput's devices
 // say about themselves, through the shapes that windows-bindgen's rules give
 // them, as Library/gui-1's devices read it. KGames doesn't build
-// without GameInput 4.0.306, so these run where it's installed.
+// without GameInput 4.1.324, so these run where it's installed.
 
 use core::ffi::c_void;
 use std::sync::Mutex;
