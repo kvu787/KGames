@@ -76,7 +76,7 @@ To correctly do frame pacing and input latency minimization, the repo assumes:
 - You have set these global settings in the Nvidia App or the Nvidia Control Panel:
   - Low Latency Mode = On
   - Max Frame Rate = floor(R - ((R*R) / 3600)), where R = monitor refresh rate
-    - For a 120 Hz monitor, MFR = 116
+    - For a 119.998 Hz monitor, MFR = 115
   - Monitor Technology = G-SYNC Compatible
   - Vertical Sync = On
 
