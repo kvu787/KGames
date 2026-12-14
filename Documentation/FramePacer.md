@@ -140,7 +140,7 @@ another display that a click gave it to, the display still took the frames in an
 the PerfBar's ETW session and PresentMon both said, but without G-SYNC: PresentMon said
 `SyncInterval` 1 without tearing, instead of 0 with it, and the PerfBar's `Flip` said `at refresh`
 instead of `immediate`. The loop doesn't notice that, and timed the frames from the waitable as
-before, and they came 74 to 79 a second, one or two refreshes apart, until the program had focus
+before, and they came 60 to 79 a second, one or two refreshes apart, until the program had focus
 again (see [What it doesn't do](#what-it-doesnt-do)). On 2026-12-12, at 116, the frames came 67 to
 71 a second with a window always on top that had focus, or was meant not to: it was the same window
 that, on 2026-12-14, took focus as it went on top.
@@ -281,7 +281,7 @@ mid-refresh waited for the scanout's end, a fraction of a millisecond, and didn'
 After Alt+Tab to a window on another display, the display still took the window's frames in an
 overlay plane, and the pacer kept them to 116.0 a second, at 5.3 ms, and 116.0 a second, at 5.2 ms,
 back with focus. That didn't hold on 2026-12-14: with focus on a window on another display, G-SYNC
-was off for the program's frames, which came 74 a second (see
+was off for the program's frames, which came 64 to 74 a second (see
 [While Windows composes the frames](#while-windows-composes-the-frames)). With the last pacer, which
 timed the frames that Windows composes as this one does, Windows composed the window's frames with
 it behind another, which came 116.0 a second, and switched back, its latency was 4.8 ms again.
@@ -308,18 +308,20 @@ in an overlay plane, but without G-SYNC, at its fixed 120 Hz (see
 
 Rechecked on 2026-12-14, on 9XH36C, with Max Frame Rate and the pacer at 115, SpinningCarTest2
 started with `HumanRun.cmd`, a mouse moving in circles from `SendInput` 1000 times a second, and
-PresentMon 2.6.1: over runs of 20 to 60 seconds, frames came 115.00 to 115.01 a second, all in an
-overlay plane with G-SYNC, the screen changed 8.695 ms apart (the median, and 8.58 to 8.81 ms for
-the 1st to 99th percentiles), and a frame waited 0.62 to 0.68 ms in `Present` (the median), where
-the limiter holds it, and got to the screen 0.82 to 0.87 ms after its `Present` call. With every
-core busy for 20 seconds, the same, but 0.73 ms in `Present`, and 0.89 ms to the screen. The PerfBar
-said `Pacer = 115.0`, `Flip = immediate`, `Late = 0`, once `1`, and an input latency of 5.24 to
-5.45 ms. FrameTimes `--scan-line`, over 20 seconds, said 115.0 a second, 8.69 ms apart (the
-median), the screen times 0.32 ms before the first line (0.30 to 0.36 ms for the 5th to 95th
-percentiles), and 1 of 2,260 mid-refresh. Minimized for 3 seconds, the program presented nothing,
-and restored, it was back at 115 a second with G-SYNC 0.13 seconds later. The pacer at 116, against
-Max Frame Rate at 115, gave the same 115.01 a second, but each frame waited 0.08 ms longer in
-`Present`, and got to the screen as much later.
+PresentMon 2.6.1, over runs of 20 to 60 seconds: frames came 115.00 to 115.01 a second, all in an
+overlay plane with G-SYNC, the screen changed 8.69 ms apart (the median, and 8.53 to 8.89 ms for the
+1st to 99th percentiles), and a frame waited 0.62 to 0.69 ms in `Present` (the median), where the
+limiter holds it, and got to the screen 0.82 to 0.87 ms after its `Present` call. With every core
+busy for 15 to 20 seconds, the same, but 8.52 to 8.95 ms for the 1st to 99th percentiles, 0.69 to
+0.73 ms in `Present`, and 0.86 to 0.89 ms to the screen. The PerfBar said `Pacer = 115.0`,
+`Flip = immediate`, `Late = 0`, now and then `1`, and an input latency of 5.24 to 5.52 ms.
+FrameTimes `--scan-line` said 115.0 a second, 8.69 ms apart (the median), and the screen times 0.32
+to 0.34 ms before the first line (0.30 to 0.38 ms for the 5th to 95th percentiles), with 1 of 2,260
+frames mid-refresh over 20 seconds, and 2.5 to 3.3 in 1,000 over 40 and 60 seconds with every core
+busy for 15 of them. Minimized for 3 seconds, the program presented nothing, and restored, it was
+back at 115 a second with G-SYNC 0.12 to 0.13 seconds later. The pacer at 116, against Max Frame
+Rate at 115, gave the same 115.01 a second, but each frame waited 0.08 ms longer in `Present`, and
+got to the screen as much later.
 
 ## Checking it
 
@@ -333,7 +335,7 @@ cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-li
 ```
 
 With the pacer, the frames and the refreshes should both be 8.69 ms apart (the median), 115.0 a
-second, and nearly every screen time at a refresh, 0.30 to 0.36 ms before its first line.
+second, and nearly every screen time at a refresh, 0.30 to 0.38 ms before its first line.
 
 A script that tests a program with keys that it sends with `SendInput` should send one that the
 program ignores first, like Shift: GameInput connects a keyboard for sent keys as the first one
@@ -348,7 +350,7 @@ about 5.3 ms.
 - **Noticing G-SYNC going off as it runs.** While the program doesn't have focus, like while a
   window in front of it or on another display has it, the display takes the frames at its fixed
   refreshes, and the PerfBar's `Flip` says `at refresh`, but the loop still times them from the
-  waitable, and they come 74 to 79 a second at 119.998 Hz (see
+  waitable, and they come 60 to 79 a second at 119.998 Hz (see
   [While Windows composes the frames](#while-windows-composes-the-frames)).
 - **Max Frame Rate under the cap.** The pacer takes it that NVIDIA's limiter is at the cap, or off.
   At a lower one, like 100 at 120 Hz, the limiter would hold every frame.
