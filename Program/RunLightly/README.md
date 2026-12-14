@@ -1,8 +1,7 @@
 # RunLightly
 
 Runs a command lightly, so that it doesn't make a game that you're playing stutter: builds, tests,
-and RunInBackground, which runs through it. Coding agents run their builds and tests with it (see
-[agents/standard_rules.md](../../agents/standard_rules.md)).
+and RunInBackground, which runs through it. Coding agents run their builds and tests with it.
 
 ```powershell
 Program\RunLightly\RunLightly.ps1 cargo test --workspace

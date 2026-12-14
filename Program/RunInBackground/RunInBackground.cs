@@ -1,7 +1,6 @@
 // Builds one of the GUI programs in Program, runs it on one display without
 // taking focus, saves a screenshot of its window, and closes it. This is how
-// coding agents run the programs while someone works in other windows (see
-// agents/standard_rules.md):
+// coding agents run the programs while someone works in other windows:
 //
 //   - The program opens with --display, so it opens on that display or not
 //     at all.
