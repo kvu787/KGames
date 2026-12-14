@@ -83,6 +83,10 @@ To correctly do frame pacing and input latency minimization, the repo assumes:
 Frame pacing and input latency minimization can be done with other hardware and setups, but I
 don't have the resources to do that development and validation.
 
+# Display restriction
+
+Only use display CVVNY2.
+
 # Standard rules
 
 - `.\agents\standard_rules.md`
