@@ -113,7 +113,7 @@ The shader returns **linear RGB**, with alpha 1 supplied by the adapter. Encode 
 
 ## Unlit models
 
-Every 3D model that isn't painted with SimplePaint is drawn with `Shaders/Unlit.hlsl`, as [agents/standard_rules.md](../../agents/standard_rules.md) says. Its pixel shader returns one value per material: each triangle is its material's color, as the host gives it, and no light, normal, position or view changes it.
+Every 3D model that isn't painted with SimplePaint is drawn with `Shaders/Unlit.hlsl`. Its pixel shader returns one value per material: each triangle is its material's color, as the host gives it, and no light, normal, position or view changes it.
 
 It takes `simple_paint::Vertex`, `b0` and the embedded root signature as the adapter does, so `direct3d12::Pipeline` and `direct3d12::Mesh` draw with it, and `validate_mesh` checks its meshes. At `b1`, it takes a tightly packed array of `direct3d12::UnlitColor`, 16 bytes each, whose fourth float it doesn't read, in a buffer that `direct3d12::unlit_colors_size` rounds up to 256 bytes. Compile both stages with the adapter's DXC flags, `-O3 -Ges -WX`, defining `UNLIT_COLOR_COUNT` instead, and upload that many colors; it defaults to one.
 
@@ -147,4 +147,4 @@ The `shader_compilation` test compiles both shader stages of SimplePaint.hlsl an
 
 The `unlit` test draws a sphere and a turned cube with Unlit.hlsl, on the preferred adapter and on WARP, through a view that stores colors as they are, and checks that every pixel they cover is exactly its material's sRGB color.
 
-The `model_shaders` test lists every shader in the repository, with what it draws, and fails on one that isn't listed, or on HLSL written into Rust, so that a shader for models can't come in beside SimplePaint.hlsl and Unlit.hlsl without the rule in [agents/standard_rules.md](../../agents/standard_rules.md) being read.
+The `model_shaders` test lists every shader in the repository, with what it draws, and fails on one that isn't listed, or on HLSL written into Rust, so that a shader for models can't come in beside SimplePaint.hlsl and Unlit.hlsl, which draw every 3D model, without anyone noticing.
