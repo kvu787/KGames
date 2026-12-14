@@ -38,7 +38,8 @@ pub struct Environment {
     // The rate that the pacer keeps frames to, in frames a second, in a run
     // that paces them: one in the foreground, not scripted or with
     // --no-activate, on a display whose refresh rate is known. That's
-    // NVIDIA's cap, 116 at 120 Hz (see application/pacer.rs).
+    // NVIDIA's cap, 115 at the 119.998 Hz that Windows says the 120 Hz
+    // displays here run at (see application/pacer.rs).
     pub pacer_rate: Option<f64>,
     // Which cursor points, which Ctrl+Shift+Alt+F11 and the PerfBar's button
     // switch.

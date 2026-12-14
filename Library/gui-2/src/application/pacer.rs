@@ -2,9 +2,10 @@
 // Documentation/FramePacer.md). Each frame starts a fixed time after DXGI's
 // frame latency waitable object said that the last one got to the screen, as
 // the driver let it go to the display: the interval of NVIDIA's cap for
-// G-SYNC with vertical sync, floor(refresh - refresh² / 3600), 116 frames a
-// second at 120 Hz, less WORST_FRAME_TIME_MS, the longest that a frame takes
-// from its start to the screen, and GRACE_MS more, 7.62 ms at 120 Hz. NVIDIA's
+// G-SYNC with vertical sync, floor(refresh - refresh² / 3600), 115 frames a
+// second at the 119.998 Hz that Windows says the 120 Hz displays here run at,
+// less WORST_FRAME_TIME_MS, the longest that a frame takes from its start to
+// the screen, and GRACE_MS more, 7.70 ms at 119.998 Hz. NVIDIA's
 // limiter at the cap, which the user sets, lets frames go on a fixed
 // schedule, its interval apart: each no sooner than its interval after the
 // time that the last one was due to go, not after the limiter let it go,
@@ -59,21 +60,21 @@ pub fn spin_until(at: i64) {
 
 // The frame rate cap for G-SYNC with vertical sync, for a display at
 // `refresh_rate` Hz, that the user sets NVIDIA's Max Frame Rate to:
-// floor(R - R² / 3600), where R is the refresh rate as Windows shows it, to
-// hundredths of a hertz. That's 116 frames a second at 120 Hz, the one rate
-// that the pacer was measured at, 138 at 144 Hz, and 224 at 240 Hz. Windows
-// says that a 120 Hz mode runs at 119.998 Hz, whose cap would round down to
-// 115 without R rounded first. The formula is one that NVIDIA's Reflex and
-// Ultra Low Latency modes are said to use, which NVIDIA doesn't publish, and
-// the cap is rounded down because Max Frame Rate takes whole numbers, and
-// down keeps at least the margin below the display's rate that the formula
-// leaves. It keeps frames below the display's rate, so that most come more
-// than its refresh interval apart, by 0.29 ms at 120 Hz. Not all do: the
-// limiter's late releases bring a few closer, and such a frame waits for the
-// display to finish scanning out the last one.
+// floor(R - R² / 3600), where R is the refresh rate as Windows says it is, not
+// rounded. Windows says that the 120 Hz mode of the displays here runs at
+// 119.998 Hz, whose cap, 115.998, rounds down to 115, as the rate of its
+// signal's timing, 497.75 MHz over 2720 × 1525 pixels, 119.9976 Hz, does too.
+// At exactly 120 Hz, it would be 116, 138 at 144 Hz, and 224 at 240 Hz. The
+// formula is one that NVIDIA's Reflex and Ultra Low Latency modes are said to
+// use, which NVIDIA doesn't publish, and the cap is rounded down because Max
+// Frame Rate takes whole numbers, and down keeps at least the margin below
+// the display's rate that the formula leaves. It keeps frames below the
+// display's rate, so that most come more than its refresh interval apart, by
+// 0.36 ms at 119.998 Hz. Not all do: the limiter's late releases bring a few
+// closer, and such a frame waits for the display to finish scanning out the
+// last one.
 pub fn capped_rate(refresh_rate: f64) -> f64 {
-    let refresh = (refresh_rate * 100.0).round() / 100.0;
-    (refresh - refresh * refresh / 3600.0).floor()
+    (refresh_rate - refresh_rate * refresh_rate / 3600.0).floor()
 }
 
 // The longest that the pacer counts on a frame taking from its start to the

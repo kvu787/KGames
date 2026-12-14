@@ -121,9 +121,9 @@ pub const MODE_WIDTH: usize = {
 pub const IMMEDIATE: &str = "immediate";
 pub const AT_REFRESH: &str = "at refresh";
 pub const FLIP_WIDTH: usize = AT_REFRESH.len();
-// The cap that the pacer keeps frames to, in frames a second, like 116.0 at
-// 120 Hz, or off.
-pub const PACER_WIDTH: usize = "116.0".len();
+// The cap that the pacer keeps frames to, in frames a second, like 115.0 at
+// 119.998 Hz, or off.
+pub const PACER_WIDTH: usize = "115.0".len();
 pub const LATE_WIDTH: usize = 3;
 
 // A number with so many decimals, padded on its left to a field so many

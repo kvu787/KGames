@@ -36,11 +36,12 @@ fn the_rate_is_nvidia_s_cap_for_g_sync() {
     // make 189.
     close(capped_rate(165.0), 157.0);
     close(capped_rate(200.0), 188.0);
-    // From the refresh rate as Windows shows it, to hundredths of a hertz:
-    // Windows says that a 120 Hz mode runs at 119.998 Hz, whose cap, 115.998,
-    // would otherwise round down to 115. Modes that do run at a fraction of a
-    // hertz less keep it.
-    close(capped_rate(119.998), 116.0);
+    // From the refresh rate as Windows says it is, not rounded: Windows says
+    // that the 120 Hz mode of the displays here runs at 119.998 Hz, whose cap,
+    // 115.998, rounds down to 115, as the rate of its signal's timing, 497.75
+    // MHz over 2720 × 1525 pixels, does too.
+    close(capped_rate(119.998), 115.0);
+    close(capped_rate(497_750_000.0 / (2720.0 * 1525.0)), 115.0);
     close(capped_rate(143.998), 138.0);
     close(capped_rate(119.88), 115.0);
     close(capped_rate(59.94), 58.0);
@@ -458,9 +459,9 @@ fn the_high_resolution_wait_timer_sleeps_until_its_target() {
 // at the primary display's cap: a hidden window's frames are composed at the
 // display's fixed rate, without G-SYNC, so the loop doesn't hear when they
 // got to the screen, and frames start an interval apart, to within a few
-// microseconds, and never closer together. As 116 frames a second drift
-// against 120 refreshes, about one frame in 29 waits for a refresh, and the
-// next is late. With G-SYNC, none would be.
+// microseconds, and never closer together. As 115 frames a second drift
+// against 119.998 refreshes, about one frame in 23 waits for a refresh, and
+// the next is late. With G-SYNC, none would be.
 #[test]
 #[ignore = "times real presents: run it on an idle machine"]
 fn a_real_swap_chain_s_frames_start_on_the_pacer_s_schedule() {
