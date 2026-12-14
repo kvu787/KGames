@@ -60,17 +60,17 @@ messages. It signals as the driver lets the frame go to the display, so the time
 is when the frame got to the screen. `application/pacer.rs` then has the next frame start:
 
 $$
-t_{next} = t_{screen} + \frac{1}{R} - d_{worst} - g
+t_{next} = t_{screen} + \frac{1}{C} - d_{worst} - g
 $$
 
-where `R` is the cap for G-SYNC with vertical sync, for a display at `r` Hz, that NVIDIA's Max Frame
+where `C` is the cap for G-SYNC with vertical sync, for a display at `R` Hz, that NVIDIA's Max Frame
 Rate is set to: the cap that NVIDIA's Reflex and Ultra Low Latency modes are said to set, by a
 formula that NVIDIA doesn't publish, rounded down to a whole number, as Max Frame Rate takes.
 `d_worst` is 0.9 ms, which the pacer counts as the longest that a frame takes from its start to the
 screen, and `g` is a grace of 0.1 ms:
 
 $$
-R = \left\lfloor r - \frac{r^2}{3600} \right\rfloor
+C = \left\lfloor R - \frac{R^2}{3600} \right\rfloor
 $$
 
 | Refresh rate | Cap      | Cap's interval | Refresh interval |
@@ -84,7 +84,7 @@ $$
 
 Only the 120 Hz displays here were measured. Rounded down, the cap leaves at least the margin below
 the display's rate that the formula does: at 144 Hz, 138 frames a second come 0.30 ms more than a
-refresh interval apart, and 139 would come 0.25 ms. The pacer takes `r` as Windows says it is, not
+refresh interval apart, and 139 would come 0.25 ms. The pacer takes `R` as Windows says it is, not
 rounded: Windows says that the 120 Hz mode of the displays here runs at 119.998 Hz, for which the
 formula gives 115.998, rounded down to 115. The rate of the mode's signal timing, 497.75 MHz over
 2720 × 1525 pixels, 119.9976 Hz, gives 115 as well.

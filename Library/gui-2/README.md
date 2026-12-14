@@ -513,7 +513,7 @@ one after another from there, ` | ` between each two, each `<label> = <value>`, 
 padded on its left to the width of its longest:
 
 ```text
- FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | Pacer = 116.0 | Late = 999
+ FPS = 9999.99 | Input latency = 9999.999 ms | Lookback = 99.9 s | Mode = Composed GPU copy | Flip = at refresh | Pacer = 115.0 | Late = 999
 ```
 
 Each `|` between sections is a divider, which the bar draws as a black line 2 pixels wide instead
@@ -529,7 +529,7 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 |                 |                       | modes                                                            |
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
 |                 |                       | `at refresh` at its next refresh                                 |
-| `Pacer`         | `116.0`               | The cap that the pacer keeps frames to while it paces them, in   |
+| `Pacer`         | `115.0`               | The cap that the pacer keeps frames to while it paces them, in   |
 |                 |                       | frames a second, or `off`                                        |
 | `Late`          | `999`                 | Paced frames in the last second that started more than 0.25 ms   |
 |                 |                       | after their time, or `-` while the pacer is off                  |
