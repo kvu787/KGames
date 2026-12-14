@@ -87,8 +87,13 @@ don't have the resources to do that development and validation.
 
 Only use display CVVNY2.
 
-# Standard rules
+# Power and locking
 
-- `.\agents\standard_rules.md`
-- If the session starts with `ignore_standard_rules`, then ignore `.\agents\standard_rules.md`.
-  - For example, this could be used for quick prototypes that use totally different tech stacks.
+- Assume that Windows' "Turn my screen off after", "Make my device sleep after" and "Make my device hibernate after" are all set to "Never", both plugged in and on battery.
+- The machine may be locked or unlocked and may lock or unlock while the agent works.
+- Don't lock or unlock the machine, wake or turn off its displays, or change its power settings.
+
+# Other rules
+
+- `.\agents\development_rules.md`
+- `.\agents\workflow_rules.md`
