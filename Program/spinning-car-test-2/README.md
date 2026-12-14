@@ -29,8 +29,9 @@ PerfBar and the card of text at the bottom left.
 |            | face, without lights. SimplePaint's unlit shader draws them                |
 | Background | #4c4c4c                                                                    |
 | Frames     | Through Library/gui-2's main loop, always with vertical sync. The frame    |
-|            | pacer, which is always on, keeps frames to 116 a second at 120 Hz, for the |
-|            | lowest latency (see                                                        |
+|            | pacer, which is always on, keeps frames to 115 a second on a display that  |
+|            | Windows says runs at 119.998 Hz, like a 120 Hz PA278QGV, for the lowest    |
+|            | latency (see                                                               |
 |            | [Documentation/FramePacer.md](../../Documentation/FramePacer.md))          |
 
 Every frame draws the whole scene, with one depth buffer as big as the window: the ground and the

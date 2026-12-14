@@ -2,29 +2,34 @@
 
 [Library/gui-2](../Library/gui-2/README.md)'s main loop paces its frames for G-SYNC. It starts each
 frame a fixed time after DXGI's frame latency waitable object says that the last one got to the
-screen, 7.62 ms on a 120 Hz display: the interval of NVIDIA's cap for G-SYNC, 116 frames a second,
-less 0.9 ms, which the pacer counts as the longest that a frame takes from its start to the screen,
-and 0.1 ms more. Each frame then gets to NVIDIA's frame rate limiter a little before the limiter can
-let it go, and the limiter lets it go at its interval, so frames come at the cap, and the input that
-each read is only a little older than it could be. When the waitable signals is the only thing that
-changes from frame to frame. On SpinningCarTest2, with the NVIDIA settings below, frames come 116.0
-a second, and the PerfBar's input latency is 5.3 ms, about 7.6 ms less than without the pacer, as
-measured while it could still be switched off. It's always on now: nothing switches it off. It needs
-G-SYNC, and the NVIDIA settings below, which nothing checks.
+screen, 7.70 ms on the 120 Hz displays here, which Windows says run at 119.998 Hz: the interval of
+NVIDIA's cap for G-SYNC, 115 frames a second, less 0.9 ms, which the pacer counts as the longest
+that a frame takes from its start to the screen, and 0.1 ms more. Each frame then gets to NVIDIA's
+frame rate limiter a little before the limiter can let it go, and the limiter lets it go at its
+interval, so frames come at the cap, and the input that each read is only a little older than it
+could be. When the waitable signals is the only thing that changes from frame to frame. On
+SpinningCarTest2, with Max Frame Rate and the pacer at 116, frames came 116.0 a second, and the
+PerfBar's input latency was 5.3 ms, about 7.6 ms less than without the pacer, as measured while it
+could still be switched off. It's always on now: nothing switches it off. It needs G-SYNC, and the
+NVIDIA settings below, which nothing checks.
 
 ## NVIDIA's settings
 
 The pacer needs these settings in the NVIDIA Control Panel, for every program, where `R` is the
-display's refresh rate in Hz. They're a prerequisite to running KGames (see the
-[README](../README.md#prerequisites)), which KGames doesn't check, and the pacer was measured with
-them:
+display's refresh rate in Hz as Windows says it is, not rounded: 119.998 for the 120 Hz displays
+here. They're a prerequisite to running KGames (see the [README](../README.md#prerequisites)), which
+KGames doesn't check:
 
-| Page               | Setting          | Value                                     |
-| ------------------ | ---------------- | ----------------------------------------- |
-| Set up G-SYNC      | Enable G-SYNC    | On                                        |
-| Manage 3D settings | Vertical sync    | On                                        |
-| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 116 FPS at 120 Hz |
-| Manage 3D settings | Low Latency Mode | On                                        |
+| Page               | Setting          | Value                                         |
+| ------------------ | ---------------- | --------------------------------------------- |
+| Set up G-SYNC      | Enable G-SYNC    | On                                            |
+| Manage 3D settings | Vertical sync    | On                                            |
+| Manage 3D settings | Max Frame Rate   | `floor(R - R² / 3600)`: 115 FPS at 119.998 Hz |
+| Manage 3D settings | Low Latency Mode | On                                            |
+
+The measurements below were taken with these settings, but with Max Frame Rate and the pacer at 116:
+the cap that the pacer took for these displays, from their rate rounded to 120 Hz, until it took `R`
+unrounded. Its interval is 8.62 ms, against 8.70 ms at 115.
 
 ## Why frames wait
 
@@ -32,7 +37,7 @@ Two things can hold a frame back from the screen. With G-SYNC, the display waits
 blank until a frame comes, and starts a refresh for it at once, but it can't refresh more often
 than its highest rate, 120 Hz on the displays here, so a frame that comes less than 8.33 ms after
 the last refresh started waits for the display to be ready. And NVIDIA's Max Frame Rate holds each
-frame until its interval after the last one was due to go, 8.62 ms at 116.
+frame until its interval after the last one was due to go, 8.70 ms at 115.
 
 Without the pacer, gui-2's loop starts a frame as soon as DXGI can take another, which with a
 maximum frame latency of 1 is as soon as the last one went to the screen. A frame takes far less
@@ -71,16 +76,18 @@ $$
 | Refresh rate | Cap      | Cap's interval | Refresh interval |
 | ------------ | -------- | -------------- | ---------------- |
 | 60 Hz        | 59       | 16.95 ms       | 16.67 ms         |
+| 119.998 Hz   | 115      | 8.70 ms        | 8.33 ms          |
 | 120 Hz       | 116      | 8.62 ms        | 8.33 ms          |
 | 144 Hz       | 138      | 7.25 ms        | 6.94 ms          |
 | 165 Hz       | 157      | 6.37 ms        | 6.06 ms          |
 | 240 Hz       | 224      | 4.46 ms        | 4.17 ms          |
 
-Only 120 Hz was measured. Rounded down, the cap leaves at least the margin below the display's rate
-that the formula does: at 144 Hz, 138 frames a second come 0.30 ms more than a refresh interval
-apart, and 139 would come 0.25 ms. The pacer takes `r` as Windows shows it, to hundredths of a
-hertz: Windows says that a 120 Hz mode runs at 119.998 Hz, whose cap would otherwise round down to
-115.
+Only the 120 Hz displays here were measured. Rounded down, the cap leaves at least the margin below
+the display's rate that the formula does: at 144 Hz, 138 frames a second come 0.30 ms more than a
+refresh interval apart, and 139 would come 0.25 ms. The pacer takes `r` as Windows says it is, not
+rounded: Windows says that the 120 Hz mode of the displays here runs at 119.998 Hz, for which the
+formula gives 115.998, rounded down to 115. The rate of the mode's signal timing, 497.75 MHz over
+2720 × 1525 pixels, 119.9976 Hz, gives 115 as well.
 
 `d_worst` and `g` are constants, so in a run that isn't interrupted, `t_screen` is the only thing
 that changes from frame to frame. NVIDIA's limiter holds a frame inside `Present`, and `Present`
@@ -113,7 +120,7 @@ minimized, or resized. A change of the display's refresh rate makes a new pacer 
 cap.
 
 The pacer is always on, in every run in the foreground on a display whose refresh rate is known:
-nothing switches it off. The PerfBar's `Pacer` says the cap that it keeps frames to, like `116.0`,
+nothing switches it off. The PerfBar's `Pacer` says the cap that it keeps frames to, like `115.0`,
 or `off` in a run that doesn't pace, like a scripted one or one with `--no-activate`.
 
 ### While Windows composes the frames
@@ -123,7 +130,7 @@ independent flip or an overlay plane, as the PerfBar's ETW session says, or with
 window has focus and fills its display. While Windows composes them, like for a few seconds after
 Alt+Tab, it shows them at the display's fixed refreshes, and a frame gets to the screen at the next
 one, whenever the driver let it go. Timed from those, frames came 94 a second. So the next frame is
-then due the cap's interval after the last one's time instead, 116 a second.
+then due the cap's interval after the last one's time instead, 115 a second.
 
 A window in front of the program's on its display doesn't make Windows compose its frames. On
 2026-12-12, with a 300 by 200 window always on top over SpinningCarTest2, opaque or half
@@ -249,9 +256,10 @@ pacer's input latency was 5.25 ms and 5.19 ms.
 ## Results
 
 SpinningCarTest2 in the foreground on a laptop's RTX 5090, with NVIDIA's driver 621.47, on CVVNY2,
-a 2560 × 1440 PA278QGV at 120 Hz over HDMI, with the NVIDIA settings above, with a mouse moving in
-circles, while `F5` could still switch the pacer off, which it did for the middle run. The frames
-and the screen times are FrameTimes `--scan-line`'s, the latency the PerfBar's:
+a 2560 × 1440 PA278QGV at 120 Hz over HDMI, with the NVIDIA settings above, Max Frame Rate at 116,
+with a mouse moving in circles, while `F5` could still switch the pacer off, which it did for the
+middle run. The frames and the screen times are FrameTimes `--scan-line`'s, the latency the
+PerfBar's:
 
 | Setup          | Seconds | Frames a second | Frame interval, median and maximum | Refreshes apart | Mid-refresh | Late | Input latency |
 | -------------- | ------- | --------------- | ---------------------------------- | --------------- | ----------- | ---- | ------------- |
@@ -294,7 +302,7 @@ frames in an overlay plane, but without G-SYNC, at its fixed 120 Hz (see
 
 ## Checking it
 
-The PerfBar says `Pacer = 116.0`, `Flip = immediate`, and `Late = 0`, now and then `1`, also while
+The PerfBar says `Pacer = 115.0`, `Flip = immediate`, and `Late = 0`, now and then `1`, also while
 other programs keep every core busy, and an input latency of about 5.3 ms, about 7.6 ms less than
 without the pacer. [FrameTimes](../Program/frame-times/README.md) measures a running program's
 frames, and with `--scan-line`, checks its screen times against the display's scan line:
@@ -303,7 +311,7 @@ frames, and with `--scan-line`, checks its screen times against the display's sc
 cargo run --release -p frame-times -- spinning-car-test-2 --seconds 10 --scan-line Primary
 ```
 
-With the pacer, the frames and the refreshes should both be 8.62 ms apart, 116.0 a second, and
+With the pacer, the frames and the refreshes should both be 8.70 ms apart, 115.0 a second, and
 nearly every screen time at a refresh, 0.3 to 0.35 ms before its first line.
 
 A script that tests a program with keys that it sends with `SendInput` should send one that the

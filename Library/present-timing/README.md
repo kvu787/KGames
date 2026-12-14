@@ -56,8 +56,9 @@ another's.
 A flip that waits for a refresh is on the screen when the kernel hears that it was shown, at the
 display's sync interrupt, as PresentMon takes it. On a laptop's RTX 5090 with NVIDIA's driver
 621.47, on a 2560 × 1440 monitor at 120 Hz, with G-SYNC and NVIDIA's frame rate limiter at 116
-frames a second, as KGames needs (see [Prerequisites](../../README.md#prerequisites)), that was 0.30
-to 0.38 ms before the first line of the refresh that showed the frame, as
+frames a second, the cap that KGames then took for it (see
+[Prerequisites](../../README.md#prerequisites)), that was 0.30 to 0.38 ms before the first line of
+the refresh that showed the frame, as
 [FrameTimes](../../Program/frame-times/README.md#the-scan-line) checks it, and about 0.1 ms after
 the display took the frame. Without G-SYNC, at the display's fixed refreshes, it was 0.34 to 0.38 ms
 before the first line.

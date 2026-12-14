@@ -476,19 +476,21 @@ sync off, within a run's noise. A run in the foreground, not scripted or with `-
 G-SYNC, and NVIDIA's settings that the [README](../../README.md#prerequisites) says, which nothing
 checks. Its frame pacer times each frame from when DXGI's frame latency waitable object says that
 the last one got to the screen: the next starts NVIDIA's cap's interval after it, for G-SYNC with
-vertical sync, `floor(R - R² / 3600)` frames a second on a display at `R` Hz, 116 at 120 Hz, less a
-worst frame time of 0.9 ms and a grace of 0.1 ms, both constants, 7.62 ms at 120 Hz (see
+vertical sync, `floor(R - R² / 3600)` frames a second on a display that Windows says runs at `R` Hz,
+not rounded, 115 at the 119.998 Hz of the 120 Hz displays here, less a worst frame time of 0.9 ms
+and a grace of 0.1 ms, both constants, 7.70 ms at 119.998 Hz (see
 [Documentation/FramePacer.md](../../Documentation/FramePacer.md)). The loop waits for the waitable,
 then sleeps until the frame's time on a high-resolution waitable timer, waking for window messages,
 and spins its last 1.5 ms on the clock alone, without handling messages, then waits for DXGI and the
-GPU, which are ready by then unless the frame is late. Each frame reaches a display that has finished its last refresh, which starts a new one for
-it at once, and gets to NVIDIA's frame rate limiter at the cap a little before it can let it go, and
-after a slow one, the next starts later instead of being held: on SpinningCarTest2, with NVIDIA's
-Max Frame Rate at 116, frames come 116.0 a second, and the input latency is 5.3 ms with the pacer,
-about 7.6 ms less than without it. While Windows composes the window's frames, at the display's
-fixed refreshes, the next is due the cap's interval after the last instead. The pacer is always on,
-and nothing switches it off: in a scripted or `--no-activate` run, or on a display whose refresh
-rate isn't known, the loop waits for DXGI and messages instead.
+GPU, which are ready by then unless the frame is late. Each frame reaches a display that has
+finished its last refresh, which starts a new one for it at once, and gets to NVIDIA's frame rate
+limiter at the cap a little before it can let it go, and after a slow one, the next starts later
+instead of being held: on SpinningCarTest2, with NVIDIA's Max Frame Rate and the pacer at 116,
+frames came 116.0 a second, and the input latency was 5.3 ms with the pacer, about 7.6 ms less than
+without it. While Windows composes the window's frames, at the display's fixed refreshes, the next
+is due the cap's interval after the last instead. The pacer is always on, and nothing switches it
+off: in a scripted or `--no-activate` run, or on a display whose refresh rate isn't known, the loop
+waits for DXGI and messages instead.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
