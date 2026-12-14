@@ -66,10 +66,10 @@ change. It finds when each refresh's vertical blank started and when its first l
 each screen time against the first line that follows it, and prints something like:
 
 ```text
-  Refreshes        1740, 8.62 ms apart (median)
-  At a refresh     1674, 0.35 ms before its first line (median), 0.30 to 0.38 ms (5th to 95th percentile)
-  Mid-refresh      1
-  Unchecked        63
+  Refreshes        6895, 8.69 ms apart (median)
+  At a refresh     6526, 0.34 ms before its first line (median), 0.31 to 0.38 ms (5th to 95th percentile)
+  Mid-refresh      18
+  Unchecked        354
 ```
 
 | Line           | What it is                                                                        |
