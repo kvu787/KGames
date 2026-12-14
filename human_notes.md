@@ -1,3 +1,18 @@
+# Input model
+
+Input readings
+- Digital button up/down
+- Gamepad analog stick, fp32, -1.0 to 1.0
+- Gamepad analog trigger, fp32, -1.0 to 1.0
+- Each iteration gets all of the state reports since the last iteration.
+- This model follows how USB input device polling works.
+- It is also similar to GameInput, except that GameInput also removes duplicate state reports.
+
+Building atop state readings
+- For digital inputs, you can generate button up/down events
+- You can translate analog stick and trigger inputs into reliable digital inputs by using asymmetric press and release thresholds
+- When mapping analog inputs to physics-like controls like throttle and steering, here are some options:
+
 # GUI slider
 
 One minor issue with the typical implementation for sliders is that a slider can get stuck in the
