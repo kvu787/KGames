@@ -37,9 +37,9 @@ fn the_rate_is_nvidia_s_cap_for_g_sync() {
     close(capped_rate(165.0), 157.0);
     close(capped_rate(200.0), 188.0);
     // From the refresh rate as Windows says it is, not rounded: Windows says
-    // that the 120 Hz mode of the displays here runs at 119.998 Hz, whose cap,
-    // 115.998, rounds down to 115, as the rate of its signal's timing, 497.75
-    // MHz over 2720 × 1525 pixels, does too.
+    // that the 120 Hz mode of the displays here runs at 119.998 Hz, for which
+    // the formula gives 115.998, rounded down to 115, as it does for the rate
+    // of the mode's signal timing, 497.75 MHz over 2720 × 1525 pixels.
     close(capped_rate(119.998), 115.0);
     close(capped_rate(497_750_000.0 / (2720.0 * 1525.0)), 115.0);
     close(capped_rate(143.998), 138.0);

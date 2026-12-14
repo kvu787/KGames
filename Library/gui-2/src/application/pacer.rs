@@ -62,8 +62,9 @@ pub fn spin_until(at: i64) {
 // `refresh_rate` Hz, that the user sets NVIDIA's Max Frame Rate to:
 // floor(R - R² / 3600), where R is the refresh rate as Windows says it is, not
 // rounded. Windows says that the 120 Hz mode of the displays here runs at
-// 119.998 Hz, whose cap, 115.998, rounds down to 115, as the rate of its
-// signal's timing, 497.75 MHz over 2720 × 1525 pixels, 119.9976 Hz, does too.
+// 119.998 Hz, for which the formula gives 115.998, rounded down to 115, as
+// it does for the rate of the mode's signal timing, 497.75 MHz over
+// 2720 × 1525 pixels, 119.9976 Hz.
 // At exactly 120 Hz, it would be 116, 138 at 144 Hz, and 224 at 240 Hz. The
 // formula is one that NVIDIA's Reflex and Ultra Low Latency modes are said to
 // use, which NVIDIA doesn't publish, and the cap is rounded down because Max
@@ -82,7 +83,7 @@ pub fn capped_rate(refresh_rate: f64) -> f64 {
 // Without waiting in NVIDIA's limiter, SpinningCarTest2's frames took 0.64 ms
 // (the median) and 1.14 ms (the 99th percentile) to get to the screen when it
 // was chosen, and 0.58 ms and 0.93 ms on 2026-12-12, on another display, and
-// with 0.9 ms, frames come 116.0 a second at 120 Hz.
+// with 0.9 ms, frames came 116.0 a second with the cap at 116.
 pub const WORST_FRAME_TIME_MS: f64 = 0.9;
 
 // How much sooner than NVIDIA's limiter can let it go the pacer has each
