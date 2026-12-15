@@ -327,6 +327,27 @@ back at 115 a second with G-SYNC 0.12 to 0.13 seconds later. The pacer at 116, a
 Rate at 115, gave the same 115.01 a second, but each frame waited 0.08 ms longer in `Present`, and
 got to the screen as much later.
 
+Rechecked on 2026-12-15, on CVVNY2, a PA278QGV at 120 Hz over HDMI, with Max Frame Rate and the
+pacer at 115, SpinningCarTest2 in the foreground, a mouse moving in circles from `SendInput` 1000
+times a second, and `Ctrl+Shift+Alt+F9`, also from `SendInput`, switching the pacer off and on
+again. Each run was 12 seconds of FrameTimes `--scan-line` and PresentMon 2.6.1, which, not run as
+an administrator, gave the time in `Present` but not the screen times. The input latency is the
+PerfBar's at each run's end:
+
+| Setup          | Frames a second | Frame interval, median and maximum | Mid-refresh | In `Present` (median) | Late | Input latency |
+| -------------- | --------------- | ---------------------------------- | ----------- | --------------------- | ---- | ------------- |
+| Pacer on       | 114.8           | 8.69 ms, 14.39 ms                  | 23          | 0.55 ms               | 0    | 5.24 ms       |
+| Pacer off      | 114.9           | 8.70 ms, 26.65 ms                  | 74          | 8.19 ms               | -    | 12.91 ms      |
+| Pacer on again | 114.9           | 8.69 ms, 15.55 ms                  | 20          | 0.58 ms               | 0    | 5.31 ms       |
+
+Without the pacer, each frame waited about 8 ms in `Present`, where NVIDIA's limiter holds it, and
+its input as much longer. In every run, the screen times were 0.34 ms before the first line (0.30 to
+0.38 ms for the 5th to 95th percentiles), and no two presents were more than 12 ms apart: the longest
+frame intervals were on the screen's side. The PerfBar said `Pacer = off` and `Late = -` 150 ms
+after each press that switched the pacer off, and `Pacer = 115.0` and `Late = 0` after each that
+switched it on, after 11 presses in a row with Ctrl, Shift and Alt held, which left it off, and
+after the window was minimized and restored while it was off. `F9` alone switched nothing.
+
 ## Checking it
 
 The PerfBar says `Pacer = 115.0`, `Flip = immediate`, and `Late = 0`, now and then `1`, also while
