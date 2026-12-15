@@ -314,3 +314,16 @@ fn late_frames_are_counted_over_the_last_second_and_cleared_on_reset() {
     performance.update_at(now + ticks(1020.0));
     assert_eq!(performance.summary().late, 0);
 }
+
+// Clearing the late frames says 0 at once, before the next update, so that
+// the frame that switches the pacer with Ctrl+Shift+Alt+F9 says it.
+#[test]
+fn clearing_the_late_frames_says_0_at_once() {
+    let now = clock::now();
+    let mut performance = Performance::given();
+    performance.late_frame(now - ticks(100.0));
+    performance.update_at(now);
+    assert_eq!(performance.summary().late, 1);
+    performance.clear_late();
+    assert_eq!(performance.summary().late, 0);
+}

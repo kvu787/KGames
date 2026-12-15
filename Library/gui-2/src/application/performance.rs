@@ -172,9 +172,12 @@ impl Performance {
     }
 
     // Forgets the late frames, like when the display's refresh rate changes,
-    // and the pacer's cap with it.
+    // and the pacer's cap with it, or the pacer is switched on or off. The
+    // summary says so at once, so that a frame that switches the pacer off
+    // and on again says 0, and not the late frames from before.
     pub fn clear_late(&mut self) {
         self.late_frames.clear();
+        self.summary.late = 0;
     }
 
     // Presents whose fates are known, in the order they started.

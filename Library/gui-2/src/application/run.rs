@@ -30,10 +30,15 @@
 // it go, and the limiter lets it go at its interval, so frames come at the
 // cap.
 //
-// The pacer is always on, and can't be switched off. In a scripted or
-// --no-activate run, or on a display whose refresh rate isn't known, the
+// The pacer starts switched on, and Ctrl+Shift+Alt+F9 switches it off and
+// on. The frame that it's pressed in has started already, so the PerfBar
+// says the new state from that frame, and the pacer starts the next one, or
+// doesn't. Switched on again, the pacer starts again, with the next frame at
+// once, as after the window was minimized. Switched off, or in a scripted
+// or --no-activate run, or on a display whose refresh rate isn't known, the
 // loop waits for DXGI and messages instead, without spinning, at most a
-// frame a refresh.
+// frame a refresh, and with G-SYNC, NVIDIA's limiter holds each frame until
+// its cap lets it go.
 //
 // Ctrl+Shift+Alt+F12 quits at once, and so does the taskbar's Close, which
 // sends WM_CLOSE, without asking the program, whether the window is
@@ -177,6 +182,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         display: display.identifier.clone(),
         display_name: display.name.clone(),
         pacer_rate: pacer.as_ref().map(Pacer::rate),
+        frame_pacer: true,
         cursor_mode: common.cursor,
         scripted,
     };
@@ -237,7 +243,9 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
         // next frame is due the cap's interval after the last one's time
         // instead. Then the loop sleeps until the frame's last 1.5 ms, waking
         // for messages, spins that on the clock alone, and starts the frame.
-        if let Some(pacer) = &mut pacer {
+        // Not while Ctrl+Shift+Alt+F9 has the pacer switched off.
+        let frame_pacer = ui.frame_pacer();
+        if let Some(pacer) = pacer.as_mut().filter(|_| frame_pacer) {
             let directly = || {
                 let mode = ui.performance.as_ref().map(|performance| performance.summary().mode);
                 takes_frames_directly(mode, window.focused() && problems.is_empty())
@@ -265,7 +273,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             presenter.wait_ready(&gpu, 100).map_err(|error| format!("Couldn't wait for the GPU: {error}"))?;
             continue;
         }
-        if let Some(pacer) = &mut pacer {
+        if let Some(pacer) = pacer.as_mut().filter(|_| frame_pacer) {
             let now = clock::now();
             if pacer.start(now)
                 && let Some(performance) = &mut ui.performance
@@ -301,6 +309,15 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
             window.set_pointer(at);
         }
         window.set_cursor_mode(ui.cursor_mode());
+        // The frame's Ctrl+Shift+Alt+F9 switches the pacer, from the next
+        // frame on. What it knew of the frames before is stale once it's
+        // switched on again, as the loop didn't wait for the screen without
+        // it, so it starts again, with the next frame at once.
+        if ui.frame_pacer() != frame_pacer
+            && let Some(pacer) = &mut pacer
+        {
+            pacer.restart();
+        }
         let mut closed = false;
         for request in std::mem::take(&mut ui.requests) {
             match request {
