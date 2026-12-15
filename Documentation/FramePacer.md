@@ -9,8 +9,8 @@ frame rate limiter a little before the limiter can let it go, and the limiter le
 interval, so frames come at the cap, and the input that each read is only a little older than it
 could be. When the waitable signals is the only thing that changes from frame to frame. On
 SpinningCarTest2, with Max Frame Rate and the pacer at 116, frames came 116.0 a second, and the
-PerfBar's input latency was 5.3 ms, about 7.6 ms less than without the pacer, as measured while it
-could still be switched off. It's always on now: nothing switches it off. It needs G-SYNC, and the
+PerfBar's input latency was 5.3 ms, about 7.6 ms less than without the pacer. It starts on, and
+`Ctrl+Shift+Alt+F9` switches it off and on, in every program on gui-2. It needs G-SYNC, and the
 NVIDIA settings below, which nothing checks.
 
 ## NVIDIA's settings
@@ -119,9 +119,13 @@ The pacer starts again, with the next frame at once, as the window is restored a
 minimized, or resized. A change of the display's refresh rate makes a new pacer at the new rate's
 cap.
 
-The pacer is always on, in every run in the foreground on a display whose refresh rate is known:
-nothing switches it off. The PerfBar's `Pacer` says the cap that it keeps frames to, like `115.0`,
-or `off` in a run that doesn't pace, like a scripted one or one with `--no-activate`.
+The pacer starts on, in every run in the foreground on a display whose refresh rate is known, and
+`Ctrl+Shift+Alt+F9` switches it off and on. The frame that it's pressed in has started already, so
+the pacer starts the next one, or doesn't, but the PerfBar says the new state from that frame:
+`Pacer` the cap that it keeps frames to, like `115.0`, or `off`, as in a run that doesn't pace, like
+a scripted one or one with `--no-activate`, and `Late` starts over. While it's off, the loop starts
+each frame as soon as DXGI can take another, and NVIDIA's limiter holds it until the cap lets it go.
+Switched on again, the pacer starts again, with the next frame at once.
 
 ### While Windows composes the frames
 

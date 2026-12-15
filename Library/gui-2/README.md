@@ -344,6 +344,16 @@ before, but reports gamepads' whole state, their held buttons too.
   it holds count once they're let go of too, but for those that another gamepad held already, with
   focus. A program that reads GameInput's readings itself, like GameInputDemo, gets the
   window's focus from `Devices::focused` and `Devices::focus_changes`.
+- `Ctrl+Shift+Alt+F9` switches the [frame pacer](#input-latency) off and on. Every run starts
+  with it on. The frame that it's pressed in has started already, so the PerfBar's `Pacer` and
+  `Late` say the new state from that frame, and the pacer starts the next frame, or doesn't. Two
+  presses in a frame leave it as it was. Switched on again, it starts again, with the next frame at
+  once, and `Late` starts over either way. It switches in a run that doesn't pace too, like a
+  scripted one, whose `Pacer` stays `off`. The shortcut is the interface's, like
+  `Ctrl+Shift+Alt+F11`: it's `F9`'s press while Ctrl, Shift and Alt are held, which the interface
+  takes in its step, so no program gets that press, or the key's release. `F9` alone, with fewer
+  of the modifiers, or pressed before them, is a key like any other. Scripts and tests press it
+  like any shortcut.
 - Frames always wait for vertical sync (see [Input latency](#input-latency)), so there's nothing
   to switch: `Ctrl+Shift+Alt+F10`, which switches it in programs on
   [Library/gui-1](../gui-1/README.md), is keys like any others here, which reach the program.
@@ -366,8 +376,8 @@ before, but reports gamepads' whole state, their held buttons too.
   Alt+Space doesn't open the window's menu, and Windows doesn't close the window on Alt+F4. The
   shortcuts that Windows handles before any window sees them, like Alt+Tab and the Windows key,
   stay Windows'.
-- `Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are the library's in every program, which never
-  gets them.
+- `Ctrl+Shift+Alt+F9`, `Ctrl+Shift+Alt+F11` and `Ctrl+Shift+Alt+F12` are the library's in every
+  program, which never gets them.
 - With `Options::gamepad`, `ui.gamepad()` is every gamepad at once: a button is held while any
   gamepad holds it, a trigger is pulled as far as any pulls it, and each stick is the one pushed
   furthest, so a gamepad at rest never covers the one in use. Each change of its buttons is an
@@ -488,9 +498,10 @@ limiter at the cap a little before it can let it go, and after a slow one, the n
 instead of being held: on SpinningCarTest2, with NVIDIA's Max Frame Rate and the pacer at 116,
 frames came 116.0 a second, and the input latency was 5.3 ms with the pacer, about 7.6 ms less than
 without it. While Windows composes the window's frames, at the display's fixed refreshes, the next
-is due the cap's interval after the last instead. The pacer is always on, and nothing switches it
-off: in a scripted or `--no-activate` run, or on a display whose refresh rate isn't known, the loop
-waits for DXGI and messages instead.
+is due the cap's interval after the last instead. The pacer starts on, and `Ctrl+Shift+Alt+F9`
+switches it off and on (see [Input](#input)). While it's off, and in a scripted or `--no-activate`
+run, or on a display whose refresh rate isn't known, the loop waits for DXGI and messages instead,
+and with G-SYNC, NVIDIA's limiter holds each frame until its cap lets it go.
 
 RunInBackground's test runs use `--no-activate` and `--no-input`, so that they share the computer
 lightly with someone using it, like playing a game: the window opens beneath the others and the
@@ -530,7 +541,8 @@ column. A `|` in what a section says, like why there's no input latency, is a gl
 | `Flip`          | `at refresh`          | `immediate` if the display took the newest frame at once, or     |
 |                 |                       | `at refresh` at its next refresh                                 |
 | `Pacer`         | `115.0`               | The cap that the pacer keeps frames to while it paces them, in   |
-|                 |                       | frames a second, or `off`                                        |
+|                 |                       | frames a second, or `off`, like while `Ctrl+Shift+Alt+F9` has it |
+|                 |                       | switched off                                                     |
 | `Late`          | `999`                 | Paced frames in the last second that started more than 0.25 ms   |
 |                 |                       | after their time, or `-` while the pacer is off                  |
 
@@ -691,21 +703,21 @@ A step's keys are what a keyboard's readings give the interface, which doesn't t
 Ctrl and Alt from the right ones, so `LeftCtrl`, `RightShift` and the like are `Ctrl`, `Shift` and
 `Alt`, and `Hold ["LeftCtrl"]` then `Key "S"` is `Ctrl+S`, as it is with a real keyboard.
 
-The state is the program's, and the interface's as `Interface`: the `Size`, `CursorMode`,
-`"GameInput"` or `"Windows"`, the `MouseSensitivity`, the `Pointer`, and `Widgets`: every named
-widget's `Area`, `Kind` and `Label`, by name. A test program's card is `InfoCard`, its lines
-`InfoCard/0`, `InfoCard/1` and so on, with what each says as its `Label`, and what's wrong with
-`Settings.json` `Notice/0`, `Notice/1` and so on. The PerfBar's [buttons](#buttons) are
-`CursorButton` and `CloseButton`. A scripted run reads and writes its files in its output folder,
-through `startup.data_folder`.
+The state is the program's, and the interface's as `Interface`: the `Size`, `FramePacer`, `true`
+while the pacer is switched on, `CursorMode`, `"GameInput"` or `"Windows"`, the `MouseSensitivity`,
+the `Pointer`, and `Widgets`: every named widget's `Area`, `Kind` and `Label`, by name. A test
+program's card is `InfoCard`, its lines `InfoCard/0`, `InfoCard/1` and so on, with what each says as
+its `Label`, and what's wrong with `Settings.json` `Notice/0`, `Notice/1` and so on. The PerfBar's
+[buttons](#buttons) are `CursorButton` and `CloseButton`. A scripted run reads and writes its files
+in its output folder, through `startup.data_folder`.
 
 `Test/gui-2` tests the library itself, with GPU tests that draw offscreen and check every pixel
 against the same frame drawn on the CPU, and the pointer's against its sprite's, and between pixels
 against Library/antialiasing's drawing of them, which `Test/antialiasing` tests. `pacer.rs` tests
 when the pacer starts each frame, from when the last got to the screen, what the main loop does on
-each pass for it, and that its wait timer wakes for window messages. Two of the pacer's tests time
-real waits, and a real swap chain's frames, so they run only when asked, on an otherwise idle
-machine:
+each pass for it, and that its wait timer wakes for window messages, and `pacer_switch.rs` what
+`Ctrl+Shift+Alt+F9` switches. Two of the pacer's tests time real waits, and a real swap chain's
+frames, so they run only when asked, on an otherwise idle machine:
 
 ```powershell
 cargo test -p gui-2-tests --test pacer -- --ignored
