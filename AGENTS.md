@@ -48,7 +48,11 @@ All PowerShell scripts must:
 - When implementing stuff, avoid difficult-to-review "mega-commits".
 - When it makes sense, split work into multiple commits to make it easier to review.
 - After you make changes, commit them. There's no need to ask the user for permission to commit.
-- Run `git lfs checkout` after creating a new worktree.
+- Follow these rules for branches and worktrees:
+  - Run `git lfs checkout` after creating a new worktree.
+  - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
+  - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
+  - So, you must follow this rule: When creating a new branch+worktree for a new session, you must never reuse an old branch+worktree.
 
 # Style
 
