@@ -85,20 +85,19 @@ programs start it.
 
 ## Program
 
-| Program                                                   | What it is                                                               |
-| --------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels             |
-| [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput           |
-| [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint |
-| [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it        |
-| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint        |
-| [GuiPrototype](Program/gui-prototype/README.md)           | A much simpler GUI framework, built up a step at a time, that draws with |
-|                                                           | Direct3D 12 every frame                                                  |
-| [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`          |
-| [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it              |
-| [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter             |
-| [FrameTimes](Program/frame-times/README.md)               | Measures another process's frame times, like a game's while a build runs |
-| [Benchmarks](Program/benchmarks/README.md)                | Times the hot paths: frames on the CPU and GPU, text, meshes, and more   |
+| Program                                                   | What it is                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Veehiicuul](Program/veehiicuul/README.md)                | A racing game seen from above, and the editors of its levels                                     |
+| [GameInputDemo](Program/game-input-demo/README.md)        | Shows what gamepads, keyboards and mice send through GameInput                                   |
+| [MeshModeler](Program/mesh-modeler/README.md)             | Models polygon meshes, subdivides them, and paints them with SimplePaint                         |
+| [UiShowcase](Program/ui-showcase/README.md)               | Shows every widget of the UI framework, and what input does to it                                |
+| [SpinningCarTest2](Program/spinning-car-test-2/README.md) | A car moving and spinning past a sphere, painted with SimplePaint                                |
+| [GuiPrototype](Program/gui-prototype/README.md)           | A much simpler GUI framework, built up a step at a time, that draws with Direct3D 12 every frame |
+| [IdentifyDisplays](Program/identify-displays/README.md)   | Prints each display's identifier, for the programs' `--display`                                  |
+| [RunInBackground](Program/RunInBackground/README.md)      | Runs a GUI program without taking focus, and screenshots it                                      |
+| [RunLightly](Program/RunLightly/README.md)                | Runs a command so that a game you're playing doesn't stutter                                     |
+| [FrameTimes](Program/frame-times/README.md)               | Measures another process's frame times, like a game's while a build runs                         |
+| [Benchmarks](Program/benchmarks/README.md)                | Times the hot paths: frames on the CPU and GPU, text, meshes, and more                           |
 
 ## Library
 
