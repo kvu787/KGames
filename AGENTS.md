@@ -57,8 +57,11 @@ All PowerShell scripts must:
 
 # Markdown
 
-- Tables in Markdown must be padded and aligned in a way to make them easy to read in a plaintext editor, not only in a Markdown viewer.
-- Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must display properly in VSCode's Markdown previewer and GitHub.com's Markdown displayer.
+- Tables:
+  - Markdown tables must be padded and aligned in a way to make them easy to read in a plaintext editor, not only in a Markdown viewer.
+  - Never wrap a table row with long contents into another table row, because this results in a separate table row which makes the table harder to read.
+- Mathematical notation:
+  - Any mathematical notation in Markdown files (LaTeX, KaTeX, MathJax, etc) must display properly in VSCode's Markdown previewer and GitHub.com's Markdown displayer.
 
 # Repo layout
 
